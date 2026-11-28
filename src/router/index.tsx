@@ -202,6 +202,9 @@ const AdminFixedAssets     = lazy(() => named(import('@/features/admin/pages/acc
 const AdminAcctPeriods     = lazy(() => named(import('@/features/admin/pages/accounting/AdminAcctPeriods'),     'AdminAcctPeriods'));
 const AdminAcctPosting     = lazy(() => named(import('@/features/admin/pages/accounting/AdminAcctPosting'),     'AdminAcctPosting'));
 const AdminAcctReports     = lazy(() => named(import('@/features/admin/pages/accounting/AdminAcctReports'),     'AdminAcctReports'));
+const AdminStripeSettlements = lazy(() => named(import('@/features/admin/pages/accounting/AdminStripeSettlements'), 'AdminStripeSettlements'));
+const AdminCodRemittances  = lazy(() => named(import('@/features/admin/pages/accounting/AdminCodRemittances'),  'AdminCodRemittances'));
+const AdminCodRemittance   = lazy(() => named(import('@/features/admin/pages/accounting/AdminCodRemittance'),   'AdminCodRemittance'));
 const AdminPayrollRuns     = lazy(() => named(import('@/features/admin/pages/payroll/AdminPayrollRuns'),     'AdminPayrollRuns'));
 const AdminPayrollRun      = lazy(() => named(import('@/features/admin/pages/payroll/AdminPayrollRun'),      'AdminPayrollRun'));
 const AdminPayProfiles     = lazy(() => named(import('@/features/admin/pages/payroll/AdminPayProfiles'),     'AdminPayProfiles'));
@@ -530,6 +533,9 @@ const mainRouter = createBrowserRouter([
           { path: 'accounting/posting', element: <RequirePermission nav="accounting"><RequireRole role="admin"><AdminAcctPosting /></RequireRole></RequirePermission> },
           { path: 'accounting/reports', element: <RequirePermission nav="accounting"><RequireRole role="admin"><AdminAcctReports /></RequireRole></RequirePermission> },
           { path: 'accounting/reports/:name', element: <RequirePermission nav="accounting"><RequireRole role="admin"><AdminAcctReports /></RequireRole></RequirePermission> },
+          { path: 'accounting/stripe', element: <RequirePermission nav="accounting"><RequireRole role="admin"><AdminStripeSettlements /></RequireRole></RequirePermission> },
+          { path: 'accounting/cod', element: <RequirePermission nav="accounting"><RequireRole role="admin"><AdminCodRemittances /></RequireRole></RequirePermission> },
+          { path: 'accounting/cod/:id', element: <RequirePermission nav="accounting"><RequireRole role="admin"><AdminCodRemittance /></RequireRole></RequirePermission> },
           { path: 'payroll', element: <RequirePermission nav="payroll"><RequireRole role="admin"><AdminPayrollRuns /></RequireRole></RequirePermission> },
           { path: 'payroll/runs/:id', element: <RequirePermission nav="payroll"><RequireRole role="admin"><AdminPayrollRun /></RequireRole></RequirePermission> },
           { path: 'payroll/profiles', element: <RequirePermission nav="pay-profiles"><RequireRole role="admin"><AdminPayProfiles /></RequireRole></RequirePermission> },

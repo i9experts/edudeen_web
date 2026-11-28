@@ -140,9 +140,16 @@ export interface AcctDashboard {
     journals: { count: number; latest: { id: string; number: string | null; date: string; memo: string; total: number | null }[] };
     /** Only for people with a payroll right. */
     payrollRuns?: { id: string; month: string; net: number | null; people: number | null }[]; advances?: number; claims?: number;
+    codRemittances?: number;
   };
   postingErrors: { count: number; latest: { source: string; id: string; reason: string; attempts: number; at: string }[] } | null;
-  alerts: { mou: { storeId: string; name: string; endDate: string; status: 'expired' | 'expiring_soon' }[]; unverifiedTaxYears: string[] };
+  alerts: {
+    mou: { storeId: string; name: string; endDate: string; status: 'expired' | 'expiring_soon' }[]; unverifiedTaxYears: string[];
+    /** COD still with couriers more than 15 days after delivery. */
+    codOverdue?: { amount: number; count: number } | null;
+    /** Stripe balance transactions that failed to post or need reclassifying. */
+    stripeReview?: number;
+  };
 }
 export interface AcctSettings { financePackEmailEnabled: boolean; financePackRecipients: string[]; financePackLastSent: string | null }
 

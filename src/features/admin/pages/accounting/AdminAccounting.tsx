@@ -136,6 +136,8 @@ function Alerts({ data }: { data: AcctDashboard }) {
   const items: { key: string; node: ReactNode }[] = [];
   if (data.alerts.unverifiedTaxYears.length) items.push({ key: 'tax', node: <>Tax slabs for <strong>{data.alerts.unverifiedTaxYears.join(', ')}</strong> are not verified, so payroll can’t be approved. <Link to="/admin/payroll/tax" className="font-semibold text-warning-text underline">Tax settings</Link></> });
   for (const m of data.alerts.mou) items.push({ key: `mou-${m.storeId}`, node: <>MOU for <strong>{m.name}</strong> {m.status === 'expired' ? 'ended' : 'ends'} on {fmtDay(m.endDate)}. <Link to="/admin/stores" className="font-semibold text-warning-text underline">Stores</Link></> });
+  if (data.alerts.codOverdue?.count) items.push({ key: 'cod', node: <><strong>{fmtAmount(data.alerts.codOverdue.amount)}</strong> PKR of cash on delivery ({data.alerts.codOverdue.count} parcel{data.alerts.codOverdue.count === 1 ? '' : 's'}) is still with couriers more than 15 days after delivery. <Link to="/admin/accounting/cod?tab=outstanding" className="font-semibold text-warning-text underline">Outstanding COD</Link></> });
+  if (data.alerts.stripeReview) items.push({ key: 'stripe', node: <><strong>{data.alerts.stripeReview}</strong> Stripe transaction{data.alerts.stripeReview === 1 ? '' : 's'} failed to post or went to Suspense for review. <Link to="/admin/accounting/stripe" className="font-semibold text-warning-text underline">Stripe settlements</Link></> });
   if (data.postingErrors?.count) items.push({ key: 'posting', node: <><strong>{data.postingErrors.count}</strong> record{data.postingErrors.count === 1 ? '' : 's'} could not be posted automatically ({[...new Set(data.postingErrors.latest.map(e => SOURCE_LABEL[e.source] ?? e.source))].join(', ')}). <Link to="/admin/accounting/posting" className="font-semibold text-warning-text underline">Posting status</Link></> });
   if (!items.length) return null;
   return (
@@ -153,6 +155,7 @@ function Approvals({ data }: { data: AcctDashboard }) {
   if (a.payrollRuns) rows.push({ key: 'runs', label: `Payroll runs submitted${a.payrollRuns.length ? ` (${a.payrollRuns.map(r => r.month).join(', ')})` : ''}`, to: '/admin/payroll', count: a.payrollRuns.length });
   if (a.advances != null) rows.push({ key: 'adv', label: 'Staff advances to approve', to: '/admin/payroll/advances', count: a.advances });
   if (a.claims != null) rows.push({ key: 'claims', label: 'Claims waiting', to: '/admin/payroll/claims', count: a.claims });
+  if (a.codRemittances != null) rows.push({ key: 'cod', label: 'COD remittances waiting for approval', to: '/admin/accounting/cod?status=submitted', count: a.codRemittances });
   return (
     <Card title="Needs approval">
       <ul className="m-0 p-0 list-none">

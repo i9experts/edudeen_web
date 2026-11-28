@@ -1,0 +1,114 @@
+import client from '../client';
+
+type Res<T> = { success: boolean; data: T };
+const BASE = '/api/admin/accounting';
+const clean = (p: Record<string, string | number | undefined | null> = {}) => Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined && v !== null && v !== ''));
+
+// ── Stripe settlements ──────────────────────────────────────────────────────────
+export type BtxStatus = 'posted' | 'skipped' | 'error' | 'pending';
+export interface StripeBtx {
+  _id: string; btxId: string; type: string; reportingCategory: string | null; amount: number; fee: number; net: number; currency: string;
+  created: string; description: string | null; classification: string | null; status: BtxStatus; reason: string | null; journalId: string | null;
+}
+export interface StripeStatus {
+  configured: boolean; booksStart: string; watermark: string | null; lastRunAt: string | null;
+  lastRun: { posted: number; skipped: number; errors: number; ms: number } | null;
+  payoutBank: string;
+  counts: Partial<Record<BtxStatus, number>>;
+  byClassification: { classification: string; count: number; amount: number }[];
+  payouts: { btxId: string; type: string; amount: number; currency: string; created: string; status: BtxStatus; journalId: string | null }[];
+  feeDays: { id: string; date: string; totalPkr: number; currency: string; amountOriginal: number | null }[];
+}
+export interface StripeReconciliation {
+  configured: boolean; stripeError: string | null; suspensePkr: number;
+  rows: { currency: string; books: number; booksPkr: number; stripeAvailable: number | null; stripePending: number | null; stripe: number | null; difference: number | null }[];
+  review: StripeBtx[];
+}
+export interface StripeSyncResult { fetched?: number; posted?: number; skipped?: number | 'locked' | 'not_configured'; errors?: number; feeDays?: number; complete?: boolean }
+
+export const apiStripeStatus = () => client.get<never, Res<StripeStatus>>(`${BASE}/stripe/status`);
+export const apiStripeSync = (from?: string) => client.post<never, Res<StripeSyncResult>>(`${BASE}/stripe/sync`, from ? { from } : {});
+export const apiStripeTransactions = (p: { status?: string; type?: string; classification?: string; page?: number; limit?: number }) =>
+  client.get<never, Res<{ items: StripeBtx[]; total: number; page: number; limit: number }>>(`${BASE}/stripe/transactions`, { params: clean(p) });
+export const apiStripeReconciliation = () => client.get<never, Res<StripeReconciliation>>(`${BASE}/stripe/reconciliation`);
+export const apiStripeSettings = (payoutBankAccount: string) => client.put<never, Res<StripeStatus>>(`${BASE}/stripe/settings`, { payoutBankAccount });
+
+export const CLASSIFICATION_LABEL: Record<string, string> = {
+  marketplace: 'Marketplace order', plan_invoice: 'Seller plan invoice', addon: 'Add-on', connect: 'Stripe Connect sale', promotion: 'Promoted placement',
+  gift_card: 'Gift card (review)', unmatched: 'Not matched (review)',
+};
+
+// ── COD remittances ─────────────────────────────────────────────────────────────
+export const COD_COURIERS = [
+  { value: 'tcs', label: 'TCS' }, { value: 'leopards', label: 'Leopards' }, { value: 'postex', label: 'PostEx' }, { value: 'other', label: 'Other' },
+] as const;
+export type CodCourier = (typeof COD_COURIERS)[number]['value'];
+export type CodLineStatus = 'matched' | 'short' | 'over' | 'unknown' | 'duplicate';
+export const COD_LINE_LABEL: Record<CodLineStatus, string> = { matched: 'Matched', short: 'Short', over: 'Over', unknown: 'Not ours', duplicate: 'Duplicate' };
+export type RemittanceStatus = 'draft' | 'submitted' | 'approved' | 'void';
+export interface CodLine {
+  trackingNumber: string; orderId: string | null; orderNumber: string | null; sellerOrderId: string | null; storeId: string | null;
+  customerId: string | null; customerName: string | null; codExpected: number | null; codCollected: number; charges: number;
+  status: CodLineStatus; note: string | null; duplicateOf: string | null;
+}
+export interface ColumnMapping { tracking: string; cod: string; charges?: string | null }
+export interface CodRemittance {
+  _id: string; courier: CodCourier; statementRef: string | null; remittanceDate: string; bankAccount: string;
+  grossCollected: number; courierCharges: number; otherDeductions: number; otherDeductionsAccount: string; netReceived: number; notes: string | null;
+  fileName: string | null; mapping: ColumnMapping | null; status: RemittanceStatus; preparedBy: string | null; submittedBy: string | null; approvedBy: string | null;
+  approvedAt: string | null; rejectReason: string | null; journalIds: string[]; lines: CodLine[];
+  totals?: { gross: number; charges: number; expectedNet: number; difference: number };
+  lineCounts?: Partial<Record<CodLineStatus, number>>;
+}
+export interface StatementPreview {
+  fileName: string; headers: string[]; headerRow: number; mapping: ColumnMapping | null; sample: string[][];
+  lines: { trackingNumber: string; codCollected: number; charges: number }[];
+}
+export interface RemittanceHeader {
+  courier: CodCourier; statementRef?: string; remittanceDate: string; bankAccount: string; netReceived: number; otherDeductions: number;
+  otherDeductionsAccount?: string; notes?: string;
+}
+export interface OutstandingCod {
+  asOf: string; currency: string; count: number; amount: number; agedOver15: number;
+  byBucket: { bucket: string; count: number; amount: number }[];
+  byCourier: ({ courier: string; count: number; amount: number } & Record<string, number | string>)[];
+  rows: { orderId: string; orderNumber: string | null; storeId: string | null; storeName: string | null; courier: string; trackingNumber: string | null; codExpected: number; deliveredAt: string; days: number; bucket: string }[];
+}
+
+const multipart = { headers: { 'Content-Type': 'multipart/form-data' } };
+
+export function apiCodPreview(file: File, courier: string, mapping?: Partial<ColumnMapping> | null) {
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('courier', courier);
+  if (mapping) fd.append('mapping', JSON.stringify(mapping));
+  return client.post<never, Res<StatementPreview>>(`${BASE}/cod-remittances/preview`, fd, multipart);
+}
+export function apiCodCreate(header: RemittanceHeader, file: File | null, mapping: ColumnMapping | null, lines: { trackingNumber: string; codCollected: number; charges: number }[] = []) {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(header)) if (v !== undefined && v !== null && v !== '') fd.append(k, String(v));
+  if (file) fd.append('file', file);
+  if (mapping) fd.append('mapping', JSON.stringify(mapping));
+  if (lines.length) fd.append('lines', JSON.stringify(lines));
+  return client.post<never, Res<CodRemittance>>(`${BASE}/cod-remittances`, fd, multipart);
+}
+export const apiCodList = (p: { status?: string; courier?: string; page?: number }) =>
+  client.get<never, Res<{ items: CodRemittance[]; total: number; page: number; limit: number }>>(`${BASE}/cod-remittances`, { params: clean(p) });
+export const apiCodGet = (id: string) => client.get<never, Res<CodRemittance>>(`${BASE}/cod-remittances/${id}`);
+export const apiCodUpdate = (id: string, body: Partial<RemittanceHeader> & { upsertLines?: { trackingNumber: string; codCollected: number; charges: number }[]; removeTrackings?: string[] }) =>
+  client.patch<never, Res<CodRemittance>>(`${BASE}/cod-remittances/${id}`, body);
+export const apiCodAction = (id: string, action: 'submit' | 'approve' | 'reject' | 'void', reason?: string) =>
+  client.post<never, Res<CodRemittance>>(`${BASE}/cod-remittances/${id}/${action}`, reason ? { reason } : {});
+export const apiCodOutstanding = (courier?: string) => client.get<never, Res<OutstandingCod>>(`${BASE}/cod-outstanding`, { params: clean({ courier }) });
+
+export async function apiCodOutstandingExport(format: 'csv' | 'xlsx' | 'pdf', courier?: string) {
+  const blob = await client.get<never, Blob>(`${BASE}/cod-outstanding/export`, { params: clean({ format, courier }), responseType: 'blob' } as never);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `outstanding-cod-${new Date().toISOString().slice(0, 10)}.${format}`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export const courierLabel = (c: string) => COD_COURIERS.find(x => x.value === c)?.label ?? c.toUpperCase();

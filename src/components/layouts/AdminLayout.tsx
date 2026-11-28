@@ -20,7 +20,7 @@ import { Modal, Button, CopyIconButton } from '@/components/comman/ui';
 import { EdudeenLogo, EdudeenIcon } from '@/components/comman/ui/EdudeenLogo';
 import { PlatformTopBar } from '@/components/comman/ui/PlatformTopBar';
 import { MoreSheet } from '@/components/comman/ui/MoreSheet';
-import { MoreHorizontal, LayoutGrid, GraduationCap, ShieldCheck, Building2, Briefcase, Gauge, Award, Calculator, BookOpen, FileBarChart, ListTree, HardDrive, Workflow, Wallet, Receipt, HandCoins, Percent } from 'lucide-react';
+import { MoreHorizontal, LayoutGrid, GraduationCap, ShieldCheck, Building2, Briefcase, Gauge, Award, Calculator, BookOpen, FileBarChart, ListTree, HardDrive, Workflow, Wallet, Receipt, HandCoins, Percent, CreditCard } from 'lucide-react';
 import { ReauthProvider } from '@/contexts/ReauthProvider';
 import { useLockPageScroll } from '@/hooks/useLockPageScroll';
 
@@ -66,6 +66,8 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { id: 'acct-accounts', Icon: ListTree,        label: 'Chart of accounts', path: '/admin/accounting/accounts' },
   { id: 'acct-assets',   Icon: HardDrive,       label: 'Fixed assets',    path: '/admin/accounting/assets' },
   { id: 'acct-periods',  Icon: CalendarCheck,   label: 'Periods',         path: '/admin/accounting/periods' },
+  { id: 'acct-stripe',   Icon: CreditCard,      label: 'Stripe settlements', path: '/admin/accounting/stripe' },
+  { id: 'acct-cod',      Icon: Truck,           label: 'COD remittances', path: '/admin/accounting/cod' },
   { id: 'acct-posting',  Icon: Workflow,        label: 'Posting status',  path: '/admin/accounting/posting' },
   { id: 'my-pay',        Icon: Coins,           label: 'My pay',          path: '/admin/my-pay' },
   { id: 'payroll',       Icon: Wallet,          label: 'Payroll runs',    path: '/admin/payroll' },
@@ -110,7 +112,7 @@ export const ADMIN_MODULES: AdminModule[] = [
   { id: 'people',    label: 'Users & Communication', Icon: Users,          ids: ['users', 'leads', 'moderation', 'messages', 'collaboration'] },
   { id: 'growth',    label: 'Growth',                Icon: TrendingUp,     ids: ['marketing', 'picks', 'learning-paths', 'seo', 'ai-studio'] },
   { id: 'finance',   label: 'Finance',               Icon: DollarSign,     ids: ['finance', 'monthly-payouts', 'manual-payments', 'seller-kyc', 'fx-settings'] },
-  { id: 'accounting', label: 'Accounting',          Icon: Calculator,     ids: ['accounting', 'acct-journals', 'acct-reports', 'acct-opening', 'acct-accounts', 'acct-assets', 'acct-periods', 'acct-posting'] },
+  { id: 'accounting', label: 'Accounting',          Icon: Calculator,     ids: ['accounting', 'acct-journals', 'acct-reports', 'acct-stripe', 'acct-cod', 'acct-opening', 'acct-accounts', 'acct-assets', 'acct-periods', 'acct-posting'] },
   { id: 'payroll',   label: 'Payroll',               Icon: Wallet,         ids: ['my-pay', 'payroll', 'pay-profiles', 'pay-claims', 'pay-advances', 'pay-tax', 'pay-reports'] },
   { id: 'content',   label: 'Content',               Icon: ImageIcon,      ids: ['banners', 'home-cards', 'faqs', 'testimonials', 'announcements', 'academy', 'app-slides'] },
   { id: 'analytics', label: 'Analytics',             Icon: BarChart3,       ids: ['analytics'] },

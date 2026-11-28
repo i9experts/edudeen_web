@@ -37,7 +37,8 @@ export function AdminJournals() {
   const [data, setData] = useState<{ items: JournalEntry[]; total: number; limit: number } | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
-  const [open, setOpen] = useState<string | null>(null);
+  // ?open=<journal id> (links from Stripe settlements / COD remittances) opens that entry straight away.
+  const [open, setOpen] = useState<string | null>(() => params.get('open'));
   const [editing, setEditing] = useState<JournalEntry | 'new' | null>(null);
   const { canPrepare } = useAcctRights();
 
