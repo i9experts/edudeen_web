@@ -35,7 +35,7 @@ export function AdminPayProfile() {
   const [data, setData] = useState<ProfileDetail | null>(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [person, setPerson] = useState({ designation: '', joiningDate: '', exitDate: '', managerId: '', active: true, bankName: '', accountTitle: '' });
+  const [person, setPerson] = useState({ designation: '', joiningDate: '', exitDate: '', managerId: '', active: true, bankName: '', accountTitle: '', eobiNumber: '' });
   const [secrets, setSecrets] = useState({ cnic: '', ntn: '', bankAccount: '' });
   const [v, setV] = useState<PayVersion>(blankVersion(thisMonth()));
   const [identity, setIdentity] = useState<Record<string, string | null> | null>(null);
@@ -49,7 +49,7 @@ export function AdminPayProfile() {
       const p = d.profile;
       setPerson({
         designation: p?.designation ?? '', joiningDate: p?.joiningDate?.slice(0, 10) ?? '', exitDate: p?.exitDate?.slice(0, 10) ?? '',
-        managerId: p?.managerId ?? '', active: p?.active ?? true, bankName: p?.bankName ?? '', accountTitle: p?.accountTitle ?? '',
+        managerId: p?.managerId ?? '', active: p?.active ?? true, bankName: p?.bankName ?? '', accountTitle: p?.accountTitle ?? '', eobiNumber: p?.eobiNumber ?? '',
       });
       const latest = p?.versions?.[0];
       const from = d.lockedThrough ? (nextMonth(d.lockedThrough) > thisMonth() ? nextMonth(d.lockedThrough) : thisMonth()) : (latest?.effectiveFrom ?? thisMonth());
@@ -63,7 +63,7 @@ export function AdminPayProfile() {
     try {
       const r = await apiSavePayProfile(adminId, {
         designation: person.designation || null, joiningDate: person.joiningDate || null, exitDate: person.exitDate || null,
-        managerId: person.managerId || null, active: person.active, bankName: person.bankName || null, accountTitle: person.accountTitle || null,
+        managerId: person.managerId || null, active: person.active, bankName: person.bankName || null, accountTitle: person.accountTitle || null, eobiNumber: person.eobiNumber.trim() || null,
         ...(secrets.cnic ? { cnic: secrets.cnic } : {}), ...(secrets.ntn ? { ntn: secrets.ntn } : {}), ...(secrets.bankAccount ? { bankAccount: secrets.bankAccount } : {}),
         version: v,
       });
@@ -114,6 +114,7 @@ export function AdminPayProfile() {
             <Input label="CNIC" value={secrets.cnic} disabled={ro} onChange={e => setSecrets({ ...secrets, cnic: e.target.value })} placeholder={p?.cnic ?? '35202-1234567-1'} />
             <Input label="NTN (if any)" value={secrets.ntn} disabled={ro} onChange={e => setSecrets({ ...secrets, ntn: e.target.value })} placeholder={p?.ntn ?? 'Optional'} />
             <Input label="Bank name" value={person.bankName} disabled={ro} onChange={e => setPerson({ ...person, bankName: e.target.value })} />
+            <Input label="EOBI number (optional)" value={person.eobiNumber} maxLength={30} disabled={ro} onChange={e => setPerson({ ...person, eobiNumber: e.target.value })} />
             <Input label="Account title" value={person.accountTitle} disabled={ro} onChange={e => setPerson({ ...person, accountTitle: e.target.value })} />
             <Input label="Account number / IBAN" value={secrets.bankAccount} disabled={ro} onChange={e => setSecrets({ ...secrets, bankAccount: e.target.value })} placeholder={p?.bankAccount ?? 'PK..'} />
           </div>

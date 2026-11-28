@@ -214,6 +214,8 @@ const AdminPayrollAdvances = lazy(() => named(import('@/features/admin/pages/pay
 const AdminPayrollTax      = lazy(() => named(import('@/features/admin/pages/payroll/AdminPayrollTax'),      'AdminPayrollTax'));
 const AdminPayrollReports  = lazy(() => named(import('@/features/admin/pages/payroll/AdminPayrollReports'),  'AdminPayrollReports'));
 const AdminMyPay           = lazy(() => named(import('@/features/admin/pages/payroll/AdminMyPay'),           'AdminMyPay'));
+const AdminStatutoryPayments  = lazy(() => named(import('@/features/admin/pages/payroll/AdminStatutoryPayments'),  'AdminStatutoryPayments'));
+const AdminStatutoryStatement = lazy(() => named(import('@/features/admin/pages/payroll/AdminStatutoryStatement'), 'AdminStatutoryStatement'));
 const AdminAcademy       = lazy(() => named(import('@/features/admin/pages/AdminAcademy'),                      'AdminAcademy'));
 const AdminHomeCards      = lazy(() => named(import('@/features/admin/pages/AdminHomeCards'),                     'AdminHomeCards'));
 const AdminBanners       = lazy(() => named(import('@/features/admin/pages/AdminBanners'),                       'AdminBanners'));
@@ -544,6 +546,8 @@ const mainRouter = createBrowserRouter([
           { path: 'payroll/advances', element: <RequirePermission nav="pay-advances"><RequireRole role="admin"><AdminPayrollAdvances /></RequireRole></RequirePermission> },
           { path: 'payroll/tax', element: <RequirePermission nav="pay-tax"><RequireRole role="admin"><AdminPayrollTax /></RequireRole></RequirePermission> },
           { path: 'payroll/reports', element: <RequirePermission nav="pay-reports"><RequireRole role="admin"><AdminPayrollReports /></RequireRole></RequirePermission> },
+          { path: 'statutory-payments', element: <RequirePermission nav="pay-statutory"><RequireRole role="admin"><AdminStatutoryPayments /></RequireRole></RequirePermission> },
+          { path: 'statutory-payments/:id', element: <RequirePermission nav="pay-statutory"><RequireRole role="admin"><AdminStatutoryStatement /></RequireRole></RequirePermission> },
           { path: 'my-pay', element: <RequirePermission nav="my-pay"><RequireRole role="admin"><AdminMyPay /></RequireRole></RequirePermission> },
           // A store operator may open their own page (the server refuses anyone else's).
           { path: 'team/:adminId', element: <RequirePermission nav="operations"><RequireRole role="admin"><AdminTeamMember /></RequireRole></RequirePermission> },

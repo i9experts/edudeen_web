@@ -79,6 +79,8 @@ const NAV_PERMISSION: Record<string, string | string[] | null> = {
   payroll: 'payroll.view', 'pay-profiles': 'payroll.view', 'pay-advances': 'payroll.view', 'pay-tax': 'payroll.view', 'pay-reports': 'payroll.view',
   // Managers decide their own team's claims without any payroll right (see DYNAMIC_NAV); the server shows only what each may review.
   'pay-claims': ['payroll.view', 'claims.approve', 'payroll.approve'],
+  // Tax & EOBI payments are run by payroll OR accounting staff.
+  'pay-statutory': ['payroll.view', 'accounting.view', 'payroll.prepare', 'accounting.prepare', 'payroll.approve', 'accounting.approve'],
   // Anyone with a compensation profile (see DYNAMIC_NAV).
   'my-pay': [],
   // /api/admin/learning-paths is not mapped for staff on the server (default-deny) -> owner only

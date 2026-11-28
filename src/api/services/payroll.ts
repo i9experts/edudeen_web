@@ -56,13 +56,13 @@ export interface ProfileDetail {
   adminId: string; name: string | null; email: string | null; lockedThrough: string | null;
   profile: null | {
     active: boolean; joiningDate: string | null; exitDate: string | null; managerId: string | null; managerName: string | null; designation: string | null;
-    cnic: string | null; ntn: string | null; bankAccount: string | null; bankName: string | null; accountTitle: string | null;
+    cnic: string | null; ntn: string | null; bankAccount: string | null; bankName: string | null; accountTitle: string | null; eobiNumber?: string | null;
     versions: PayVersion[]; history: { at: string; by: string; action: string; fields: string[] }[];
   };
 }
 export interface ProfileInput {
   active?: boolean; joiningDate?: string | null; exitDate?: string | null; managerId?: string | null; designation?: string | null;
-  cnic?: string; ntn?: string; bankAccount?: string; bankName?: string | null; accountTitle?: string | null; version?: PayVersion;
+  cnic?: string; ntn?: string; bankAccount?: string; bankName?: string | null; accountTitle?: string | null; eobiNumber?: string | null; version?: PayVersion;
 }
 
 export interface TaxSlab { from: number; to: number | null; fixed: number; rate: number }

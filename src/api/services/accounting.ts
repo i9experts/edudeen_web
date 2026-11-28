@@ -141,6 +141,8 @@ export interface AcctDashboard {
     /** Only for people with a payroll right. */
     payrollRuns?: { id: string; month: string; net: number | null; people: number | null }[]; advances?: number; claims?: number;
     codRemittances?: number;
+    /** Tax / EOBI payments recorded and waiting for an approver. */
+    statutoryPayments?: number;
   };
   postingErrors: { count: number; latest: { source: string; id: string; reason: string; attempts: number; at: string }[] } | null;
   alerts: {
@@ -149,6 +151,8 @@ export interface AcctDashboard {
     codOverdue?: { amount: number; count: number } | null;
     /** Stripe balance transactions that failed to post or need reclassifying. */
     stripeReview?: number;
+    /** Tax / EOBI / PF payments due within 5 days or overdue (amount still unpaid). */
+    statutory?: { dueSoon: { count: number; amount: number }; overdue: { count: number; amount: number } };
   };
 }
 export interface AcctSettings { financePackEmailEnabled: boolean; financePackRecipients: string[]; financePackLastSent: string | null }
