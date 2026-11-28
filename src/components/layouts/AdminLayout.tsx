@@ -20,7 +20,7 @@ import { Modal, Button, CopyIconButton } from '@/components/comman/ui';
 import { EdudeenLogo, EdudeenIcon } from '@/components/comman/ui/EdudeenLogo';
 import { PlatformTopBar } from '@/components/comman/ui/PlatformTopBar';
 import { MoreSheet } from '@/components/comman/ui/MoreSheet';
-import { MoreHorizontal, LayoutGrid, GraduationCap, ShieldCheck, Building2, Briefcase, Gauge, Award } from 'lucide-react';
+import { MoreHorizontal, LayoutGrid, GraduationCap, ShieldCheck, Building2, Briefcase, Gauge, Award, Calculator, BookOpen, FileBarChart, ListTree, HardDrive, Workflow } from 'lucide-react';
 import { ReauthProvider } from '@/contexts/ReauthProvider';
 import { useLockPageScroll } from '@/hooks/useLockPageScroll';
 
@@ -59,6 +59,14 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { id: 'manual-payments', Icon: Landmark,     label: 'Payment proofs',  path: '/admin/manual-payments' },
   { id: 'seller-kyc',    Icon: ShieldCheck,     label: 'Seller KYC',      path: '/admin/seller-kyc'    },
   { id: 'fx-settings',   Icon: Coins,          label: 'FX Settings',     path: '/admin/fx-settings'   },
+  { id: 'accounting',    Icon: Calculator,      label: 'Accounting home', path: '/admin/accounting'    },
+  { id: 'acct-journals', Icon: BookOpen,        label: 'Journal entries', path: '/admin/accounting/journals' },
+  { id: 'acct-reports',  Icon: FileBarChart,    label: 'Reports',         path: '/admin/accounting/reports' },
+  { id: 'acct-opening',  Icon: Landmark,        label: 'Opening balances', path: '/admin/accounting/opening-balances' },
+  { id: 'acct-accounts', Icon: ListTree,        label: 'Chart of accounts', path: '/admin/accounting/accounts' },
+  { id: 'acct-assets',   Icon: HardDrive,       label: 'Fixed assets',    path: '/admin/accounting/assets' },
+  { id: 'acct-periods',  Icon: CalendarCheck,   label: 'Periods',         path: '/admin/accounting/periods' },
+  { id: 'acct-posting',  Icon: Workflow,        label: 'Posting status',  path: '/admin/accounting/posting' },
   { id: 'seo',           Icon: Search,          label: 'SEO',             path: '/admin/seo'           },
   { id: 'ai-studio',     Icon: Sparkles,        label: 'AI Studio',       path: '/admin/ai-studio'     },
   { id: 'banners',       Icon: ImageIcon,       label: 'Banners',         path: '/admin/banners'       },
@@ -95,6 +103,7 @@ export const ADMIN_MODULES: AdminModule[] = [
   { id: 'people',    label: 'Users & Communication', Icon: Users,          ids: ['users', 'leads', 'moderation', 'messages', 'collaboration'] },
   { id: 'growth',    label: 'Growth',                Icon: TrendingUp,     ids: ['marketing', 'picks', 'learning-paths', 'seo', 'ai-studio'] },
   { id: 'finance',   label: 'Finance',               Icon: DollarSign,     ids: ['finance', 'monthly-payouts', 'manual-payments', 'seller-kyc', 'fx-settings'] },
+  { id: 'accounting', label: 'Accounting',          Icon: Calculator,     ids: ['accounting', 'acct-journals', 'acct-reports', 'acct-opening', 'acct-accounts', 'acct-assets', 'acct-periods', 'acct-posting'] },
   { id: 'content',   label: 'Content',               Icon: ImageIcon,      ids: ['banners', 'home-cards', 'faqs', 'testimonials', 'announcements', 'academy', 'app-slides'] },
   { id: 'analytics', label: 'Analytics',             Icon: BarChart3,       ids: ['analytics'] },
   { id: 'system',    label: 'System',                Icon: Settings,       ids: ['activity-log', 'config'] },
@@ -106,7 +115,9 @@ export const ADMIN_MODULES: AdminModule[] = [
 // ('/admin/finance') then steps aside so only one entry is highlighted.
 function isPathActive(path: string, pathname: string, search = ''): boolean {
   const [base, query] = path.split('?');
-  const baseMatch = base === '/admin' ? pathname === '/admin' : pathname.startsWith(base);
+  // A deeper sidebar page (e.g. /admin/accounting/journals) wins over its parent (/admin/accounting).
+  const deeper = ADMIN_NAV.some(n => { const b = n.path.split('?')[0]; return b.startsWith(`${base}/`) && pathname.startsWith(b); });
+  const baseMatch = base === '/admin' ? pathname === '/admin' : pathname.startsWith(base) && !deeper;
   if (!baseMatch) return false;
   const current = new URLSearchParams(search);
   if (query) {

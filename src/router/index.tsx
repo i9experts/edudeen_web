@@ -194,6 +194,14 @@ const AdminOperations    = lazy(() => named(import('@/features/admin/pages/Admin
 const AdminOperationsStore = lazy(() => named(import('@/features/admin/pages/AdminOperationsStore'),            'AdminOperationsStore'));
 const AdminTeamPerformance = lazy(() => named(import('@/features/admin/pages/AdminTeamPerformance'),            'AdminTeamPerformance'));
 const AdminTeamMember    = lazy(() => named(import('@/features/admin/pages/AdminTeamMember'),                   'AdminTeamMember'));
+const AdminAccounting      = lazy(() => named(import('@/features/admin/pages/accounting/AdminAccounting'),      'AdminAccounting'));
+const AdminJournals        = lazy(() => named(import('@/features/admin/pages/accounting/AdminJournals'),        'AdminJournals'));
+const AdminOpeningBalances = lazy(() => named(import('@/features/admin/pages/accounting/AdminOpeningBalances'), 'AdminOpeningBalances'));
+const AdminChartOfAccounts = lazy(() => named(import('@/features/admin/pages/accounting/AdminChartOfAccounts'), 'AdminChartOfAccounts'));
+const AdminFixedAssets     = lazy(() => named(import('@/features/admin/pages/accounting/AdminFixedAssets'),     'AdminFixedAssets'));
+const AdminAcctPeriods     = lazy(() => named(import('@/features/admin/pages/accounting/AdminAcctPeriods'),     'AdminAcctPeriods'));
+const AdminAcctPosting     = lazy(() => named(import('@/features/admin/pages/accounting/AdminAcctPosting'),     'AdminAcctPosting'));
+const AdminAcctReports     = lazy(() => named(import('@/features/admin/pages/accounting/AdminAcctReports'),     'AdminAcctReports'));
 const AdminAcademy       = lazy(() => named(import('@/features/admin/pages/AdminAcademy'),                      'AdminAcademy'));
 const AdminHomeCards      = lazy(() => named(import('@/features/admin/pages/AdminHomeCards'),                     'AdminHomeCards'));
 const AdminBanners       = lazy(() => named(import('@/features/admin/pages/AdminBanners'),                       'AdminBanners'));
@@ -504,6 +512,15 @@ const mainRouter = createBrowserRouter([
           { path: 'operations',   element: <RequirePermission nav="operations"><RequireRole role="admin"><AdminOperations /></RequireRole></RequirePermission> },
           { path: 'operations/:storeId', element: <RequirePermission nav="operations"><RequireRole role="admin"><AdminOperationsStore /></RequireRole></RequirePermission> },
           { path: 'team',         element: <RequirePermission nav="team-performance"><RequireRole role="admin"><AdminTeamPerformance /></RequireRole></RequirePermission> },
+          { path: 'accounting', element: <RequirePermission nav="accounting"><RequireRole role="admin"><AdminAccounting /></RequireRole></RequirePermission> },
+          { path: 'accounting/journals', element: <RequirePermission nav="accounting"><RequireRole role="admin"><AdminJournals /></RequireRole></RequirePermission> },
+          { path: 'accounting/opening-balances', element: <RequirePermission nav="accounting"><RequireRole role="admin"><AdminOpeningBalances /></RequireRole></RequirePermission> },
+          { path: 'accounting/accounts', element: <RequirePermission nav="accounting"><RequireRole role="admin"><AdminChartOfAccounts /></RequireRole></RequirePermission> },
+          { path: 'accounting/assets', element: <RequirePermission nav="accounting"><RequireRole role="admin"><AdminFixedAssets /></RequireRole></RequirePermission> },
+          { path: 'accounting/periods', element: <RequirePermission nav="accounting"><RequireRole role="admin"><AdminAcctPeriods /></RequireRole></RequirePermission> },
+          { path: 'accounting/posting', element: <RequirePermission nav="accounting"><RequireRole role="admin"><AdminAcctPosting /></RequireRole></RequirePermission> },
+          { path: 'accounting/reports', element: <RequirePermission nav="accounting"><RequireRole role="admin"><AdminAcctReports /></RequireRole></RequirePermission> },
+          { path: 'accounting/reports/:name', element: <RequirePermission nav="accounting"><RequireRole role="admin"><AdminAcctReports /></RequireRole></RequirePermission> },
           // A store operator may open their own page (the server refuses anyone else's).
           { path: 'team/:adminId', element: <RequirePermission nav="operations"><RequireRole role="admin"><AdminTeamMember /></RequireRole></RequirePermission> },
           { path: 'fx-settings', element: <RequirePermission nav="fx-settings"><RequireRole role="admin"><AdminFxSettings /></RequireRole></RequirePermission> },
