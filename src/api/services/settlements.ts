@@ -118,3 +118,14 @@ export async function apiCodOutstandingExport(format: 'csv' | 'xlsx' | 'pdf', co
 }
 
 export const courierLabel = (c: string) => COD_COURIERS.find(x => x.value === c)?.label ?? c.toUpperCase();
+
+// ── Gift card settlements (past packages paid with a bought gift card, not yet credited to the seller) ──────────
+export interface GiftCardSettlementStore { storeId: string; storeName: string | null; currency: string; packages: number; gross: number; fee: number; net: number }
+export interface GiftCardSettlementPackage { orderId: string; orderNumber: string | null; storeId: string; storeName: string | null; currency: string; gross: number; fee: number; net: number; completedAt: string }
+export interface GiftCardSettlements { since: string; stores: GiftCardSettlementStore[]; packages: GiftCardSettlementPackage[]; truncated: boolean }
+export interface GiftCardSettlementResult { credited: number; already: number; skipped: number; failed: number; byCurrency: Record<string, number> }
+
+export const apiGiftCardSettlements = (since?: string) =>
+  client.get<never, Res<GiftCardSettlements>>(`${BASE}/gift-card-settlements`, { params: clean({ since }) });
+export const apiApplyGiftCardSettlements = (body: { since?: string; storeIds?: string[] }) =>
+  client.post<never, Res<GiftCardSettlementResult>>(`${BASE}/gift-card-settlements`, body);

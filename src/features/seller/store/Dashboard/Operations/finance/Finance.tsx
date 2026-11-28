@@ -37,6 +37,11 @@ const TYPE_STYLE: Record<TransactionType, { color: BadgeColor; label: string }> 
   adjustment: { color: 'blue',   label: 'Adjustment' },
 };
 
+// Paid gift card part of an order: credited like a sale (minus the same commission), shown under its own name.
+const txLabel = (t: Transaction) => t.metadata?.giftCard
+  ? (t.type === 'sale' ? 'Gift card payment' : t.type === 'fee' ? 'Fee (gift card)' : t.type === 'refund' ? 'Gift card refund' : TYPE_STYLE[t.type]?.label ?? t.type)
+  : TYPE_STYLE[t.type]?.label ?? t.type;
+
 // Every wallet/balance/transaction figure is shown in ITS OWN currency
 // — never summed across a seller's separate PKR/USD wallets.
 function fmt(n: number, currency?: string | null) { return `${formatPrice(n, currency)}`; }
@@ -386,7 +391,7 @@ export function StoreFinance() {
   const transactionColumns: TableColumn<Transaction>[] = [
     { key: 'createdAt', header: 'Date', render: t => <span className="text-slate whitespace-nowrap">{new Date(t.createdAt).toLocaleDateString()}</span> },
     { key: 'description', header: 'Description', render: t => <span className="text-graphite">{t.description}</span> },
-    { key: 'type', header: 'Type', render: t => <Badge color={TYPE_STYLE[t.type]?.color ?? 'gray'}>{TYPE_STYLE[t.type]?.label ?? t.type}</Badge> },
+    { key: 'type', header: 'Type', render: t => <Badge color={TYPE_STYLE[t.type]?.color ?? 'gray'}>{txLabel(t)}</Badge> },
     { key: 'amount', header: 'Amount', render: t => <span className={clsx('font-semibold whitespace-nowrap', t.amount >= 0 ? 'text-success' : 'text-error')}>{t.amount >= 0 ? '+' : ''}{fmt(t.amount, t.currency)}</span> },
     { key: 'balanceAfter', header: 'Balance', hideBelowXl: true, render: t => <span className="font-medium text-carbon whitespace-nowrap">{fmt(t.balanceAfter, t.currency)}</span> },
   ];
@@ -525,7 +530,7 @@ export function StoreFinance() {
             renderCard={t => (
               <div className="flex flex-col gap-1 text-[13px]">
                 <div className="flex items-center justify-between gap-2">
-                  <Badge color={TYPE_STYLE[t.type]?.color ?? 'gray'} size="sm">{TYPE_STYLE[t.type]?.label ?? t.type}</Badge>
+                  <Badge color={TYPE_STYLE[t.type]?.color ?? 'gray'} size="sm">{txLabel(t)}</Badge>
                   <span className={clsx('font-semibold', t.amount >= 0 ? 'text-success' : 'text-error')}>{t.amount >= 0 ? '+' : ''}{fmt(t.amount, t.currency)}</span>
                 </div>
                 <span className="text-graphite">{t.description}</span>

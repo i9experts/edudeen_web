@@ -20,7 +20,7 @@ import { Modal, Button, CopyIconButton } from '@/components/comman/ui';
 import { EdudeenLogo, EdudeenIcon } from '@/components/comman/ui/EdudeenLogo';
 import { PlatformTopBar } from '@/components/comman/ui/PlatformTopBar';
 import { MoreSheet } from '@/components/comman/ui/MoreSheet';
-import { MoreHorizontal, LayoutGrid, GraduationCap, ShieldCheck, Building2, Briefcase, Gauge, Award, Calculator, BookOpen, FileBarChart, ListTree, HardDrive, Workflow, Wallet, Receipt, HandCoins, Percent, CreditCard } from 'lucide-react';
+import { MoreHorizontal, LayoutGrid, GraduationCap, ShieldCheck, Building2, Briefcase, Gauge, Award, Calculator, BookOpen, FileBarChart, ListTree, HardDrive, Workflow, Wallet, Receipt, HandCoins, Percent, CreditCard, Gift } from 'lucide-react';
 import { ReauthProvider } from '@/contexts/ReauthProvider';
 import { useLockPageScroll } from '@/hooks/useLockPageScroll';
 
@@ -68,6 +68,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { id: 'acct-periods',  Icon: CalendarCheck,   label: 'Periods',         path: '/admin/accounting/periods' },
   { id: 'acct-stripe',   Icon: CreditCard,      label: 'Stripe settlements', path: '/admin/accounting/stripe' },
   { id: 'acct-cod',      Icon: Truck,           label: 'COD remittances', path: '/admin/accounting/cod' },
+  { id: 'acct-giftcards', Icon: Gift,           label: 'Gift card settlements', path: '/admin/accounting/gift-card-settlements' },
   { id: 'acct-posting',  Icon: Workflow,        label: 'Posting status',  path: '/admin/accounting/posting' },
   { id: 'my-pay',        Icon: Coins,           label: 'My pay',          path: '/admin/my-pay' },
   { id: 'payroll',       Icon: Wallet,          label: 'Payroll runs',    path: '/admin/payroll' },

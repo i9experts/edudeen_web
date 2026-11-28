@@ -157,6 +157,8 @@ export interface AcctDashboard {
     statutory?: { dueSoon: { count: number; amount: number }; overdue: { count: number; amount: number } };
     /** Currencies where the books (2410) and the gift cards themselves disagree. */
     giftCardMismatch?: { currency: string; difference: number }[];
+    /** Gift card value spent at stores and not yet credited to the sellers (account 2420, PKR). */
+    giftCardUncreditedPkr?: number;
   };
 }
 export interface AcctSettings { financePackEmailEnabled: boolean; financePackRecipients: string[]; financePackLastSent: string | null }
