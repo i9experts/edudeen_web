@@ -10,8 +10,8 @@ import { SkeletonBox } from '@/components/comman/ui/SkeletonBox';
 import { useToast } from '@/contexts/ToastContext';
 import { fmtAmount, fmtDay } from '@/api/services/accounting';
 import {
-  apiStripeReconciliation, apiStripeSettings, apiStripeStatus, apiStripeSync, apiStripeTransactions, CLASSIFICATION_LABEL,
-  type BtxStatus, type StripeBtx, type StripeReconciliation, type StripeStatus,
+  apiStripeReconciliation, apiStripeRepairGiftCards, apiStripeSettings, apiStripeStatus, apiStripeSync, apiStripeTransactions, CLASSIFICATION_LABEL,
+  type BtxStatus, type GiftCardRepair, type StripeBtx, type StripeReconciliation, type StripeStatus,
 } from '@/api/services/settlements';
 import { AccountSelect, Card, DateField, ErrorBox, Tile } from './acctShared';
 import { accountLabel, errMsg, useAccounts, useAcctRights } from './acctUtils';
@@ -36,7 +36,8 @@ export function AdminStripeSettlements() {
   const [status, setStatus] = useState<StripeStatus | null>(null);
   const [recon, setRecon] = useState<StripeReconciliation | null>(null);
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState<'sync' | 'backfill' | 'bank' | null>(null);
+  const [busy, setBusy] = useState<'sync' | 'backfill' | 'bank' | 'repair' | null>(null);
+  const [repair, setRepair] = useState<GiftCardRepair | null>(null);
   const [from, setFrom] = useState('2026-07-01');
   const [bank, setBank] = useState('');
   const load = useCallback(() => {
@@ -56,6 +57,14 @@ export function AdminStripeSettlements() {
       else toast.success(`Synced: ${d.fetched ?? 0} read from Stripe, ${d.posted ?? 0} posted${d.errors ? `, ${d.errors} failed` : ''}.`);
       load();
     } catch (e) { toast.error(errMsg(e, 'Sync failed.')); } finally { setBusy(null); }
+  };
+  const runRepair = async (apply: boolean) => {
+    setBusy('repair');
+    try {
+      const r = await apiStripeRepairGiftCards(apply);
+      setRepair(r.data);
+      if (apply) { toast.success(`${r.data.reversed} Suspense entr${r.data.reversed === 1 ? 'y' : 'ies'} reversed.`); load(); }
+    } catch (e) { toast.error(errMsg(e, 'Could not check gift card receipts.')); } finally { setBusy(null); }
   };
   const saveBank = async () => {
     setBusy('bank');
@@ -121,6 +130,26 @@ export function AdminStripeSettlements() {
                   <p className="m-0 text-[12px] text-slate">Applies to payouts posted from now on. Add one account per bank account in the chart of accounts.</p>
                 </div>
               </Card>
+              {canApprove && (status.byClassification ?? []).some(c => c.classification === 'gift_card') && (
+                <Card title="Gift card receipts in Suspense">
+                  <div className="px-4 py-3 flex flex-col gap-2.5 text-[13px]">
+                    <p className="m-0 text-slate">Gift card purchases are now booked from the gift card itself (Gift cards outstanding, 2410). Receipts posted to Suspense before that would count twice; this reverses those Suspense entries. Check first: nothing changes until you confirm.</p>
+                    {repair && (
+                      <p className="m-0 text-carbon">
+                        {repair.apply ? `${repair.reversed} reversed` : repair.toReverse ? `${repair.toReverse} to reverse (${repair.byCurrency.map(c => `${c.currency} ${fmtAmount(c.amount)}`).join(', ')})` : 'Nothing to reverse'}
+                        {repair.unissued ? ` · ${repair.unissued} paid with no card issued (stay in Suspense for review)` : ''}
+                        {repair.errors.length ? ` · ${repair.errors.length} failed: ${repair.errors[0].error}` : ''}
+                      </p>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      <Button size="sm" variant="outline" loading={busy === 'repair' && !repair} disabled={!!busy} onClick={() => void runRepair(false)}>Check</Button>
+                      {repair && !repair.apply && repair.toReverse > 0 && (
+                        <Button size="sm" loading={busy === 'repair'} disabled={!!busy} onClick={() => void runRepair(true)}>Reverse {repair.toReverse} entr{repair.toReverse === 1 ? 'y' : 'ies'}</Button>
+                      )}
+                    </div>
+                  </div>
+                </Card>
+              )}
               {canApprove && (
                 <Card title="Re-read Stripe">
                   <div className="px-4 py-3 flex flex-wrap items-end gap-3">

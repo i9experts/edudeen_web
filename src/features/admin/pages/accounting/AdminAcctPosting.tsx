@@ -13,6 +13,7 @@ import { errMsg, useAcctRights } from './acctUtils';
 const LABEL: Record<string, string> = {
   seller_tx: 'Seller ledger (sales, fees, refunds, payouts requested)', payout_completed: 'Payouts paid from the bank', platform_plan_invoice: 'Seller plan invoices',
   platform_plan_refund: 'Seller plan refunds', addon_purchase: 'Platform add-ons', premium_payment: 'Premium payments', depreciation: 'Depreciation',
+  gift_card_tx: 'Gift cards (bought, spent, restored)', gift_card_breakage: 'Gift cards expired with a balance',
 };
 const when = (d: string | null) => (d ? new Date(d).toLocaleString() : '—');
 

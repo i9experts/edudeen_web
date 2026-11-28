@@ -32,10 +32,16 @@ export const apiStripeTransactions = (p: { status?: string; type?: string; class
   client.get<never, Res<{ items: StripeBtx[]; total: number; page: number; limit: number }>>(`${BASE}/stripe/transactions`, { params: clean(p) });
 export const apiStripeReconciliation = () => client.get<never, Res<StripeReconciliation>>(`${BASE}/stripe/reconciliation`);
 export const apiStripeSettings = (payoutBankAccount: string) => client.put<never, Res<StripeStatus>>(`${BASE}/stripe/settings`, { payoutBankAccount });
+export interface GiftCardRepair {
+  apply: boolean; toReverse: number; unissued: number; relabelOnly: number; reversed: number;
+  byCurrency: { currency: string; amount: number }[]; errors: { btxId: string; error: string }[];
+}
+/** Gift card receipts the sync put in Suspense before gift cards had a rule. Dry run unless `apply`. */
+export const apiStripeRepairGiftCards = (apply: boolean) => client.post<never, Res<GiftCardRepair>>(`${BASE}/stripe/repair-gift-cards`, { apply });
 
 export const CLASSIFICATION_LABEL: Record<string, string> = {
   marketplace: 'Marketplace order', plan_invoice: 'Seller plan invoice', addon: 'Add-on', connect: 'Stripe Connect sale', promotion: 'Promoted placement',
-  gift_card: 'Gift card (review)', unmatched: 'Not matched (review)',
+  gift_card: 'Gift card (booked from the card)', gift_card_unissued: 'Gift card paid, no card (review)', unmatched: 'Not matched (review)',
 };
 
 // ── COD remittances ─────────────────────────────────────────────────────────────

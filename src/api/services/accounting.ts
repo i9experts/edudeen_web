@@ -74,6 +74,8 @@ export const REPORTS = [
   { id: 'aging', label: 'Aging' },
   { id: 'payouts', label: 'Payouts' },
   { id: 'subscribers', label: 'Subscribers' },
+  { id: 'gift-cards', label: 'Gift cards' },
+  { id: 'loyalty', label: 'Loyalty points' },
 ] as const;
 export type ReportId = (typeof REPORTS)[number]['id'];
 
@@ -153,6 +155,8 @@ export interface AcctDashboard {
     stripeReview?: number;
     /** Tax / EOBI / PF payments due within 5 days or overdue (amount still unpaid). */
     statutory?: { dueSoon: { count: number; amount: number }; overdue: { count: number; amount: number } };
+    /** Currencies where the books (2410) and the gift cards themselves disagree. */
+    giftCardMismatch?: { currency: string; difference: number }[];
   };
 }
 export interface AcctSettings { financePackEmailEnabled: boolean; financePackRecipients: string[]; financePackLastSent: string | null }

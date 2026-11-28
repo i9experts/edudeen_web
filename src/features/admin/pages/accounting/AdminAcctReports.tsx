@@ -239,6 +239,56 @@ function renderReport(report: ReportId, d: any, p: Record<string, string | undef
           </Table>}
         </div>
       );
+    case 'gift-cards': {
+      const recon = d.reconciliation as { currency: string; outstanding: number; expected: number; ledger: number; difference: number; suggestedOpening: number; cards: number }[];
+      return (
+        <div className="flex flex-col gap-4">
+          <p className="m-0 text-[12.5px] text-slate">Store gift cards bought by buyers: Edudeen holds the money until the card is spent or expires. Seller-issued cards cost Edudeen nothing and are listed for information. Card codes are masked.</p>
+          {recon.length === 0 && <p className="m-0 text-[13px] text-slate">No gift cards bought yet.</p>}
+          {recon.length > 0 && <Table min={720} head={<><Th>Currency</Th><Th right>Unspent on cards</Th><Th right>Books should hold</Th><Th right>Books hold (2410)</Th><Th right>Difference</Th><Th right>Opening balance to enter</Th></>}>
+            {recon.map(r => (
+              <tr key={r.currency}><Td bold>{r.currency}</Td><Td right>{fmtAmount(r.outstanding)}</Td><Td right>{fmtAmount(r.expected)}</Td><Td right>{fmtAmount(r.ledger)}</Td>
+                <Td right bold>{Math.abs(r.difference) > 0.01 ? <span className="text-error">{fmtAmount(r.difference)}</span> : fmtAmount(0)}</Td><Td right muted>{r.suggestedOpening ? fmtAmount(r.suggestedOpening) : '—'}</Td></tr>
+            ))}
+          </Table>}
+          {recon.some(r => r.suggestedOpening > 0) && <p className="m-0 text-[12.5px] text-slate">Cards bought before {fmtDay(d.booksStart)}: enter their balance on that day on account 2410 in the opening balances (entered so far: PKR {fmtAmount(d.openingEnteredPkr)}).</p>}
+          {d.aging.length > 0 && <Table head={<><Th>Unspent by age</Th><Th right>0–90 days</Th><Th right>91–180</Th><Th right>181–365</Th><Th right>365+</Th><Th right>Total</Th></>}>
+            {d.aging.map((a: Record<string, number | string>) => <tr key={String(a.currency)}><Td bold>{a.currency}</Td><Td right>{fmtAmount(Number(a['0-90']))}</Td><Td right>{fmtAmount(Number(a['91-180']))}</Td><Td right>{fmtAmount(Number(a['181-365']))}</Td><Td right>{fmtAmount(Number(a['365+']))}</Td><Td right bold>{fmtAmount(Number(a.total))}</Td></tr>)}
+          </Table>}
+          <div className="flex flex-col gap-2">
+            <p className="m-0 text-[13px] font-semibold text-carbon">Owed to stores for goods paid by gift card (2420)</p>
+            <p className="m-0 text-[12.5px] text-slate">A store's sale credit leaves out the gift card part, while Edudeen kept the card money. Settle with the seller, then clear 2420 by journal.</p>
+            <Table head={<><Th>Store</Th><Th right>PKR</Th></>}>
+              {d.owedToSellers.length === 0 && <tr><Td muted>Nothing owed.</Td></tr>}
+              {d.owedToSellers.map((o: { storeId: string | null; name: string | null; pkr: number }) => <tr key={o.storeId ?? o.name ?? ''}><Td>{o.name ?? o.storeId}</Td><Td right bold>{fmtAmount(o.pkr)}</Td></tr>)}
+            </Table>
+          </div>
+          {d.storeIssued.length > 0 && <p className="m-0 text-[12.5px] text-slate">Seller-issued cards still unspent (store-funded, not in the books): {d.storeIssued.map((m: { currency: string; balance: number; cards: number }) => `${m.currency} ${fmtAmount(m.balance)} on ${m.cards} card${m.cards === 1 ? '' : 's'}`).join(' · ')}.</p>}
+          <Table min={860} head={<><Th>Card</Th><Th>Store</Th><Th>Holder</Th><Th>Bought</Th><Th>Expires</Th><Th>Status</Th><Th right>Initial</Th><Th right>Balance</Th></>}>
+            {d.items.length === 0 && <tr><Td muted>No unspent bought cards.</Td></tr>}
+            {d.items.map((c: { id: string; code: string; store: string; holder: string | null; purchasedAt: string; expiresAt: string | null; status: string; currency: string; initialValue: number; balance: number; beforeBooks: boolean }) => (
+              <tr key={c.id}><Td><span className="font-mono text-[12px]">{c.code}</span></Td><Td>{c.store}</Td><Td muted>{c.holder}</Td><Td>{fmtDay(c.purchasedAt)}{c.beforeBooks ? ' *' : ''}</Td><Td>{fmtDay(c.expiresAt)}</Td><Td muted>{c.status}</Td>
+                <Td right muted>{c.currency} {fmtAmount(c.initialValue)}</Td><Td right bold>{c.currency} {fmtAmount(c.balance)}</Td></tr>
+            ))}
+          </Table>
+          {d.truncated && <p className="m-0 text-[12px] text-slate">Showing the 500 largest balances of {d.totalOpenCards}. Export for the full list.</p>}
+        </div>
+      );
+    }
+    case 'loyalty':
+      return (
+        <div className="flex flex-col gap-3">
+          <p className="m-0 text-[12.5px] text-slate">{d.note}</p>
+          <Table min={760} head={<><Th>Store</Th><Th right>Members</Th><Th right>Points</Th><Th right>Value / point</Th><Th right>Est. value</Th><Th right>Active vouchers</Th><Th right>Voucher value</Th></>}>
+            {d.items.length === 0 && <tr><Td muted>No points outstanding.</Td></tr>}
+            {d.items.map((i: { storeId: string; store: string; currency: string; members: number; points: number; valuePerPoint: number | null; estimatedValue: number | null; activeVouchers: number; voucherValue: number }) => (
+              <tr key={i.storeId}><Td>{i.store}</Td><Td right>{i.members}</Td><Td right>{i.points.toLocaleString()}</Td><Td right muted>{i.valuePerPoint == null ? '—' : `${i.currency} ${i.valuePerPoint}`}</Td>
+                <Td right>{i.estimatedValue == null ? '—' : `${i.currency} ${fmtAmount(i.estimatedValue)}`}</Td><Td right>{i.activeVouchers}</Td><Td right>{i.currency} {fmtAmount(i.voucherValue)}</Td></tr>
+            ))}
+            {d.totals.map((t: { currency: string; estimatedValue: number; voucherValue: number }) => <tr key={t.currency} className="bg-cream/60"><Td bold>Total {t.currency}</Td><Td /><Td /><Td /><Td right bold>{fmtAmount(t.estimatedValue)}</Td><Td /><Td right bold>{fmtAmount(t.voucherValue)}</Td></tr>)}
+          </Table>
+        </div>
+      );
     default:
       return null;
   }

@@ -24,11 +24,13 @@ const LINKS = [
   { to: '/admin/accounting/reports/aging', label: 'Receivables & payables aging' },
   { to: '/admin/accounting/reports/payouts', label: 'Payouts' },
   { to: '/admin/accounting/reports/subscribers', label: 'Subscribers' },
+  { to: '/admin/accounting/reports/gift-cards', label: 'Gift cards' },
 ];
 
 const SOURCE_LABEL: Record<string, string> = {
   seller_tx: 'Seller transactions', payout_completed: 'Payouts paid', platform_plan_invoice: 'Plan invoices', platform_plan_refund: 'Plan refunds',
   addon_purchase: 'Add-ons', premium_payment: 'Premium payments', depreciation: 'Depreciation',
+  gift_card_tx: 'Gift cards', gift_card_breakage: 'Gift card expiry',
 };
 
 const prevMonth = () => { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7); };
@@ -138,6 +140,8 @@ function Alerts({ data }: { data: AcctDashboard }) {
   for (const m of data.alerts.mou) items.push({ key: `mou-${m.storeId}`, node: <>MOU for <strong>{m.name}</strong> {m.status === 'expired' ? 'ended' : 'ends'} on {fmtDay(m.endDate)}. <Link to="/admin/stores" className="font-semibold text-warning-text underline">Stores</Link></> });
   if (data.alerts.codOverdue?.count) items.push({ key: 'cod', node: <><strong>{fmtAmount(data.alerts.codOverdue.amount)}</strong> PKR of cash on delivery ({data.alerts.codOverdue.count} parcel{data.alerts.codOverdue.count === 1 ? '' : 's'}) is still with couriers more than 15 days after delivery. <Link to="/admin/accounting/cod?tab=outstanding" className="font-semibold text-warning-text underline">Outstanding COD</Link></> });
   if (data.alerts.stripeReview) items.push({ key: 'stripe', node: <><strong>{data.alerts.stripeReview}</strong> Stripe transaction{data.alerts.stripeReview === 1 ? '' : 's'} failed to post or went to Suspense for review. <Link to="/admin/accounting/stripe" className="font-semibold text-warning-text underline">Stripe settlements</Link></> });
+  const gc = data.alerts.giftCardMismatch ?? [];
+  if (gc.length) items.push({ key: 'giftcards', node: <>Gift card balances and the books disagree ({gc.map(g => `${g.currency} ${fmtAmount(g.difference)}`).join(', ')}). <Link to="/admin/accounting/reports/gift-cards" className="font-semibold text-warning-text underline">Gift card liability</Link></> });
   const st = data.alerts.statutory;
   if (st?.overdue.count) items.push({ key: 'stat-late', node: <><strong>{fmtAmount(st.overdue.amount)}</strong> PKR of tax / EOBI ({st.overdue.count} statement{st.overdue.count === 1 ? '' : 's'}) is <strong>overdue</strong>. <Link to="/admin/statutory-payments" className="font-semibold text-warning-text underline">Tax &amp; EOBI payments</Link></> });
   if (st?.dueSoon.count) items.push({ key: 'stat-soon', node: <><strong>{fmtAmount(st.dueSoon.amount)}</strong> PKR of tax / EOBI ({st.dueSoon.count} statement{st.dueSoon.count === 1 ? '' : 's'}) is due within 5 days. <Link to="/admin/statutory-payments" className="font-semibold text-warning-text underline">Tax &amp; EOBI payments</Link></> });
