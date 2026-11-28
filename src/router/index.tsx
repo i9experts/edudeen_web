@@ -202,6 +202,14 @@ const AdminFixedAssets     = lazy(() => named(import('@/features/admin/pages/acc
 const AdminAcctPeriods     = lazy(() => named(import('@/features/admin/pages/accounting/AdminAcctPeriods'),     'AdminAcctPeriods'));
 const AdminAcctPosting     = lazy(() => named(import('@/features/admin/pages/accounting/AdminAcctPosting'),     'AdminAcctPosting'));
 const AdminAcctReports     = lazy(() => named(import('@/features/admin/pages/accounting/AdminAcctReports'),     'AdminAcctReports'));
+const AdminPayrollRuns     = lazy(() => named(import('@/features/admin/pages/payroll/AdminPayrollRuns'),     'AdminPayrollRuns'));
+const AdminPayrollRun      = lazy(() => named(import('@/features/admin/pages/payroll/AdminPayrollRun'),      'AdminPayrollRun'));
+const AdminPayProfiles     = lazy(() => named(import('@/features/admin/pages/payroll/AdminPayProfiles'),     'AdminPayProfiles'));
+const AdminPayProfile      = lazy(() => named(import('@/features/admin/pages/payroll/AdminPayProfile'),      'AdminPayProfile'));
+const AdminPayrollClaims   = lazy(() => named(import('@/features/admin/pages/payroll/AdminPayrollClaims'),   'AdminPayrollClaims'));
+const AdminPayrollAdvances = lazy(() => named(import('@/features/admin/pages/payroll/AdminPayrollAdvances'), 'AdminPayrollAdvances'));
+const AdminPayrollTax      = lazy(() => named(import('@/features/admin/pages/payroll/AdminPayrollTax'),      'AdminPayrollTax'));
+const AdminPayrollReports  = lazy(() => named(import('@/features/admin/pages/payroll/AdminPayrollReports'),  'AdminPayrollReports'));
 const AdminAcademy       = lazy(() => named(import('@/features/admin/pages/AdminAcademy'),                      'AdminAcademy'));
 const AdminHomeCards      = lazy(() => named(import('@/features/admin/pages/AdminHomeCards'),                     'AdminHomeCards'));
 const AdminBanners       = lazy(() => named(import('@/features/admin/pages/AdminBanners'),                       'AdminBanners'));
@@ -521,6 +529,14 @@ const mainRouter = createBrowserRouter([
           { path: 'accounting/posting', element: <RequirePermission nav="accounting"><RequireRole role="admin"><AdminAcctPosting /></RequireRole></RequirePermission> },
           { path: 'accounting/reports', element: <RequirePermission nav="accounting"><RequireRole role="admin"><AdminAcctReports /></RequireRole></RequirePermission> },
           { path: 'accounting/reports/:name', element: <RequirePermission nav="accounting"><RequireRole role="admin"><AdminAcctReports /></RequireRole></RequirePermission> },
+          { path: 'payroll', element: <RequirePermission nav="payroll"><RequireRole role="admin"><AdminPayrollRuns /></RequireRole></RequirePermission> },
+          { path: 'payroll/runs/:id', element: <RequirePermission nav="payroll"><RequireRole role="admin"><AdminPayrollRun /></RequireRole></RequirePermission> },
+          { path: 'payroll/profiles', element: <RequirePermission nav="pay-profiles"><RequireRole role="admin"><AdminPayProfiles /></RequireRole></RequirePermission> },
+          { path: 'payroll/profiles/:adminId', element: <RequirePermission nav="pay-profiles"><RequireRole role="admin"><AdminPayProfile /></RequireRole></RequirePermission> },
+          { path: 'payroll/claims', element: <RequirePermission nav="pay-claims"><RequireRole role="admin"><AdminPayrollClaims /></RequireRole></RequirePermission> },
+          { path: 'payroll/advances', element: <RequirePermission nav="pay-advances"><RequireRole role="admin"><AdminPayrollAdvances /></RequireRole></RequirePermission> },
+          { path: 'payroll/tax', element: <RequirePermission nav="pay-tax"><RequireRole role="admin"><AdminPayrollTax /></RequireRole></RequirePermission> },
+          { path: 'payroll/reports', element: <RequirePermission nav="pay-reports"><RequireRole role="admin"><AdminPayrollReports /></RequireRole></RequirePermission> },
           // A store operator may open their own page (the server refuses anyone else's).
           { path: 'team/:adminId', element: <RequirePermission nav="operations"><RequireRole role="admin"><AdminTeamMember /></RequireRole></RequirePermission> },
           { path: 'fx-settings', element: <RequirePermission nav="fx-settings"><RequireRole role="admin"><AdminFxSettings /></RequireRole></RequirePermission> },

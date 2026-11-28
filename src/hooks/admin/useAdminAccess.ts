@@ -59,6 +59,9 @@ const NAV_PERMISSION: Record<string, string | string[] | null> = {
   'app-slides': 'content.view', config: 'config.view',
   accounting: 'accounting.view', 'acct-journals': 'accounting.view', 'acct-opening': 'accounting.view', 'acct-reports': 'accounting.view',
   'acct-accounts': 'accounting.view', 'acct-assets': 'accounting.view', 'acct-periods': 'accounting.view', 'acct-posting': 'accounting.view',
+  payroll: 'payroll.view', 'pay-profiles': 'payroll.view', 'pay-advances': 'payroll.view', 'pay-tax': 'payroll.view', 'pay-reports': 'payroll.view',
+  // Managers decide their own team's claims without any payroll right; the page (and server) shows only what each person may review.
+  'pay-claims': null,
   // /api/admin/learning-paths is not mapped for staff on the server (default-deny) -> owner only
   'learning-paths': 'staff.manage',
   // KYC shows ID and tax numbers; /api/admin/seller-kyc has no staff rule on the server (default-deny) -> owner only

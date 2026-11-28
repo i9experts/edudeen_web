@@ -20,7 +20,7 @@ import { Modal, Button, CopyIconButton } from '@/components/comman/ui';
 import { EdudeenLogo, EdudeenIcon } from '@/components/comman/ui/EdudeenLogo';
 import { PlatformTopBar } from '@/components/comman/ui/PlatformTopBar';
 import { MoreSheet } from '@/components/comman/ui/MoreSheet';
-import { MoreHorizontal, LayoutGrid, GraduationCap, ShieldCheck, Building2, Briefcase, Gauge, Award, Calculator, BookOpen, FileBarChart, ListTree, HardDrive, Workflow } from 'lucide-react';
+import { MoreHorizontal, LayoutGrid, GraduationCap, ShieldCheck, Building2, Briefcase, Gauge, Award, Calculator, BookOpen, FileBarChart, ListTree, HardDrive, Workflow, Wallet, Receipt, HandCoins, Percent } from 'lucide-react';
 import { ReauthProvider } from '@/contexts/ReauthProvider';
 import { useLockPageScroll } from '@/hooks/useLockPageScroll';
 
@@ -67,6 +67,12 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { id: 'acct-assets',   Icon: HardDrive,       label: 'Fixed assets',    path: '/admin/accounting/assets' },
   { id: 'acct-periods',  Icon: CalendarCheck,   label: 'Periods',         path: '/admin/accounting/periods' },
   { id: 'acct-posting',  Icon: Workflow,        label: 'Posting status',  path: '/admin/accounting/posting' },
+  { id: 'payroll',       Icon: Wallet,          label: 'Payroll runs',    path: '/admin/payroll' },
+  { id: 'pay-profiles',  Icon: UserCog,         label: 'Pay profiles',    path: '/admin/payroll/profiles' },
+  { id: 'pay-claims',    Icon: Receipt,         label: 'Claims',          path: '/admin/payroll/claims' },
+  { id: 'pay-advances',  Icon: HandCoins,       label: 'Advances',        path: '/admin/payroll/advances' },
+  { id: 'pay-tax',       Icon: Percent,         label: 'Tax settings',    path: '/admin/payroll/tax' },
+  { id: 'pay-reports',   Icon: FileBarChart,    label: 'Payroll reports', path: '/admin/payroll/reports' },
   { id: 'seo',           Icon: Search,          label: 'SEO',             path: '/admin/seo'           },
   { id: 'ai-studio',     Icon: Sparkles,        label: 'AI Studio',       path: '/admin/ai-studio'     },
   { id: 'banners',       Icon: ImageIcon,       label: 'Banners',         path: '/admin/banners'       },
@@ -104,6 +110,7 @@ export const ADMIN_MODULES: AdminModule[] = [
   { id: 'growth',    label: 'Growth',                Icon: TrendingUp,     ids: ['marketing', 'picks', 'learning-paths', 'seo', 'ai-studio'] },
   { id: 'finance',   label: 'Finance',               Icon: DollarSign,     ids: ['finance', 'monthly-payouts', 'manual-payments', 'seller-kyc', 'fx-settings'] },
   { id: 'accounting', label: 'Accounting',          Icon: Calculator,     ids: ['accounting', 'acct-journals', 'acct-reports', 'acct-opening', 'acct-accounts', 'acct-assets', 'acct-periods', 'acct-posting'] },
+  { id: 'payroll',   label: 'Payroll',               Icon: Wallet,         ids: ['payroll', 'pay-profiles', 'pay-claims', 'pay-advances', 'pay-tax', 'pay-reports'] },
   { id: 'content',   label: 'Content',               Icon: ImageIcon,      ids: ['banners', 'home-cards', 'faqs', 'testimonials', 'announcements', 'academy', 'app-slides'] },
   { id: 'analytics', label: 'Analytics',             Icon: BarChart3,       ids: ['analytics'] },
   { id: 'system',    label: 'System',                Icon: Settings,       ids: ['activity-log', 'config'] },
