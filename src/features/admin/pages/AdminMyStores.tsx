@@ -7,6 +7,9 @@ import { AdminPageHeader } from '@/components/comman/ui/AdminPageHeader';
 import { Button } from '@/components/comman/ui/Button';
 import { SkeletonBox } from '@/components/comman/ui/SkeletonBox';
 import { useManageAsSeller } from '@/hooks/admin/useManageAsSeller';
+import { useAdminAccess } from '@/hooks/admin/useAdminAccess';
+import { apiMyPayEstimate } from '@/api/services/payroll';
+import { fmtAmount } from '@/api/services/accounting';
 import { apiMyManagedStores, ASSIGNMENT_ROLE_LABEL, MOU_STATUS_LABEL, type ManagedStoreRow } from '@/api/services/managedStores';
 import { apiOpsMyQueue, formatMinutes, type MyQueue, type QueueParcel } from '@/api/services/operations';
 
@@ -39,6 +42,17 @@ export function AdminMyStores() {
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
   const { start, busyId, error: operateError } = useManageAsSeller();
+  // People on payroll see this month's incentives so far (links to My pay). Others never call the endpoint.
+  const { pay } = useAdminAccess();
+  const [incentives, setIncentives] = useState<number | null>(null);
+  useEffect(() => {
+    if (!pay?.hasProfile) return;
+    let alive = true;
+    apiMyPayEstimate()
+      .then(r => { if (alive) setIncentives((r.data.estimate?.earnings ?? []).filter(e => e.kind === 'incentive' || e.kind === 'bonus').reduce((s, e) => s + e.amount, 0)); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [pay?.hasProfile, reload]);
 
   const load = useCallback(() => {
     Promise.all([apiOpsMyQueue(), apiMyManagedStores()])
@@ -86,7 +100,10 @@ export function AdminMyStores() {
           <Kpi label="My reply time (30 d, median)" value={queue ? formatMinutes(queue.kpis.medianReplyMinutes) : null} alert={(queue?.kpis.medianReplyMinutes ?? 0) > 24 * 60} />
           <Kpi label="Shipped on time (30 d)" value={queue ? (queue.kpis.onTimePct === null ? '—' : `${queue.kpis.onTimePct}%`) : null} alert={queue?.kpis.onTimePct !== null && (queue?.kpis.onTimePct ?? 100) < 90} />
         </div>
-        {queue && <Link to={`/admin/team/${queue.adminId}`} className="self-start text-[12.5px] font-semibold text-brand-royal no-underline hover:underline">See my performance →</Link>}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {queue && <Link to={`/admin/team/${queue.adminId}`} className="text-[12.5px] font-semibold text-brand-royal no-underline hover:underline">See my performance →</Link>}
+          {incentives !== null && <Link to="/admin/my-pay" className="text-[12.5px] font-semibold text-success no-underline hover:underline">This month’s incentives so far: Rs {fmtAmount(incentives)} →</Link>}
+        </div>
 
         {/* Tabs */}
         <div role="tablist" aria-label="Work queue" className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">

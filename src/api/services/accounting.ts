@@ -124,6 +124,43 @@ export async function apiAcctExport(name: ReportId, format: 'csv' | 'xlsx' | 'pd
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+export interface RevenueMix { lines: { key: string; label: string; amount: number }[]; total: number }
+export interface AcctDashboard {
+  asOf: string; currency: string; period: string; fiscalYear: string;
+  cash: { total: number; accounts: { code: string; name: string; balance: number }[] };
+  revenueMonth: RevenueMix; revenueYear: RevenueMix;
+  gmvMonth: { pkr: number; orders: number; unconverted: string[] };
+  sellerPayables: number; payoutsInTransit: number;
+  payoutsDue: { currency: string; status: string; amount: number; count: number }[];
+  payrollCost: { month: number; fiscalYearToDate: number };
+  profit: { month: { income: number; expenses: number; net: number }; fiscalYearToDate: { income: number; expenses: number; net: number } };
+  subscribers: { sellerPlans: number; premiumMembers: number; mrrUSD: number; mrrPKR: number | null } | null;
+  series: { period: string; income: number; expenses: number; net: number; cash: number }[];
+  approvals: {
+    journals: { count: number; latest: { id: string; number: string | null; date: string; memo: string; total: number | null }[] };
+    /** Only for people with a payroll right. */
+    payrollRuns?: { id: string; month: string; net: number | null; people: number | null }[]; advances?: number; claims?: number;
+  };
+  postingErrors: { count: number; latest: { source: string; id: string; reason: string; attempts: number; at: string }[] } | null;
+  alerts: { mou: { storeId: string; name: string; endDate: string; status: 'expired' | 'expiring_soon' }[]; unverifiedTaxYears: string[] };
+}
+export interface AcctSettings { financePackEmailEnabled: boolean; financePackRecipients: string[]; financePackLastSent: string | null }
+
+export const apiAcctDashboard = (refresh = false) => client.get<never, Res<AcctDashboard>>(`${BASE}/dashboard`, { params: refresh ? { refresh: 1 } : {} });
+export const apiAcctSettings = () => client.get<never, Res<AcctSettings>>(`${BASE}/settings`);
+export const apiSaveAcctSettings = (body: { financePackEmailEnabled: boolean; financePackRecipients: string[] }) => client.put<never, Res<AcctSettings>>(`${BASE}/settings`, body);
+
+/** The month's statements (P&L, balance sheet, trial balance, GL, seller ledger, payouts, subscribers) as one zip of Excel files. */
+export async function apiDownloadFinancePack(month: string) {
+  const blob = await client.get<never, Blob>(`${BASE}/finance-pack`, { params: { month }, responseType: 'blob' } as never);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `edudeen-finance-pack-${month}.zip`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 const pkr = new Intl.NumberFormat('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /** 1,234,567.89 (PKR is shown once in the page/column header, not on every figure). */
 export const fmtAmount = (n: number | null | undefined) => (n == null || !Number.isFinite(n) ? '—' : n < 0 ? `(${pkr.format(-n)})` : pkr.format(n));

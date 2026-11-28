@@ -169,9 +169,28 @@ export const apiDownloadPayslip = (runId: string, adminId: string, month: string
 export const apiDownloadPayslips = (runId: string, month: string) => download(`${BASE}/runs/${runId}/payslips`, {}, `payslips-${month}.zip`);
 
 // Self-service (any team member; Phase C builds the pages on these)
-export const apiMyPay = () => client.get<never, Res<Record<string, unknown>>>(`${BASE}/me`);
-export const apiMyPayEstimate = () => client.get<never, Res<Record<string, unknown>>>(`${BASE}/me/estimate`);
-export const apiMyPayslips = () => client.get<never, Res<{ runId: string; month: string; gross: number; totalDeductions: number; net: number; paid: boolean; paidAt: string | null }[]>>(`${BASE}/me/payslips`);
+export interface MyPaySummary {
+  hasProfile: boolean; designation?: string | null; joiningDate?: string | null; managerName?: string | null; bankName?: string | null; bankAccount?: string | null;
+  pay?: null | {
+    effectiveFrom: string; workerType: WorkerType; baseMonthlySalary: number; monthlyRetainer: number; allowances: Allowance[]; incentiveRules: IncentiveRule[];
+    bonusTiers: BonusTier[]; claimRates: ClaimRate[]; eobiEnabled: boolean; pfEnabled: boolean; pfEmployeePct: number; withholdingPct: number;
+  };
+  advancesOutstanding?: number;
+  /** People whose claims this person reviews as their manager, and how many of those claims are waiting. */
+  reports: number; pendingClaims: number;
+}
+export interface MyPerf {
+  on_time_pct: number | null; on_time_sample: number; reply_within_24h_pct: number | null; reply_sample: number;
+  orders_handled: number; products_listed: number; sellers_onboarded: number; support_replies: number;
+}
+export interface MyEstimate {
+  month: string; hasProfile: boolean; asOf?: string; metrics: Record<IncentiveMetric, number>; perf: MyPerf; pendingClaims?: number;
+  estimate?: { workerType: WorkerType; daysWorked: number; daysInMonth: number; earnings: SlipItem[]; deductions: SlipItem[]; gross: number; totalDeductions: number; net: number };
+}
+export interface MyPayslipRow { runId: string; month: string; gross: number; totalDeductions: number; net: number; tax?: number; paid: boolean; paidAt: string | null }
+export const apiMyPay = () => client.get<never, Res<MyPaySummary>>(`${BASE}/me`);
+export const apiMyPayEstimate = () => client.get<never, Res<MyEstimate>>(`${BASE}/me/estimate`);
+export const apiMyPayslips = () => client.get<never, Res<MyPayslipRow[]>>(`${BASE}/me/payslips`);
 export const apiMyClaims = (p: Params = {}) => client.get<never, Res<Claim[]>>(`${BASE}/me/claims`, { params: clean(p) });
 export const apiCreateMyClaim = (body: ClaimInput) => client.post<never, Res<Claim>>(`${BASE}/me/claims`, body);
 export const apiUpdateMyClaim = (id: string, body: Partial<ClaimInput>) => client.patch<never, Res<Claim>>(`${BASE}/me/claims/${id}`, body);
