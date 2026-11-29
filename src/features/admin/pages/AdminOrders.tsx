@@ -5,17 +5,22 @@ import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { StaffNotes } from '@/features/admin/components/StaffNotes';
 import { ExportCsvButton } from '@/features/admin/components/ExportCsvButton';
 import { useSearchParams } from 'react-router-dom';
-import { ShoppingBag, RefreshCw, ExternalLink, Truck, CheckCircle2, XCircle, Plus } from 'lucide-react';
+import { ShoppingBag, RefreshCw, ExternalLink, Truck, CheckCircle2, XCircle, Plus, PauseCircle, PlayCircle, RotateCcw, MoreHorizontal, Flag, X, ShieldAlert } from 'lucide-react';
 import { usePageTitle } from '@/hooks/usePageTitle';
-import { Table, StatusBadge, Button, Modal, Input, SkeletonBox, SearchInput, FilterDropdown, CopyIconButton, DuplicateChip, type TableColumn } from '@/components/comman/ui';
+import { Table, StatusBadge, Button, Modal, Input, SkeletonBox, SearchInput, FilterDropdown, CopyIconButton, DuplicateChip, ActionMenu, TabBar, type TableColumn, type ActionMenuItem } from '@/components/comman/ui';
+import {
+  RefundModal, GoodwillModal, HoldModal, ReleaseModal, FlagModal, CodCallModal, AddressModal, FailedDeliveryModal, RescheduleModal,
+  ReturnToSenderModal, TrackingModal, StartReturnModal, ReopenModal, OrderTimeline,
+} from '@/features/admin/components/orders/OrderActionModals';
+import { FLAG_LABEL, shippedPhysical, refundablePackages } from '@/features/admin/components/orders/orderActionHelpers';
 import { DateField } from '@/components/comman/ui/DateField';
 import { AdminStudioHeader, ADMIN_GUTTER } from '@/features/admin/components/studio';
 import { BulkDecisionModal } from '@/features/admin/components/BulkDecisionModal';
 import { CreateManualOrderModal } from '@/features/admin/components/CreateManualOrderModal';
 import { useBulkRunner } from '@/hooks/admin/useBulkRunner';
 import {
-  apiAdminListOrders, apiAdminGetOrder,
-  type AdminOrderRow, type AdminOrderDetail, type AdminSellerOrder, type AdminOrdersQuery, type AdminOrderStatus, type AdminPaymentStatus, type AdminPaymentType,
+  apiAdminListOrders, apiAdminGetOrder, apiAdminUnflagOrder, apiAdminResendConfirmation, apiAdminHoldOrder, apiAdminReleaseOrder,
+  type AdminFlagKind, type AdminOrderView, type AdminOrderRow, type AdminOrderDetail, type AdminSellerOrder, type AdminOrdersQuery, type AdminOrderStatus, type AdminPaymentStatus, type AdminPaymentType,
 } from '@/api/services/adminOrders';
 import { apiMarkOrderPaid, apiAdminCancelOrder, apiUpdateOrderStatus } from '@/api/services/orders';
 import { currencySymbol } from '@/utils/currency';
@@ -43,6 +48,17 @@ const PAYMENT_TYPE: { value: AdminPaymentType; label: string }[] = [
   { value: 'cash_on_delivery', label: 'Cash on delivery' },
   { value: 'manual_bank_transfer', label: 'Bank transfer' },
 ];
+const VIEWS: { value: AdminOrderView; label: string }[] = [
+  { value: 'on_hold', label: 'On hold' },
+  { value: 'flagged', label: 'Flagged' },
+  { value: 'delivery_issue', label: 'Delivery problem' },
+  { value: 'refunded', label: 'Refunded' },
+];
+
+type OrderAction = 'refund' | 'goodwill' | 'hold' | 'release' | 'flag' | 'codCall' | 'address' | 'failedDelivery' | 'reschedule' | 'rto' | 'tracking' | 'startReturn' | 'reopen';
+const DELIVERY_ISSUE_LABEL = { failed_attempt: 'Failed attempt', rescheduled: 'Rescheduled', returned_to_sender: 'Returned to sender' } as const;
+const RISK_TONE = { low: 'bg-success/10 text-success', medium: 'bg-warning/10 text-warning', high: 'bg-error/10 text-error' } as const;
+
 const PAYMENT_TYPE_LABEL = Object.fromEntries(PAYMENT_TYPE.map(p => [p.value, p.label])) as Record<string, string>;
 
 const money = (n: number | undefined, currency: string) => `${currencySymbol(currency)} ${(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: currency === 'PKR' ? 0 : 2 })}`;
@@ -64,6 +80,12 @@ function OrderDetailModal({ id, onClose, onChanged }: { id: string; onClose: () 
   const [statusBusy, setStatusBusy] = useState<string | null>(null);
   const [shippingPkg, setShippingPkg] = useState<string | null>(null);
   const [trackingDraft, setTrackingDraft] = useState({ carrier: '', trackingNumber: '', trackingUrl: '' });
+  const [action, setAction] = useState<OrderAction | null>(null);
+  const [actionPkg, setActionPkg] = useState<string | undefined>(undefined);
+  const [tab, setTab] = useState<'details' | 'timeline'>('details');
+  const [timelineKey, setTimelineKey] = useState(0);
+  const [notice, setNotice] = useState('');
+  const [quickBusy, setQuickBusy] = useState(false);
 
   const load = useCallback(() => {
     apiAdminGetOrder(id).then(res => setOrder(res.data)).catch(err => setError(err instanceof Error ? err.message : 'Could not load this order.'));
@@ -108,6 +130,38 @@ function OrderDetailModal({ id, onClose, onChanged }: { id: string; onClose: () 
     finally { setStatusBusy(null); }
   }
 
+  const openAction = (a: OrderAction, sellerOrderId?: string) => { setError(''); setNotice(''); setActionPkg(sellerOrderId); setAction(a); };
+  const actionDone = (message: string) => { setAction(null); setNotice(message); setTimelineKey(k => k + 1); load(); onChanged(); };
+  async function quick(fn: () => Promise<unknown>, message: string, fallback: string) {
+    setQuickBusy(true); setError(''); setNotice('');
+    try { await fn(); actionDone(message); }
+    catch (err) { setError(err instanceof Error ? err.message : fallback); }
+    finally { setQuickBusy(false); }
+  }
+
+  const held = !!order?.adminHold?.onHold;
+  const live = !!order && order.orderStatus !== 'cancelled';
+  const physicalOpen = !!order && order.sellerOrders.some(so => so.fulfillmentType !== 'digital' && (so.status === 'pending' || so.status === 'processing'));
+  const anyShipped = !!order && order.sellerOrders.some(shippedPhysical);
+  const canRefund = !!order && order.totalAmount > 0 && refundablePackages(order).some(so => order.isPaid || so.packageIsPaid);
+  const canEditAddress = !!order && live && !!order.shippingAddress && physicalOpen && !order.sellerOrders.some(so => ['shipped', 'delivered', 'completed'].includes(so.status) || !!so.shipment?.trackingNumber);
+  const moreItems: ActionMenuItem[] = !order ? [] : [
+    ...(live ? [{ label: 'Flag order…', icon: <Flag size={14} />, onClick: () => openAction('flag') }] : []),
+    ...(live && order.paymentType === 'cash_on_delivery' ? [{ label: 'Log COD confirmation call…', onClick: () => openAction('codCall') }] : []),
+    { label: 'Goodwill credit…', onClick: () => openAction('goodwill'), disabled: !order.buyer, title: order.buyer ? undefined : 'Buyer account deleted' },
+    { label: 'Edit shipping address…', onClick: () => openAction('address'), disabled: !canEditAddress, title: canEditAddress ? undefined : 'Only before any package ships or a courier is booked' },
+    { label: 'Add / fix tracking…', onClick: () => openAction('tracking'), disabled: !order.sellerOrders.some(so => so.fulfillmentType !== 'digital' && ['processing', 'shipped', 'delivered'].includes(so.status)) },
+    { label: 'Failed delivery attempt…', onClick: () => openAction('failedDelivery'), disabled: !anyShipped, title: anyShipped ? undefined : 'Needs a shipped package' },
+    { label: 'Reschedule delivery…', onClick: () => openAction('reschedule'), disabled: !anyShipped, title: anyShipped ? undefined : 'Needs a shipped package' },
+    { label: 'Returned to sender (RTO)…', onClick: () => openAction('rto'), disabled: !anyShipped, danger: true, title: anyShipped ? undefined : 'Needs a shipped package' },
+    { label: 'Start a return for the buyer…', icon: <RotateCcw size={14} />, onClick: () => openAction('startReturn'), disabled: !order.sellerOrders.some(so => ['shipped', 'delivered', 'completed'].includes(so.status)) },
+    ...(order.orderStatus === 'cancelled' ? [{ label: 'Reopen order…', onClick: () => openAction('reopen') }] : []),
+    { label: 'Resend confirmation email', onClick: () => void quick(() => apiAdminResendConfirmation(id), 'Confirmation sent to the buyer.', 'Could not send the email.'), disabled: quickBusy || !order.buyer },
+    ...(order.buyer?.email ? [{ label: 'Email buyer', onClick: () => { window.location.href = `mailto:${order.buyer?.email}?subject=${encodeURIComponent(`Your Edudeen order ${order.orderNumber}`)}`; } }] : []),
+    ...(order.buyer?.phone ? [{ label: 'Call buyer', onClick: () => { window.location.href = `tel:${order.buyer?.phone}`; } }] : []),
+    ...order.sellerOrders.map(so => ({ label: `Messages with ${so.storeName}`, onClick: () => { window.open(`/admin/messages?tab=conversations&store=${so.storeId}`, '_blank', 'noopener'); } })),
+  ];
+
   const discounts = order ? [
     ['Coupon' + (order.couponCode ? ` (${order.couponCode})` : ''), order.couponDiscountTotal],
     ['Gift card', order.giftCardDiscountTotal],
@@ -120,6 +174,15 @@ function OrderDetailModal({ id, onClose, onChanged }: { id: string; onClose: () 
   return (
     <Modal title={order ? `Order ${order.orderNumber}` : 'Order'} onClose={onClose} width={760} mobileSheet
       footer={<>
+        {!cancelling && !confirmPaid && order && moreItems.length > 0 && (
+          <ActionMenu items={moreItems} align="left" ariaLabel="More order actions"
+            trigger={<span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-charcoal"><MoreHorizontal size={15} /> More actions</span>}
+            triggerClassName="mr-auto inline-flex items-center rounded-md border border-bone px-3 py-[7px] bg-white hover:bg-cream" />
+        )}
+        {!cancelling && !confirmPaid && canRefund && <Button variant="outline" icon={<RotateCcw size={14} />} onClick={() => openAction('refund')}>Refund</Button>}
+        {!cancelling && !confirmPaid && live && order?.orderStatus !== 'completed' && (held
+          ? <Button variant="outline" icon={<PlayCircle size={14} />} onClick={() => openAction('release')}>Release hold</Button>
+          : <Button variant="outline" icon={<PauseCircle size={14} />} onClick={() => openAction('hold')}>Hold</Button>)}
         {!cancelling && canMarkPaid && !confirmPaid && <Button variant="outline" icon={<CheckCircle2 size={14} />} onClick={() => setConfirmPaid(true)}>Mark as paid</Button>}
         {confirmPaid && <>
           <span className="text-[12.5px] text-charcoal mr-auto">Cash or transfer received for the full amount?</span>
@@ -133,12 +196,38 @@ function OrderDetailModal({ id, onClose, onChanged }: { id: string; onClose: () 
       </>}
     >
       {error && <p role="alert" className="text-[13px] text-error mb-3">{error}</p>}
-      {!order ? (!error && <div className="flex flex-col gap-3"><SkeletonBox height={90} rounded="10px" /><SkeletonBox height={160} rounded="10px" /></div>) : (
+      {notice && <p role="status" className="text-[13px] text-success mb-3">{notice}</p>}
+      {order && held && order.adminHold && (
+        <div role="status" className="mb-3 flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-[13px]">
+          <PauseCircle size={16} className="text-warning shrink-0 mt-px" />
+          <div className="flex-1">
+            <p className="font-semibold text-carbon">On hold — sellers can't ship</p>
+            <p className="text-charcoal">{order.adminHold.reason}{order.adminHold.sellerNote ? ` · Seller sees: "${order.adminHold.sellerNote}"` : ''}</p>
+            <p className="text-[11.5px] text-slate">Since {when(order.adminHold.heldAt)}</p>
+          </div>
+          <Button size="xs" variant="outline" onClick={() => openAction('release')}>Release</Button>
+        </div>
+      )}
+      {order && <TabBar dense className="mb-3" active={tab} onChange={t => setTab(t as 'details' | 'timeline')} tabs={[{ id: 'details', label: 'Details' }, { id: 'timeline', label: 'Timeline' }]} />}
+      {order && tab === 'timeline' ? <OrderTimeline orderId={id} refreshKey={timelineKey} /> : !order ? (!error && <div className="flex flex-col gap-3"><SkeletonBox height={90} rounded="10px" /><SkeletonBox height={160} rounded="10px" /></div>) : (
         <div className="flex flex-col gap-4 text-[13px]">
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={order.orderStatus} size="sm" />
             <StatusBadge status={order.paymentStatus} size="sm" />
             <span className="text-slate">{PAYMENT_TYPE_LABEL[order.paymentType] ?? order.paymentType} · placed {when(order.createdAt)}{order.paidAt ? ` · paid ${when(order.paidAt)}` : ''}</span>
+            {(order.adminFlags ?? []).map(f => (
+              <span key={f.kind} title={f.note ?? undefined} className="inline-flex items-center gap-1 rounded-full bg-error/10 text-error text-[11.5px] font-semibold px-2 py-0.5">
+                <Flag size={11} /> {FLAG_LABEL[f.kind as AdminFlagKind] ?? f.kind}
+                <button type="button" aria-label={`Remove ${FLAG_LABEL[f.kind as AdminFlagKind] ?? f.kind} flag`} disabled={quickBusy} className="bg-transparent border-none p-0 cursor-pointer text-error/70 hover:text-error flex"
+                  onClick={() => void quick(() => apiAdminUnflagOrder(id, f.kind), 'Flag removed.', 'Could not remove the flag.')}><X size={11} /></button>
+              </span>
+            ))}
+            {order.codRisk && (
+              <span title={order.codRisk.factors.map(f => `${f.text} (+${f.points})`).join('\n') || 'No risk signals'} className={`inline-flex items-center gap-1 rounded-full text-[11.5px] font-semibold px-2 py-0.5 ${RISK_TONE[order.codRisk.level]}`}>
+                <ShieldAlert size={11} /> COD risk {order.codRisk.score} · {order.codRisk.level}
+              </span>
+            )}
+            {!!order.codConfirmations?.length && <span className="text-[11.5px] text-slate">{order.codConfirmations.length} confirmation call(s) · last: {order.codConfirmations[order.codConfirmations.length - 1].outcome.replace('_', ' ')}</span>}
             <span className="ml-auto inline-flex items-center gap-1 font-mono text-[12px] text-slate">{order.id.slice(-8)} <CopyIconButton value={order.id} title="Copy order id" size={12} /></span>
           </div>
 
@@ -225,6 +314,25 @@ function OrderDetailModal({ id, onClose, onChanged }: { id: string; onClose: () 
                 ))}
               </ul>
               {so.cancelReason && <p className="px-3 py-2 text-[12px] text-error border-t border-bone">Cancelled: {so.cancelReason}</p>}
+              {!!so.deliveryIssues?.length && (
+                <ul className="px-3 py-2 border-t border-bone bg-warning/5 flex flex-col gap-0.5 text-[12px]">
+                  {so.deliveryIssues.slice(-4).map((d, i) => (
+                    <li key={i} className="text-charcoal">
+                      <span className="font-semibold">{DELIVERY_ISSUE_LABEL[d.kind]}</span>
+                      {d.reason ? ` — ${d.reason}` : ''}{d.rescheduledFor ? ` — new date ${new Date(d.rescheduledFor).toLocaleDateString()}` : ''}{d.note ? ` · ${d.note}` : ''}
+                      <span className="text-slate"> · {when(d.at)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {shippedPhysical(so) && (
+                <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-t border-bone">
+                  <span className="text-[11px] text-slate uppercase tracking-[0.06em] font-semibold mr-auto">Delivery{so.deliveryAttempts ? ` · ${so.deliveryAttempts} failed attempt(s)` : ''}</span>
+                  <Button variant="ghost" size="xs" onClick={() => openAction('failedDelivery', so.id)}>Failed attempt</Button>
+                  <Button variant="ghost" size="xs" onClick={() => openAction('reschedule', so.id)}>Reschedule</Button>
+                  <Button variant="ghost" size="xs" onClick={() => openAction('rto', so.id)}>Returned to sender</Button>
+                </div>
+              )}
               {isAdminManaged(so) && (
                 <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-t border-bone bg-cream/40">
                   {shippingPkg === so.id ? (
@@ -246,7 +354,7 @@ function OrderDetailModal({ id, onClose, onChanged }: { id: string; onClose: () 
                         <Button variant="outline" size="xs" onClick={() => void changePackageStatus(so, 'processing')} loading={statusBusy === so.id} disabled={!!statusBusy}>Mark processing</Button>
                       )}
                       {(so.status === 'pending' || so.status === 'processing') && (
-                        <Button variant="outline" size="xs" onClick={() => { setShippingPkg(so.id); setTrackingDraft({ carrier: '', trackingNumber: '', trackingUrl: '' }); setError(''); }} disabled={!!statusBusy} icon={<Truck size={13} />}>Mark shipped</Button>
+                        <Button variant="outline" size="xs" title={held ? 'Release the hold first' : undefined} onClick={() => { setShippingPkg(so.id); setTrackingDraft({ carrier: '', trackingNumber: '', trackingUrl: '' }); setError(''); }} disabled={!!statusBusy || held} icon={<Truck size={13} />}>Mark shipped</Button>
                       )}
                       {so.status === 'shipped' && (
                         <Button variant="outline" size="xs" onClick={() => void changePackageStatus(so, 'delivered')} loading={statusBusy === so.id} disabled={!!statusBusy}>Mark delivered</Button>
@@ -271,6 +379,19 @@ function OrderDetailModal({ id, onClose, onChanged }: { id: string; onClose: () 
           <StaffNotes entityType="order" entityId={id} className="pt-3 border-t border-bone" />
         </div>
       )}
+      {order && action === 'refund' && <RefundModal order={order} onClose={() => setAction(null)} onDone={actionDone} />}
+      {order && action === 'goodwill' && <GoodwillModal order={order} onClose={() => setAction(null)} onDone={actionDone} />}
+      {order && action === 'hold' && <HoldModal order={order} onClose={() => setAction(null)} onDone={actionDone} />}
+      {order && action === 'release' && <ReleaseModal order={order} onClose={() => setAction(null)} onDone={actionDone} />}
+      {order && action === 'flag' && <FlagModal order={order} onClose={() => setAction(null)} onDone={actionDone} />}
+      {order && action === 'codCall' && <CodCallModal order={order} onClose={() => setAction(null)} onDone={actionDone} />}
+      {order && action === 'address' && <AddressModal order={order} onClose={() => setAction(null)} onDone={actionDone} />}
+      {order && action === 'failedDelivery' && <FailedDeliveryModal order={order} sellerOrderId={actionPkg} onClose={() => setAction(null)} onDone={actionDone} />}
+      {order && action === 'reschedule' && <RescheduleModal order={order} sellerOrderId={actionPkg} onClose={() => setAction(null)} onDone={actionDone} />}
+      {order && action === 'rto' && <ReturnToSenderModal order={order} sellerOrderId={actionPkg} onClose={() => setAction(null)} onDone={actionDone} />}
+      {order && action === 'tracking' && <TrackingModal order={order} sellerOrderId={actionPkg} onClose={() => setAction(null)} onDone={actionDone} />}
+      {order && action === 'startReturn' && <StartReturnModal order={order} onClose={() => setAction(null)} onDone={actionDone} />}
+      {order && action === 'reopen' && <ReopenModal order={order} onClose={() => setAction(null)} onDone={actionDone} />}
     </Modal>
   );
 }
@@ -282,6 +403,7 @@ export function AdminOrders() {
   const [status, setStatus] = useState(params.get('status') ?? '');
   const [paymentStatus, setPaymentStatus] = useState(params.get('payment') ?? '');
   const [paymentType, setPaymentType] = useState(params.get('method') ?? '');
+  const [view, setView] = useState(params.get('view') ?? '');
   const [from, setFrom] = useState(params.get('from') ?? '');
   const [to, setTo] = useState(params.get('to') ?? '');
   const [page, setPage] = useState(1);
@@ -298,17 +420,21 @@ export function AdminOrders() {
   // Bulk cancel / mark-paid: one request per order through the same single-order
   // API the row-detail modal uses, so every order passes the same gates.
   const [selected, setSelected] = useState<Set<string | number>>(new Set());
-  const [bulkMode, setBulkMode] = useState<'cancel' | 'markPaid' | null>(null);
+  const [bulkMode, setBulkMode] = useState<'cancel' | 'markPaid' | 'hold' | 'release' | null>(null);
   const bulk = useBulkRunner<AdminOrderRow>(r => r.orderNumber);
   const cancelEligible = rows.filter(r => selected.has(r.id) && r.orderStatus !== 'cancelled' && r.orderStatus !== 'completed');
   // Single-store only — a multi-seller Cash on Delivery order pays off one package at a time (see "Mark package paid" in the detail modal).
   const markPaidEligible = rows.filter(r => selected.has(r.id) && r.paymentStatus === 'unpaid' && r.paymentType !== 'stripe' && r.stores.length === 1);
+  const holdEligible = rows.filter(r => selected.has(r.id) && !r.onHold && r.orderStatus !== 'cancelled' && r.orderStatus !== 'completed');
+  const releaseEligible = rows.filter(r => selected.has(r.id) && r.onHold);
+  const bulkItems = { cancel: cancelEligible, markPaid: markPaidEligible, hold: holdEligible, release: releaseEligible };
 
   async function runBulkDecision(reason: string) {
     const mode = bulkMode;
     if (!mode) return;
-    const res = mode === 'cancel'
-      ? await bulk.run(cancelEligible, r => apiAdminCancelOrder(r.id, reason), 'cancelled')
+    const res = mode === 'cancel' ? await bulk.run(cancelEligible, r => apiAdminCancelOrder(r.id, reason), 'cancelled')
+      : mode === 'hold' ? await bulk.run(holdEligible, r => apiAdminHoldOrder(r.id, { reason }), 'put on hold')
+      : mode === 'release' ? await bulk.run(releaseEligible, r => apiAdminReleaseOrder(r.id), 'released')
       : await bulk.run(markPaidEligible, r => apiMarkOrderPaid(r.id), 'marked paid');
     setBulkMode(null);
     setSelected(new Set());
@@ -322,23 +448,25 @@ export function AdminOrders() {
     if (status) next.set('status', status);
     if (paymentStatus) next.set('payment', paymentStatus);
     if (paymentType) next.set('method', paymentType);
+    if (view) next.set('view', view);
     if (from) next.set('from', from);
     if (to) next.set('to', to);
     if (openId) next.set('order', openId);
     setParams(next, { replace: true });
-  }, [search, status, paymentStatus, paymentType, from, to, openId, setParams]);
+  }, [search, status, paymentStatus, paymentType, view, from, to, openId, setParams]);
 
   const query: AdminOrdersQuery = useMemo(() => ({
     q: search || undefined,
     status: (status || undefined) as AdminOrderStatus | undefined,
     paymentStatus: (paymentStatus || undefined) as AdminPaymentStatus | undefined,
     paymentType: (paymentType || undefined) as AdminPaymentType | undefined,
+    view: (view || undefined) as AdminOrderView | undefined,
     from: from || undefined,
     to: to || undefined,
     storeId: storeFilter || undefined,
     page,
     limit: PER_PAGE,
-  }), [search, status, paymentStatus, paymentType, from, to, storeFilter, page]);
+  }), [search, status, paymentStatus, paymentType, view, from, to, storeFilter, page]);
 
   const quietRef = useRef(false);
   useLiveRefresh(['orders'], () => { quietRef.current = true; setReload(r => r + 1); });
@@ -374,10 +502,20 @@ export function AdminOrders() {
     { key: 'itemCount', header: 'Items', align: 'right', render: r => <span className="text-[13px] tabular-nums">{r.itemCount}</span> },
     { key: 'totalAmount', header: 'Total', align: 'right', render: r => <span className="text-[13px] font-semibold text-charcoal tabular-nums whitespace-nowrap">{money(r.totalAmount, r.currency)}</span> },
     { key: 'payment', header: 'Payment', render: r => <div className="flex flex-col items-start gap-0.5"><StatusBadge status={r.paymentStatus} size="sm" /><span className="text-[12px] text-slate">{PAYMENT_TYPE_LABEL[r.paymentType] ?? r.paymentType}</span></div> },
-    { key: 'orderStatus', header: 'Status', render: r => <StatusBadge status={r.orderStatus} size="sm" /> },
+    { key: 'orderStatus', header: 'Status', render: r => (
+      <div className="flex flex-col items-start gap-0.5">
+        <StatusBadge status={r.orderStatus} size="sm" />
+        <span className="flex flex-wrap gap-1">
+          {r.onHold && <span className="inline-flex items-center gap-0.5 rounded-full bg-warning/10 text-warning text-[11px] font-semibold px-1.5"><PauseCircle size={10} /> Hold</span>}
+          {!!r.flags?.length && <span title={r.flags.map(f => FLAG_LABEL[f] ?? f).join(', ')} className="inline-flex items-center gap-0.5 rounded-full bg-error/10 text-error text-[11px] font-semibold px-1.5"><Flag size={10} /> {r.flags.length === 1 ? FLAG_LABEL[r.flags[0]] ?? 'Flagged' : `${r.flags.length} flags`}</span>}
+          {r.deliveryIssue && <span className="rounded-full bg-info/10 text-info text-[11px] font-semibold px-1.5">Delivery issue</span>}
+          {r.refunded && r.paymentStatus !== 'refunded' && <span className="rounded-full bg-bone text-charcoal text-[11px] font-semibold px-1.5">Refund</span>}
+        </span>
+      </div>
+    ) },
   ];
 
-  const anyFilter = !!(search || status || paymentStatus || paymentType || from || to);
+  const anyFilter = !!(search || status || paymentStatus || paymentType || view || from || to);
 
   return (
     <>
@@ -405,10 +543,11 @@ export function AdminOrders() {
             <FilterDropdown placeholder="Any status" options={ORDER_STATUS} value={status} onChange={v => reset(() => setStatus(v))} />
             <FilterDropdown placeholder="Any payment" options={PAYMENT_STATUS} value={paymentStatus} onChange={v => reset(() => setPaymentStatus(v))} />
             <FilterDropdown placeholder="Any method" options={PAYMENT_TYPE} value={paymentType} onChange={v => reset(() => setPaymentType(v))} />
+            <FilterDropdown placeholder="All orders" options={VIEWS} value={view} onChange={v => reset(() => setView(v))} />
             <DateField id="orders-from" label="From" value={from} onChange={v => reset(() => setFrom(v))} />
             <DateField id="orders-to" label="To" value={to} onChange={v => reset(() => setTo(v))} />
             {anyFilter && (
-              <button type="button" onClick={() => reset(() => { setSearch(''); setStatus(''); setPaymentStatus(''); setPaymentType(''); setFrom(''); setTo(''); })}
+              <button type="button" onClick={() => reset(() => { setSearch(''); setStatus(''); setPaymentStatus(''); setPaymentType(''); setView(''); setFrom(''); setTo(''); })}
                 className="text-[12.5px] font-semibold text-carbon underline underline-offset-4 bg-transparent border-none cursor-pointer">Clear</button>
             )}
           </div>
@@ -433,6 +572,8 @@ export function AdminOrders() {
                 <>
                   <Button size="xs" variant="outline" icon={<CheckCircle2 size={11} />} loading={bulk.busy} onClick={() => setBulkMode('markPaid')} disabled={markPaidEligible.length === 0}>Mark paid ({markPaidEligible.length})</Button>
                   <Button size="xs" variant="outline" icon={<XCircle size={11} />} loading={bulk.busy} onClick={() => setBulkMode('cancel')} disabled={cancelEligible.length === 0}>Cancel ({cancelEligible.length})</Button>
+                  <Button size="xs" variant="outline" icon={<PauseCircle size={11} />} loading={bulk.busy} onClick={() => setBulkMode('hold')} disabled={holdEligible.length === 0}>Hold ({holdEligible.length})</Button>
+                  <Button size="xs" variant="outline" icon={<PlayCircle size={11} />} loading={bulk.busy} onClick={() => setBulkMode('release')} disabled={releaseEligible.length === 0}>Release ({releaseEligible.length})</Button>
                 </>
               )}
               emptyState={{
@@ -457,16 +598,22 @@ export function AdminOrders() {
 
       {bulkMode && (
         <BulkDecisionModal
-          title={bulkMode === 'cancel'
-            ? `Cancel ${cancelEligible.length} order${cancelEligible.length === 1 ? '' : 's'}?`
-            : `Mark ${markPaidEligible.length} order${markPaidEligible.length === 1 ? '' : 's'} paid?`}
-          message={bulkMode === 'cancel'
-            ? "Each order is cancelled on its own, exactly like the single Cancel order action — items are refunded where the order was already paid. Orders already cancelled or completed were left out automatically."
-            : 'Each order is marked paid on its own, exactly like the single Mark as paid action. Only single-store, non-card orders that are still unpaid were included — a multi-seller Cash on Delivery order needs its packages marked individually from the order detail.'}
-          items={(bulkMode === 'cancel' ? cancelEligible : markPaidEligible).map(r => `${r.orderNumber} — ${money(r.totalAmount, r.currency)}`)}
-          requireReason={bulkMode === 'cancel'}
-          reasonLabel="Reason (shown to every buyer)"
-          confirmLabel={bulkMode === 'cancel' ? 'Cancel all' : 'Mark all paid'}
+          title={{
+            cancel: `Cancel ${cancelEligible.length} order${cancelEligible.length === 1 ? '' : 's'}?`,
+            markPaid: `Mark ${markPaidEligible.length} order${markPaidEligible.length === 1 ? '' : 's'} paid?`,
+            hold: `Put ${holdEligible.length} order${holdEligible.length === 1 ? '' : 's'} on hold?`,
+            release: `Release ${releaseEligible.length} order${releaseEligible.length === 1 ? '' : 's'}?`,
+          }[bulkMode]}
+          message={{
+            cancel: "Each order is cancelled on its own, exactly like the single Cancel order action — items are refunded where the order was already paid. Orders already cancelled or completed were left out automatically.",
+            markPaid: 'Each order is marked paid on its own, exactly like the single Mark as paid action. Only single-store, non-card orders that are still unpaid were included — a multi-seller Cash on Delivery order needs its packages marked individually from the order detail.',
+            hold: "Sellers see a \"Don't ship\" banner and can't ship or book a courier until the hold is released. Orders already on hold, cancelled or completed were left out.",
+            release: 'Sellers can ship these orders again and are told so.',
+          }[bulkMode]}
+          items={bulkItems[bulkMode].map(r => `${r.orderNumber} — ${money(r.totalAmount, r.currency)}`)}
+          requireReason={bulkMode === 'cancel' || bulkMode === 'hold'}
+          reasonLabel={bulkMode === 'hold' ? 'Reason (internal, at least 5 characters)' : 'Reason (shown to every buyer)'}
+          confirmLabel={{ cancel: 'Cancel all', markPaid: 'Mark all paid', hold: 'Hold all', release: 'Release all' }[bulkMode]}
           danger={bulkMode === 'cancel'}
           busy={bulk.busy}
           progress={bulk.progress}

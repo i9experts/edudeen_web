@@ -5,6 +5,11 @@ export type AdminOrderStatus = 'pending' | 'processing' | 'partially_shipped' | 
 export type AdminPaymentStatus = 'unpaid' | 'partially_paid' | 'pending_verification' | 'paid' | 'failed' | 'refunded';
 export type AdminPaymentType = 'cash_on_delivery' | 'stripe' | 'manual_bank_transfer';
 
+export type AdminOrderView = 'on_hold' | 'flagged' | 'delivery_issue' | 'refunded';
+export type AdminFlagKind = 'suspicious' | 'fraud' | 'cod_risk' | 'other';
+export type CodOutcome = 'confirmed' | 'no_answer' | 'refused' | 'wrong_number';
+export type ManualRefundMethod = 'cash' | 'bank_transfer' | 'jazzcash' | 'easypaisa' | 'other';
+
 export interface AdminOrdersQuery {
   /** Order number, order id, or buyer name / email / phone. */
   q?: string;
@@ -12,6 +17,8 @@ export interface AdminOrdersQuery {
   paymentStatus?: AdminPaymentStatus;
   paymentType?: AdminPaymentType;
   storeId?: string;
+  /** Console views: held, flagged, with a delivery problem, or with any refund. */
+  view?: AdminOrderView;
   from?: string;
   to?: string;
   page?: number;
@@ -31,10 +38,18 @@ export interface AdminOrderRow {
   paymentStatus: AdminPaymentStatus;
   orderStatus: AdminOrderStatus;
   fulfillment: string[];
+  onHold?: boolean;
+  flags?: AdminFlagKind[];
+  deliveryIssue?: boolean;
+  refunded?: boolean;
 }
 
 export interface AdminOrderItem {
+  _id: string;
   productId: string;
+  variantId?: string | null;
+  refundedQuantity?: number;
+  giftCardDiscountUSD?: number;
   name: string;
   image: string | null;
   sku: string | null;
@@ -72,6 +87,10 @@ export interface AdminSellerOrder {
   fulfillmentMode?: 'seller' | 'platform' | null;
   /** Same buyer + same products in another live order on this store, within 24h — advisory only. */
   possibleDuplicate?: { orderId: string; orderNumber: string } | null;
+  shipment?: { courier?: string | null; trackingNumber?: string | null } | null;
+  settledViaConnect?: boolean;
+  deliveryIssues?: { kind: 'failed_attempt' | 'rescheduled' | 'returned_to_sender'; reason: string | null; note: string | null; rescheduledFor: string | null; by: string; at: string }[];
+  deliveryAttempts?: number;
 }
 
 export interface AdminOrderDetail {
@@ -102,6 +121,12 @@ export interface AdminOrderDetail {
   orderStatus: AdminOrderStatus;
   /** Only set when at least one package needs a street address (physical/mixed fulfillment). */
   addressWarnings?: { code: string; text: string }[];
+  userId?: string;
+  adminHold?: { onHold: boolean; reason: string; sellerNote: string | null; heldBy: string; heldAt: string; releasedAt?: string | null } | null;
+  adminFlags?: { kind: AdminFlagKind; note: string | null; by: string; at: string }[];
+  codConfirmations?: { outcome: CodOutcome; note: string | null; by: string; at: string }[];
+  /** Cash-on-delivery risk (same rules sellers see); null for prepaid orders. */
+  codRisk?: { score: number; level: 'low' | 'medium' | 'high'; factors: { code: string; points: number; text: string }[] } | null;
 }
 
 interface ApiResponse<T> { success: boolean; message?: string; data: T }
@@ -158,3 +183,52 @@ export function apiAdminSearchManualOrderProducts(q: string) {
 export function apiAdminCreateManualOrder(payload: CreateManualOrderPayload) {
   return client.post<never, ApiResponse<{ orderId: string; orderNumber: string }>>('/api/admin/orders/manual', payload);
 }
+
+// ── Order console actions ─────────────────────────────────────────────────────
+
+export interface RefundLineInput { itemId: string; quantity?: number }
+
+export interface RefundPreview {
+  lines: { itemId: string; name: string; type: string; quantity: number; lineQuantity: number; amount: number; giftCardShare: number; completesLine: boolean }[];
+  currency: string;
+  buyerAmount: number;
+  giftCardRestore: number;
+  sellerDebit: number | null;
+  settlementCurrency: string;
+  paid: boolean;
+  method: 'card' | 'manual' | 'none';
+  settledViaConnect: boolean;
+  packageStatus: string;
+}
+
+export interface TimelineEntry { at: string; kind: string; title: string; detail?: string | null; actor?: string | null; internal?: boolean; storeId?: string | null }
+
+const base = (id: string) => `/api/admin/orders/${id}`;
+/** Money actions send an idempotency key so a double-click can never refund twice. */
+const once = () => ({ headers: { 'Idempotency-Key': `${Date.now()}-${Math.random().toString(36).slice(2)}` } });
+
+export const apiAdminOrderTimeline = (id: string) => client.get<never, ApiResponse<TimelineEntry[]>>(`${base(id)}/timeline`);
+export const apiAdminRefundPreview = (id: string, body: { sellerOrderId: string; lines: RefundLineInput[] }) =>
+  client.post<never, ApiResponse<RefundPreview>>(`${base(id)}/refund-preview`, body);
+export const apiAdminRefundOrder = (id: string, body: { sellerOrderId: string; lines: RefundLineInput[]; reason: string; restock?: boolean; manualMethod?: ManualRefundMethod; manualReference?: string }) =>
+  client.post<never, ApiResponse<{ buyerRefundAmount: number; buyerRefundCurrency: string; sellerDebitAmount: number; settlementCurrency: string; stripeRefundId: string | null }>>(`${base(id)}/refund`, body, once());
+export const apiAdminGoodwill = (id: string, body: { discountType: 'percentage' | 'fixed'; value: number; expiresInDays?: number; reason: string }) =>
+  client.post<never, ApiResponse<{ code: string; label: string; expiresAt: string }>>(`${base(id)}/goodwill`, body, once());
+export const apiAdminHoldOrder = (id: string, body: { reason: string; sellerNote?: string }) => client.post<never, ApiResponse<unknown>>(`${base(id)}/hold`, body);
+export const apiAdminReleaseOrder = (id: string, note?: string) => client.post<never, ApiResponse<unknown>>(`${base(id)}/release`, note ? { note } : {});
+export const apiAdminBulkHold = (ids: string[], reason: string, sellerNote?: string) =>
+  client.post<never, ApiResponse<{ done: number; failed: number; results: { id: string; ok: boolean; error?: string }[] }>>('/api/admin/orders/bulk/hold', { ids, reason, ...(sellerNote ? { sellerNote } : {}) });
+export const apiAdminBulkRelease = (ids: string[]) =>
+  client.post<never, ApiResponse<{ done: number; failed: number; results: { id: string; ok: boolean; error?: string }[] }>>('/api/admin/orders/bulk/release', { ids });
+export const apiAdminFlagOrder = (id: string, kind: AdminFlagKind, note?: string) => client.post<never, ApiResponse<unknown>>(`${base(id)}/flags`, { kind, ...(note ? { note } : {}) });
+export const apiAdminUnflagOrder = (id: string, kind: AdminFlagKind) => client.delete<never, ApiResponse<unknown>>(`${base(id)}/flags/${kind}`);
+export const apiAdminCodConfirmation = (id: string, outcome: CodOutcome, note?: string) => client.post<never, ApiResponse<{ attempts: number }>>(`${base(id)}/cod-confirmations`, { outcome, ...(note ? { note } : {}) });
+export const apiAdminEditAddress = (id: string, body: Record<string, string> & { reason: string }) => client.put<never, ApiResponse<unknown>>(`${base(id)}/shipping-address`, body);
+export const apiAdminResendConfirmation = (id: string) => client.post<never, ApiResponse<unknown>>(`${base(id)}/resend-confirmation`, {});
+export const apiAdminStartReturn = (id: string, body: { sellerOrderId: string; itemIds: string[]; reason: string; note?: string }) => client.post<never, ApiResponse<unknown>>(`${base(id)}/return-request`, body);
+export const apiAdminFailedDelivery = (id: string, body: { sellerOrderId: string; reason: string; note?: string; notifyBuyer?: boolean }) => client.post<never, ApiResponse<{ attempts: number }>>(`${base(id)}/failed-delivery`, body);
+export const apiAdminRescheduleDelivery = (id: string, body: { sellerOrderId: string; date: string; note?: string; notifyBuyer?: boolean }) => client.post<never, ApiResponse<unknown>>(`${base(id)}/reschedule-delivery`, body);
+export const apiAdminReturnToSender = (id: string, body: { sellerOrderId: string; reason: string; restock?: boolean; manualMethod?: ManualRefundMethod; manualReference?: string }) =>
+  client.post<never, ApiResponse<unknown>>(`${base(id)}/return-to-sender`, body, once());
+export const apiAdminReopenOrder = (id: string, reason: string) => client.post<never, ApiResponse<unknown>>(`${base(id)}/reopen`, { reason });
+export const apiAdminEditTracking = (id: string, body: { sellerOrderId: string; carrier: string; trackingNumber?: string; trackingUrl?: string; note?: string }) => client.patch<never, ApiResponse<unknown>>(`${base(id)}/tracking`, body);

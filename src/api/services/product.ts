@@ -629,7 +629,11 @@ export interface SellerOrder {
   shipBy?: string | null;
   /** Same buyer + product set within 24 h (computed, advisory). */
   possibleDuplicate?: { orderId: string; orderNumber: string } | null;
+  /** Edudeen has put the order on hold: don't ship until it is released (shipping is refused meanwhile). */
+  hold?: SellerOrderHold | null;
 }
+
+export interface SellerOrderHold { since: string; note: string | null }
 
 export type SellerOrderTab = 'needs_action' | 'shipped' | 'delivered' | 'completed' | 'cancelled' | 'all';
 
@@ -753,6 +757,7 @@ export interface SellerOrderDetail {
   /** Computed on read, advisory only. */
   warnings?:       { possibleDuplicate: { orderId: string; orderNumber: string } | null; address: { code: string; text: string }[] };
   returnStatus?:   string;
+  hold?:           SellerOrderHold | null;
   trackingEvents?: Array<{ status: string | null; description: string | null; location: string | null; at: string | null; source: string }>;
   shippedAt:       string | null;
   deliveredAt:     string | null;

@@ -15,6 +15,7 @@ export function bulkShipSkipReason(o: SellerOrder): string | null {
   if (o.type === 'digital') return 'Digital order: nothing to ship';
   if (o.status === 'cancelled') return 'Cancelled';
   if (o.status === 'shipped' || o.status === 'delivered' || o.status === 'completed') return `Already ${o.status}`;
+  if (o.hold) return 'On hold by Edudeen — do not ship yet';
   if (!canShip(o)) return 'Cannot be shipped right now';
   return null;
 }

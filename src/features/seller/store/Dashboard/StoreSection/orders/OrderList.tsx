@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { BulkShipModal } from './BulkShipModal';
+import { OrderHoldBanner } from './OrderHoldBanner';
 import { useSearchParams } from 'react-router-dom';
 import { formatPrice } from '@/utils/formatPrice';
 import {
@@ -287,6 +288,7 @@ export function StoreOrderList() {
         <div className="flex flex-col items-start gap-1">
           <OrderIdCopy orderNumber={o.orderNumber} />
           <DuplicateChip other={o.possibleDuplicate} />
+          <OrderHoldBanner hold={o.hold} compact />
         </div>
       ),
     },
@@ -364,6 +366,7 @@ export function StoreOrderList() {
           <span className="text-[12px] text-slate whitespace-nowrap">{dateText(o)}</span>
         </div>
         {o.possibleDuplicate && <DuplicateChip other={o.possibleDuplicate} />}
+        {o.hold && <OrderHoldBanner hold={o.hold} compact />}
         <div className="flex items-center gap-2.5 min-w-0">
           <Avatar name={o.customer.name} size={30} />
           <p className="m-0 text-[14px] font-semibold text-charcoal truncate">{o.customer.name}</p>

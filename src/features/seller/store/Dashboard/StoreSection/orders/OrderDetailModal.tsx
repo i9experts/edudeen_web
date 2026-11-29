@@ -8,6 +8,7 @@ import { apiGetSellerOrderDetail, type SellerOrder, type SellerOrderDetail } fro
 import { formatPrice } from '@/utils/formatPrice';
 import { CodRiskBadge } from '@/components/ai/CodRiskBadge';
 import { CourierBooking } from './CourierBooking';
+import { OrderHoldBanner } from './OrderHoldBanner';
 import { OrderIdCopy } from './OrderIdCopy';
 import { ShipFields, EMPTY_SHIP_FORM, nextShipForm } from './ShipFields';
 import { buildTrackingPayload, carrierChoiceFor, OTHER_CARRIER, shipFormErrors, trackingLine, type ShipForm } from '@/utils/carriers';
@@ -32,8 +33,9 @@ export const needsShipping = (o: SellerOrder) => o.type === 'physical' || o.type
 
 const isClosed = (o: SellerOrder) => o.status === 'completed' || o.status === 'cancelled';
 
+/** Not while Edudeen holds the order (the API refuses shipping and courier booking until it is released). */
 export const canShip = (o: SellerOrder) =>
-  !isClosed(o) && needsShipping(o) && (o.status === 'pending' || o.status === 'processing');
+  !isClosed(o) && needsShipping(o) && (o.status === 'pending' || o.status === 'processing') && !o.hold;
 
 export const canComplete = (o: SellerOrder) =>
   !isClosed(o) && o.isPaid && (!needsShipping(o) || o.status === 'shipped' || o.status === 'delivered');
@@ -187,6 +189,7 @@ export function OrderDetailModal({ order, storeId, onClose, onUpdated, onOpenOrd
           <span className="text-[12px] text-slate shrink-0">Order ID</span>
           <OrderIdCopy orderNumber={order.orderNumber} full />
         </div>
+        <OrderHoldBanner hold={detail?.hold !== undefined ? detail.hold : order.hold} />
         <OrderChecks detail={detail} loading={detailLoading} failed={!!detailError} onOpenOrder={onOpenOrder} />
 
         <section>
