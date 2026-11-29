@@ -25,12 +25,13 @@ const LINKS = [
   { to: '/admin/accounting/reports/payouts', label: 'Payouts' },
   { to: '/admin/accounting/reports/subscribers', label: 'Subscribers' },
   { to: '/admin/accounting/reports/gift-cards', label: 'Gift cards' },
+  { to: '/admin/accounting/courier-invoices?tab=pnl', label: 'Shipping P&L' },
 ];
 
 const SOURCE_LABEL: Record<string, string> = {
   seller_tx: 'Seller transactions', payout_completed: 'Payouts paid', platform_plan_invoice: 'Plan invoices', platform_plan_refund: 'Plan refunds',
   addon_purchase: 'Add-ons', premium_payment: 'Premium payments', depreciation: 'Depreciation',
-  gift_card_tx: 'Gift cards', gift_card_breakage: 'Gift card expiry',
+  gift_card_tx: 'Gift cards', gift_card_breakage: 'Gift card expiry', platform_shipping: 'Shipping income',
 };
 
 const prevMonth = () => { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7); };
@@ -142,6 +143,7 @@ function Alerts({ data }: { data: AcctDashboard }) {
   if (data.alerts.stripeReview) items.push({ key: 'stripe', node: <><strong>{data.alerts.stripeReview}</strong> Stripe transaction{data.alerts.stripeReview === 1 ? '' : 's'} failed to post or went to Suspense for review. <Link to="/admin/accounting/stripe" className="font-semibold text-warning-text underline">Stripe settlements</Link></> });
   const gc = data.alerts.giftCardMismatch ?? [];
   if (gc.length) items.push({ key: 'giftcards', node: <>Gift card balances and the books disagree ({gc.map(g => `${g.currency} ${fmtAmount(g.difference)}`).join(', ')}). <Link to="/admin/accounting/reports/gift-cards" className="font-semibold text-warning-text underline">Gift card liability</Link></> });
+  if (data.alerts.shippingUncosted) items.push({ key: 'ship-cost', node: <><strong>{data.alerts.shippingUncosted}</strong> parcel{data.alerts.shippingUncosted === 1 ? '' : 's'} Edudeen shipped more than 30 days ago {data.alerts.shippingUncosted === 1 ? 'has' : 'have'} no courier cost recorded yet. <Link to="/admin/accounting/courier-invoices?tab=pnl" className="font-semibold text-warning-text underline">Shipping P&amp;L</Link></> });
   if (data.alerts.giftCardUncreditedPkr) items.push({ key: 'giftcard-credit', node: <><strong>{fmtAmount(data.alerts.giftCardUncreditedPkr)}</strong> PKR of gift card payments spent at stores is not yet credited to the sellers. <Link to="/admin/accounting/gift-card-settlements" className="font-semibold text-warning-text underline">Gift card settlements</Link></> });
   const st = data.alerts.statutory;
   if (st?.overdue.count) items.push({ key: 'stat-late', node: <><strong>{fmtAmount(st.overdue.amount)}</strong> PKR of tax / EOBI ({st.overdue.count} statement{st.overdue.count === 1 ? '' : 's'}) is <strong>overdue</strong>. <Link to="/admin/statutory-payments" className="font-semibold text-warning-text underline">Tax &amp; EOBI payments</Link></> });
@@ -165,6 +167,8 @@ function Approvals({ data }: { data: AcctDashboard }) {
   if (a.claims != null) rows.push({ key: 'claims', label: 'Claims waiting', to: '/admin/payroll/claims', count: a.claims });
   if (a.statutoryPayments != null) rows.push({ key: 'stat', label: 'Tax / EOBI payments waiting for approval', to: '/admin/statutory-payments?status=submitted', count: a.statutoryPayments });
   if (a.codRemittances != null) rows.push({ key: 'cod', label: 'COD remittances waiting for approval', to: '/admin/accounting/cod?status=submitted', count: a.codRemittances });
+  if (a.courierInvoices != null) rows.push({ key: 'cinv', label: 'Courier invoices waiting for approval', to: '/admin/accounting/courier-invoices?status=submitted', count: a.courierInvoices });
+  if (a.courierInvoicePayments != null) rows.push({ key: 'cpay', label: 'Courier invoice payments waiting for approval', to: '/admin/accounting/courier-invoices?payment=pending', count: a.courierInvoicePayments });
   return (
     <Card title="Needs approval">
       <ul className="m-0 p-0 list-none">

@@ -206,6 +206,8 @@ const AdminStripeSettlements = lazy(() => named(import('@/features/admin/pages/a
 const AdminGiftCardSettlements = lazy(() => named(import('@/features/admin/pages/accounting/AdminGiftCardSettlements'), 'AdminGiftCardSettlements'));
 const AdminCodRemittances  = lazy(() => named(import('@/features/admin/pages/accounting/AdminCodRemittances'),  'AdminCodRemittances'));
 const AdminCodRemittance   = lazy(() => named(import('@/features/admin/pages/accounting/AdminCodRemittance'),   'AdminCodRemittance'));
+const AdminCourierInvoices = lazy(() => named(import('@/features/admin/pages/accounting/AdminCourierInvoices'), 'AdminCourierInvoices'));
+const AdminCourierInvoice  = lazy(() => named(import('@/features/admin/pages/accounting/AdminCourierInvoice'),  'AdminCourierInvoice'));
 const AdminPayrollRuns     = lazy(() => named(import('@/features/admin/pages/payroll/AdminPayrollRuns'),     'AdminPayrollRuns'));
 const AdminPayrollRun      = lazy(() => named(import('@/features/admin/pages/payroll/AdminPayrollRun'),      'AdminPayrollRun'));
 const AdminPayProfiles     = lazy(() => named(import('@/features/admin/pages/payroll/AdminPayProfiles'),     'AdminPayProfiles'));
@@ -540,6 +542,8 @@ const mainRouter = createBrowserRouter([
           { path: 'accounting/gift-card-settlements', element: <RequirePermission nav="accounting"><RequireRole role="admin"><AdminGiftCardSettlements /></RequireRole></RequirePermission> },
           { path: 'accounting/cod', element: <RequirePermission nav="accounting"><RequireRole role="admin"><AdminCodRemittances /></RequireRole></RequirePermission> },
           { path: 'accounting/cod/:id', element: <RequirePermission nav="accounting"><RequireRole role="admin"><AdminCodRemittance /></RequireRole></RequirePermission> },
+          { path: 'accounting/courier-invoices', element: <RequirePermission nav="accounting"><RequireRole role="admin"><AdminCourierInvoices /></RequireRole></RequirePermission> },
+          { path: 'accounting/courier-invoices/:id', element: <RequirePermission nav="accounting"><RequireRole role="admin"><AdminCourierInvoice /></RequireRole></RequirePermission> },
           { path: 'payroll', element: <RequirePermission nav="payroll"><RequireRole role="admin"><AdminPayrollRuns /></RequireRole></RequirePermission> },
           { path: 'payroll/runs/:id', element: <RequirePermission nav="payroll"><RequireRole role="admin"><AdminPayrollRun /></RequireRole></RequirePermission> },
           { path: 'payroll/profiles', element: <RequirePermission nav="pay-profiles"><RequireRole role="admin"><AdminPayProfiles /></RequireRole></RequirePermission> },

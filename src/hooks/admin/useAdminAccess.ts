@@ -75,7 +75,7 @@ const NAV_PERMISSION: Record<string, string | string[] | null> = {
   seo: 'seo.view', 'ai-studio': 'ai.manage', banners: 'content.view', 'home-cards': 'content.view', faqs: 'content.view', testimonials: 'content.view', announcements: 'content.view', academy: 'content.view',
   'app-slides': 'content.view', config: 'config.view',
   accounting: 'accounting.view', 'acct-journals': 'accounting.view', 'acct-opening': 'accounting.view', 'acct-reports': 'accounting.view',
-  'acct-accounts': 'accounting.view', 'acct-assets': 'accounting.view', 'acct-periods': 'accounting.view', 'acct-posting': 'accounting.view', 'acct-stripe': 'accounting.view', 'acct-cod': 'accounting.view', 'acct-giftcards': 'accounting.view',
+  'acct-accounts': 'accounting.view', 'acct-assets': 'accounting.view', 'acct-periods': 'accounting.view', 'acct-posting': 'accounting.view', 'acct-stripe': 'accounting.view', 'acct-cod': 'accounting.view', 'acct-courier': 'accounting.view', 'acct-giftcards': 'accounting.view',
   payroll: 'payroll.view', 'pay-profiles': 'payroll.view', 'pay-advances': 'payroll.view', 'pay-tax': 'payroll.view', 'pay-reports': 'payroll.view',
   // Managers decide their own team's claims without any payroll right (see DYNAMIC_NAV); the server shows only what each may review.
   'pay-claims': ['payroll.view', 'claims.approve', 'payroll.approve'],

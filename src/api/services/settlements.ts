@@ -129,3 +129,72 @@ export const apiGiftCardSettlements = (since?: string) =>
   client.get<never, Res<GiftCardSettlements>>(`${BASE}/gift-card-settlements`, { params: clean({ since }) });
 export const apiApplyGiftCardSettlements = (body: { since?: string; storeIds?: string[] }) =>
   client.post<never, Res<GiftCardSettlementResult>>(`${BASE}/gift-card-settlements`, body);
+
+// ── Courier invoices (prepaid parcels Edudeen booked) and the shipping P&L ───────
+export type InvoiceLineStatus = 'matched' | 'unknown' | 'duplicate';
+export const INVOICE_LINE_LABEL: Record<InvoiceLineStatus, string> = { matched: 'Matched', unknown: 'Not ours', duplicate: 'Duplicate' };
+export interface InvoiceLine {
+  trackingNumber: string; orderId: string | null; orderNumber: string | null; sellerOrderId: string | null; storeId: string | null;
+  platformShipping: boolean; charge: number; status: InvoiceLineStatus; note: string | null; duplicateOf: string | null;
+}
+export interface InvoiceMapping { tracking: string; charge: string }
+export interface InvoicePayment { date: string; amount: number; bankAccount: string; reference: string | null; preparedBy: string | null }
+export interface CourierInvoice {
+  _id: string; courier: CodCourier; invoiceRef: string | null; invoiceDate: string; dueDate: string | null;
+  parcelsTotal: number; otherCharges: number; otherChargesAccount: string; invoiceTotal: number; notes: string | null; fileName: string | null;
+  status: RemittanceStatus; preparedBy: string | null; submittedBy: string | null; approvedBy: string | null; approvedAt: string | null; rejectReason: string | null;
+  paymentStatus: 'unpaid' | 'pending' | 'paid'; pendingPayment: InvoicePayment | null; payments: InvoicePayment[]; journalIds: string[];
+  lines: InvoiceLine[]; paid: number; remaining: number;
+  totals?: { parcels: number; otherCharges: number; expected: number; difference: number };
+  lineCounts?: Partial<Record<InvoiceLineStatus, number>>;
+}
+export interface InvoicePreview { fileName: string; headers: string[]; headerRow: number; mapping: InvoiceMapping | null; sample: string[][]; lines: { trackingNumber: string; charge: number }[] }
+export interface InvoiceHeader {
+  courier: CodCourier; invoiceRef?: string; invoiceDate: string; dueDate?: string; invoiceTotal: number; otherCharges: number; otherChargesAccount?: string; notes?: string;
+}
+
+export function apiInvoicePreview(file: File, courier: string, mapping?: Partial<InvoiceMapping> | null) {
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('courier', courier);
+  if (mapping) fd.append('mapping', JSON.stringify(mapping));
+  return client.post<never, Res<InvoicePreview>>(`${BASE}/courier-invoices/preview`, fd, multipart);
+}
+export function apiInvoiceCreate(header: InvoiceHeader, file: File | null, mapping: InvoiceMapping | null, lines: { trackingNumber: string; charge: number }[] = []) {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(header)) if (v !== undefined && v !== null && v !== '') fd.append(k, String(v));
+  if (file) fd.append('file', file);
+  if (mapping) fd.append('mapping', JSON.stringify(mapping));
+  if (lines.length) fd.append('lines', JSON.stringify(lines));
+  return client.post<never, Res<CourierInvoice>>(`${BASE}/courier-invoices`, fd, multipart);
+}
+export const apiInvoiceList = (p: { status?: string; courier?: string; paymentStatus?: string; page?: number }) =>
+  client.get<never, Res<{ items: CourierInvoice[]; total: number; page: number; limit: number }>>(`${BASE}/courier-invoices`, { params: clean(p) });
+export const apiInvoiceGet = (id: string) => client.get<never, Res<CourierInvoice>>(`${BASE}/courier-invoices/${id}`);
+export const apiInvoiceUpdate = (id: string, body: Partial<InvoiceHeader> & { upsertLines?: { trackingNumber: string; charge: number }[]; removeTrackings?: string[] }) =>
+  client.patch<never, Res<CourierInvoice>>(`${BASE}/courier-invoices/${id}`, body);
+export const apiInvoiceAction = (id: string, action: 'submit' | 'approve' | 'reject' | 'void' | 'payment/approve' | 'payment/reject', reason?: string) =>
+  client.post<never, Res<CourierInvoice>>(`${BASE}/courier-invoices/${id}/${action}`, reason ? { reason } : {});
+export const apiInvoiceRecordPayment = (id: string, body: { date: string; amount?: number; bankAccount: string; reference?: string }) =>
+  client.post<never, Res<CourierInvoice>>(`${BASE}/courier-invoices/${id}/payment`, body);
+
+export interface ShippingPnlGroup { month: string; courier: string; parcels: number; income: number; cost: number; margin: number; uncosted: number }
+export interface ShippingPnlParcel {
+  orderId: string; orderNumber: string | null; sellerOrderId: string; storeId: string | null; storeName: string | null; courier: string; trackingNumber: string | null;
+  deliveredAt: string; income: number; cost: number | null; days?: number; margin?: number;
+}
+export interface ShippingPnl {
+  from: string; to: string; currency: string; byMonth: ShippingPnlGroup[];
+  totals: { parcels: number; income: number; cost: number; margin: number; uncosted: number };
+  uncosted: ShippingPnlParcel[]; uncostedOver30: number; perPackage: ShippingPnlParcel[];
+}
+export const apiShippingPnl = (p: { from?: string; to?: string; courier?: string }) => client.get<never, Res<ShippingPnl>>(`${BASE}/shipping-pnl`, { params: clean(p) });
+export async function apiShippingPnlExport(format: 'csv' | 'xlsx' | 'pdf', p: { from?: string; to?: string; courier?: string }) {
+  const blob = await client.get<never, Blob>(`${BASE}/shipping-pnl/export`, { params: clean({ format, ...p }), responseType: 'blob' } as never);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `shipping-pnl-${new Date().toISOString().slice(0, 10)}.${format}`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

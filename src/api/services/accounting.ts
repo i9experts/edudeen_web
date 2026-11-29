@@ -143,6 +143,8 @@ export interface AcctDashboard {
     /** Only for people with a payroll right. */
     payrollRuns?: { id: string; month: string; net: number | null; people: number | null }[]; advances?: number; claims?: number;
     codRemittances?: number;
+    courierInvoices?: number;
+    courierInvoicePayments?: number;
     /** Tax / EOBI payments recorded and waiting for an approver. */
     statutoryPayments?: number;
   };
@@ -159,6 +161,8 @@ export interface AcctDashboard {
     giftCardMismatch?: { currency: string; difference: number }[];
     /** Gift card value spent at stores and not yet credited to the sellers (account 2420, PKR). */
     giftCardUncreditedPkr?: number;
+    /** Parcels Edudeen shipped, delivered more than 30 days ago, with no courier cost recorded. */
+    shippingUncosted?: number;
   };
 }
 export interface AcctSettings { financePackEmailEnabled: boolean; financePackRecipients: string[]; financePackLastSent: string | null }
