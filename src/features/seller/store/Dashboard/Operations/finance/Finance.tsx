@@ -15,6 +15,7 @@ import { EarningsStatement, StatementSkeleton } from './EarningsStatement';
 import { PayoutScheduleCard } from './PayoutScheduleCard';
 import { getActAsSession } from '@/utils/authCookie';
 import { KycPayoutNotice } from './KycPayoutNotice';
+import { PickupSettlementsCard } from './PickupSettlementsCard';
 import { EarningsHero, PayoutHistory, HowFeesWork, METHOD_LABEL, VIEW_FILTER, type EarningsView } from './EarningsParts';
 import {
   apiGetFinanceDashboard, apiGetFinanceTransactions, apiExportFinanceTransactions,
@@ -495,6 +496,7 @@ export function StoreFinance() {
 
         {/* 1b. Seller's own payout rhythm (nothing is moved for them) */}
         {ready && summaryForCurrency && !adminView && <PayoutScheduleCard s={summaryForCurrency} storeId={storeId} onSaved={loadSummary} />}
+        {storeId && <PickupSettlementsCard storeId={storeId} />}
 
         {/* 2. Month statement */}
         {ready && summaryForCurrency && activeCurrency ? (

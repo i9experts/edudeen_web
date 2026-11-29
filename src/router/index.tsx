@@ -193,6 +193,7 @@ const AdminMyStores      = lazy(() => named(import('@/features/admin/pages/Admin
 const AdminOperations    = lazy(() => named(import('@/features/admin/pages/AdminOperations'),                   'AdminOperations'));
 const AdminDispatch      = lazy(() => named(import('@/features/admin/pages/AdminDispatch'),                     'AdminDispatch'));
 const AdminRiders        = lazy(() => named(import('@/features/admin/pages/AdminRiders'),                       'AdminRiders'));
+const AdminSellerCredit  = lazy(() => named(import('@/features/admin/pages/AdminSellerCredit'),                 'AdminSellerCredit'));
 const RiderApp           = lazy(() => named(import('@/features/rider/RiderApp'),                                'RiderApp'));
 const AdminOperationsStore = lazy(() => named(import('@/features/admin/pages/AdminOperationsStore'),            'AdminOperationsStore'));
 const AdminTeamPerformance = lazy(() => named(import('@/features/admin/pages/AdminTeamPerformance'),            'AdminTeamPerformance'));
@@ -534,6 +535,7 @@ const mainRouter = createBrowserRouter([
           { path: 'operations',   element: <RequirePermission nav="operations"><RequireRole role="admin"><AdminOperations /></RequireRole></RequirePermission> },
           { path: 'dispatch',     element: <RequirePermission nav="dispatch"><RequireRole role="admin"><AdminDispatch /></RequireRole></RequirePermission> },
           { path: 'riders',       element: <RequirePermission nav="riders"><RequireRole role="admin"><AdminRiders /></RequireRole></RequirePermission> },
+          { path: 'seller-credit', element: <RequirePermission nav="seller-credit"><RequireRole role="admin"><AdminSellerCredit /></RequireRole></RequirePermission> },
           { path: 'operations/:storeId', element: <RequirePermission nav="operations"><RequireRole role="admin"><AdminOperationsStore /></RequireRole></RequirePermission> },
           { path: 'team',         element: <RequirePermission nav="team-performance"><RequireRole role="admin"><AdminTeamPerformance /></RequireRole></RequirePermission> },
           { path: 'accounting', element: <RequirePermission nav="accounting"><RequireRole role="admin"><AdminAccounting /></RequireRole></RequirePermission> },

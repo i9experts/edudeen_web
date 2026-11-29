@@ -255,6 +255,12 @@ function JobDetail({ job, busy, onBack, onAction }: { job: RiderJob; busy: boole
           <p className="m-0 text-[26px] font-bold tabular-nums">{money(job.codDue, job.currency)}</p>
         </div>
       )}
+      {job.sellerCash && !job.sellerCash.paid && beforePickup && (
+        <div className="rounded-2xl bg-brand-orange/10 border-2 border-brand-orange p-4">
+          <p className="m-0 text-[13px] text-graphite">Pay the seller in cash at pickup</p>
+          <p className="m-0 text-[26px] font-bold tabular-nums text-carbon">{money(job.sellerCash.amount, job.sellerCash.currency)}</p>
+        </div>
+      )}
       {beforePickup
         ? <Contact icon={<Store size={13} />} title="Pick up from" name={job.seller.storeName} phone={job.seller.phone} address={job.seller.address} extra={null} />
         : <Contact icon={<User size={13} />} title="Deliver to" name={job.buyer.name} phone={job.buyer.phone} address={job.buyer.address} extra={job.buyer.city} />}
@@ -298,6 +304,10 @@ function StepDialog({ dialog, busy, onClose, onSubmit }: { dialog: NonNullable<D
   const [uploading, setUploading] = useState(false);
   const [recipient, setRecipient] = useState(job.buyer.name ?? '');
   const [cash, setCash] = useState(job.codDue > 0 ? String(job.codDue) : '');
+  // Phase 3: cash by rider — confirm the seller was paid before the parcel is marked picked up.
+  const sellerCash = action === 'pickup' && job.sellerCash && !job.sellerCash.paid ? job.sellerCash : null;
+  const [sellerPaid, setSellerPaid] = useState(false);
+  const [sellerAmount, setSellerAmount] = useState(sellerCash ? String(sellerCash.amount) : '');
   const [reason, setReason] = useState('');
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const drawing = useRef(false);
@@ -321,7 +331,12 @@ function StepDialog({ dialog, busy, onClose, onSubmit }: { dialog: NonNullable<D
   const submit = async () => {
     if (action === 'pickup') {
       if (!/^\d{4}$/.test(code.trim()) && !photoUrl) { toast.error('Enter the 4-digit code from the seller, or take a photo.'); return; }
-      onSubmit({ code: code.trim() || undefined, photoUrl: photoUrl ?? undefined });
+      if (sellerCash && !sellerPaid) { toast.error(`Pay the seller ${money(sellerCash.amount, sellerCash.currency)} in cash, then tick the box.`); return; }
+      if (sellerCash && !(Number(sellerAmount) > 0)) { toast.error('Enter the cash you paid the seller.'); return; }
+      onSubmit({
+        code: code.trim() || undefined, photoUrl: photoUrl ?? undefined,
+        ...(sellerCash ? { sellerCashPaid: true, sellerCashAmount: Number(sellerAmount) } : {}),
+      });
     } else if (action === 'deliver') {
       if (!recipient.trim() && !photoUrl) { toast.error('Add who received it, or a photo.'); return; }
       if (job.codDue > 0 && !(Number(cash) >= 0 && cash !== '')) { toast.error('Enter the cash you collected.'); return; }
@@ -367,6 +382,22 @@ function StepDialog({ dialog, busy, onClose, onSubmit }: { dialog: NonNullable<D
             <input type="file" accept="image/*" capture="environment" className="hidden"
               onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { const u = await upload(f, f.name); if (u) setPhotoUrl(u); } }} />
           </label>
+        )}
+
+        {sellerCash && (
+          <div className="rounded-2xl border-2 border-brand-orange bg-brand-orange/5 p-4 flex flex-col gap-2">
+            <p className="m-0 text-[15px] font-bold text-carbon">Pay the seller {money(sellerCash.amount, sellerCash.currency)} in cash</p>
+            <label className="flex flex-col gap-1">
+              <span className="text-[13px] text-graphite">Cash you paid the seller</span>
+              <input value={sellerAmount} onChange={e => setSellerAmount(e.target.value.replace(/[^\d.]/g, ''))} inputMode="decimal"
+                className="w-full rounded-xl border-2 border-bone px-4 py-3 text-[20px] font-bold tabular-nums" />
+            </label>
+            <label className="flex items-center gap-3 text-[15px] text-carbon">
+              <input type="checkbox" checked={sellerPaid} onChange={e => setSellerPaid(e.target.checked)} className="size-6" />
+              I paid the seller this cash
+            </label>
+            <p className="m-0 text-[12.5px] text-slate">It comes out of the cash you are carrying (your wallet).</p>
+          </div>
         )}
 
         {action === 'deliver' && (

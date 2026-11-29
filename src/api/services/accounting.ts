@@ -175,6 +175,8 @@ export interface AcctDashboard {
     giftCardUncreditedPkr?: number;
     /** Parcels Edudeen shipped, delivered more than 30 days ago, with no courier cost recorded. */
     shippingUncosted?: number;
+    /** Sellers paid outside the wallet for picked-up goods whose credit terms have run out (Dispatch Phase 3). */
+    sellerCreditOverdue?: { stores: number; byCurrency: { currency: string; amount: number }[] } | null;
   };
 }
 export interface AcctSettings { financePackEmailEnabled: boolean; financePackRecipients: string[]; financePackLastSent: string | null }

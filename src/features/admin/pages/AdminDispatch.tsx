@@ -18,6 +18,8 @@ import {
 } from '@/api/services/dispatch';
 import { RIDER_STATUS_LABEL, canAssignOnBoard, columnOf, mapsLink, minutesSince, readyCountdown, telLink } from '@/features/dispatch/dispatchUtils';
 import { AssignPickupModal } from '@/features/dispatch/AssignPickupModal';
+import { PaySellerModal } from '@/features/dispatch/PaySellerModal';
+import { sellerPayChip } from '@/features/dispatch/sellerPayUtils';
 import { ReadyTimePicker } from '@/features/dispatch/IncomingOrderAlert';
 import { startAlarm, stopAlarm, unlockAlarm } from '@/features/dispatch/alarm';
 import { enablePush, pushConfigured } from '@/features/dispatch/push';
@@ -57,6 +59,7 @@ export function AdminDispatch() {
   const [draft, setDraft] = useState<DispatchSettings | null>(null);
   const [assigning, setAssigning] = useState<BoardJob | null>(null);
   const [unassigning, setUnassigning] = useState<BoardJob | null>(null);
+  const [paying, setPaying] = useState<BoardJob | null>(null);
   const [unassignReason, setUnassignReason] = useState('');
   const loading = useRef(false);
 
@@ -211,12 +214,17 @@ export function AdminDispatch() {
                             {j.riderSteps.length > 0 && (() => { const last = j.riderSteps[j.riderSteps.length - 1]; const m = mapsLink({ lat: last.lat, lng: last.lng }); return m ? <a href={m} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-brand-royal no-underline hover:underline"><MapPin size={11} />Last location</a> : null; })()}
                           </div>
                         )}
+                        {(() => {
+                          const chip = sellerPayChip(j.sellerPayment);
+                          return chip ? <p className={clsx('m-0 self-start rounded-full px-2 py-0.5 text-[11.5px] font-semibold', chip.tone === 'ok' ? 'bg-success-bg text-success' : chip.tone === 'warn' ? 'bg-warning-bg text-warning-text' : 'bg-cream text-graphite')}>{chip.text}</p> : null;
+                        })()}
                         {j.pickupMethod === 'courier' && j.courier && <p className="m-0 text-[12px] text-graphite inline-flex items-center gap-1"><Truck size={12} />{j.courier.courier.toUpperCase()} {j.courier.trackingNumber ?? ''}</p>}
                         <div className="flex flex-wrap gap-1.5 mt-1">
                           {j.phone && <a href={`tel:${j.phone}`} className="inline-flex items-center gap-1 rounded-md border border-bone px-2 py-1 text-[12px] text-carbon no-underline hover:bg-cream"><Phone size={12} />Call seller</a>}
                           {j.riderPhone && telLink(j.riderPhone) && <a href={telLink(j.riderPhone) ?? undefined} className="inline-flex items-center gap-1 rounded-md border border-bone px-2 py-1 text-[12px] text-carbon no-underline hover:bg-cream"><Phone size={12} />Call rider</a>}
                           {data.canManage && canAssignOnBoard(j) && <Button size="xs" variant={j.pickupMethod ? 'ghost' : 'primary'} onClick={() => setAssigning(j)}>{j.pickupMethod === 'rider' ? 'Reassign' : 'Assign pickup'}</Button>}
                           {data.canManage && j.pickupMethod === 'rider' && canAssignOnBoard(j) && <Button size="xs" variant="ghost" icon={<UserX size={12} />} onClick={() => { setUnassigning(j); setUnassignReason(''); }}>Unassign</Button>}
+                          {data.canManage && j.sellerPayment && j.sellerPayment.method !== 'cash' && j.sellerPayment.status === 'open' && <Button size="xs" variant="outline" onClick={() => setPaying(j)}>Record payment</Button>}
                           {data.canManage && j.status === 'new' && <Button size="xs" variant="outline" onClick={() => openAct(j, 'accept')}>Accept for seller</Button>}
                           {data.canManage && (j.status === 'preparing' || j.status === 'acknowledged') && <Button size="xs" variant="outline" onClick={() => void markReady(j)}>Mark ready</Button>}
                           {data.canManage && j.status !== 'cannot_fulfil' && j.status !== 'ready' && <Button size="xs" variant="ghost" onClick={() => openAct(j, 'problem')}>Can't fulfil</Button>}
@@ -249,6 +257,13 @@ export function AdminDispatch() {
             </div>
           )}
         </Modal>
+      )}
+
+      {paying?.sellerPayment && (
+        <PaySellerModal storeId={paying.storeId} storeName={paying.storeName} currency={paying.sellerPayment.currency}
+          owed={Math.round((paying.sellerPayment.share - paying.sellerPayment.paidAmount) * 100) / 100}
+          settlementId={paying.sellerPayment.settlementId} orderNumber={paying.orderNumber}
+          onClose={() => setPaying(null)} onDone={() => { setPaying(null); load(); }} />
       )}
 
       {assigning && <AssignPickupModal job={assigning} onClose={() => setAssigning(null)} onDone={() => { setAssigning(null); load(); }} />}

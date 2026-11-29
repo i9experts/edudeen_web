@@ -13,6 +13,7 @@ import { useBusyAction } from '@/hooks/useBusyAction';
 import { useAdminAccess } from '@/hooks/admin/useAdminAccess';
 import { useManageAsSeller } from '@/hooks/admin/useManageAsSeller';
 import { CreateStoreForSellerModal } from '@/features/admin/components/CreateStoreForSellerModal';
+import { SellerPayTermsSection } from '@/features/dispatch/SellerPayTermsSection';
 import {
   apiAssignStore, apiGetManagedStore, apiListManagedStores, apiManagedTeam, apiMouDocumentUrl, apiUnassignStore, apiUpdateManagedStore, apiUploadMouDocument,
   ASSIGNMENT_ROLE_LABEL, MOU_STATUS_LABEL,
@@ -154,6 +155,8 @@ function StoreDetailModal({ id, onClose, onChanged }: { id: string; onClose: () 
             {save.error && <p role="alert" className="m-0 text-[12px] text-error">{save.error}</p>}
             <div><Button size="sm" onClick={saveSettings} loading={save.busy}>Save</Button></div>
           </section>
+
+          <SellerPayTermsSection storeId={d.id} />
 
           {saved && (
             <section className="rounded-xl border border-bone p-4 flex flex-col gap-2">
