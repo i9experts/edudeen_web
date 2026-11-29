@@ -1,5 +1,5 @@
-export type MarketingGroupId = 'promotions' | 'storefront' | 'ads' | 'advanced';
-export type MarketingTabId = 'coupons' | 'discounts' | 'platform' | 'banners' | 'featured' | 'announcement' | 'promotions' | 'loyalty' | 'giftcards';
+export type MarketingGroupId = 'promotions' | 'storefront' | 'social' | 'ads' | 'advanced';
+export type MarketingTabId = 'coupons' | 'discounts' | 'platform' | 'banners' | 'featured' | 'announcement' | 'promotions' | 'loyalty' | 'giftcards' | 'social';
 
 export interface MarketingGroup { id: MarketingGroupId; label: string; tabs: { id: MarketingTabId; label: string }[] }
 
@@ -13,6 +13,9 @@ export const MARKETING_GROUPS: MarketingGroup[] = [
     { id: 'banners', label: 'Banners' },
     { id: 'featured', label: 'Featured' },
     { id: 'announcement', label: 'Announcement Bar' },
+  ] },
+  { id: 'social', label: 'Social', tabs: [
+    { id: 'social', label: 'Social Posts' },
   ] },
   { id: 'ads', label: 'Ads', tabs: [
     { id: 'promotions', label: 'Promotion Requests' },
