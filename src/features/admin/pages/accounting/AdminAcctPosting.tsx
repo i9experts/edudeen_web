@@ -6,7 +6,7 @@ import { AdminPageHeader } from '@/components/comman/ui/AdminPageHeader';
 import { Button } from '@/components/comman/ui/Button';
 import { SkeletonBox } from '@/components/comman/ui/SkeletonBox';
 import { useToast } from '@/contexts/ToastContext';
-import { apiAcctBackfill, apiAcctPostingStatus, apiAcctRunPosting, fmtAmount, type PostingStatus } from '@/api/services/accounting';
+import { apiAcctBackfill, apiAcctPostingStatus, apiAcctRepairBankTransfers, apiAcctRunPosting, fmtAmount, type BankTransferRepair, type PostingStatus } from '@/api/services/accounting';
 import { Card, DateField, ErrorBox } from './acctShared';
 import { errMsg, useAcctRights } from './acctUtils';
 
@@ -27,6 +27,20 @@ export function AdminAcctPosting() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<'run' | 'backfill' | null>(null);
   const [from, setFrom] = useState('2026-07-01');
+  const [repair, setRepair] = useState<BankTransferRepair | null>(null);
+  const [repairBusy, setRepairBusy] = useState(false);
+  const checkOrFix = async (apply: boolean) => {
+    setRepairBusy(true);
+    try {
+      const r = await apiAcctRepairBankTransfers(apply);
+      setRepair(r.data);
+      if (apply) {
+        toast.success(`${r.data.fixed} entr${r.data.fixed === 1 ? 'y' : 'ies'} moved to Bank — main.`);
+        if (r.data.errors.length) toast.error(`${r.data.errors.length} could not be fixed. Check again for details.`);
+        load();
+      }
+    } catch (e) { toast.error(errMsg(e, 'Could not check bank transfers.')); } finally { setRepairBusy(false); }
+  };
   const load = useCallback(() => { apiAcctPostingStatus().then(r => { setData(r.data); setError(''); }).catch(e => setError(errMsg(e, 'Could not load posting status.'))); }, []);
   useEffect(load, [load]);
 
@@ -80,6 +94,42 @@ export function AdminAcctPosting() {
                     </li>
                   ))}
                 </ul>
+              </Card>
+            )}
+            {canApprove && (
+              <Card title="Bank transfers posted to the wrong account">
+                <div className="px-4 py-3 flex flex-col gap-3 text-[13px]">
+                  <p className="m-0 text-graphite">
+                    Sales paid by manual bank transfer before the fix were posted to <strong>Payment gateway clearing</strong> instead of <strong>Bank — main</strong>.
+                    Fixing posts one correcting entry for each, moving the amount to Bank — main. The original entries stay as they are.
+                  </p>
+                  {repair && (
+                    <div className="rounded-lg border border-bone bg-cream/60 px-3 py-2.5">
+                      {repair.toFix === 0
+                        ? <p className="m-0 text-success">Nothing to fix.{repair.alreadyFixed ? ` ${repair.alreadyFixed} already fixed.` : ''}</p>
+                        : <>
+                            <p className="m-0 text-carbon"><strong>{repair.toFix}</strong> entr{repair.toFix === 1 ? 'y' : 'ies'} to fix · net <strong>Rs {fmtAmount(repair.netToBankPkr)}</strong> moves to Bank — main{repair.alreadyFixed ? ` · ${repair.alreadyFixed} already fixed` : ''}.</p>
+                            <ul className="m-0 mt-1.5 p-0 list-none text-[12px] text-graphite">
+                              {repair.sample.map(x => (
+                                <li key={x.journalId}><Link to={`/admin/accounting/journals?open=${x.journalId}`} className="text-brand-royal no-underline hover:underline">{x.number}</Link> · {new Date(x.date).toLocaleDateString()} · Rs {fmtAmount(x.amountPkr)}</li>
+                              ))}
+                              {repair.toFix > repair.sample.length && <li>…and {repair.toFix - repair.sample.length} more</li>}
+                            </ul>
+                          </>}
+                      {repair.errors.length > 0 && (
+                        <ul className="m-0 mt-1.5 p-0 list-none text-[12px] text-error">
+                          {repair.errors.slice(0, 5).map(e => <li key={e.journalId}>{e.journalId}: {e.error}</li>)}
+                        </ul>
+                      )}
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="outline" size="sm" loading={repairBusy && !repair} disabled={repairBusy} onClick={() => void checkOrFix(false)}>Check</Button>
+                    {repair && !repair.apply && repair.toFix > 0 && (
+                      <Button size="sm" loading={repairBusy} disabled={repairBusy} onClick={() => void checkOrFix(true)}>Fix {repair.toFix} entr{repair.toFix === 1 ? 'y' : 'ies'}</Button>
+                    )}
+                  </div>
+                </div>
               </Card>
             )}
             {canApprove && (

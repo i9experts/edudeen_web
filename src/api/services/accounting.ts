@@ -112,6 +112,18 @@ export const apiAcctPostingStatus = () => client.get<never, Res<PostingStatus>>(
 export const apiAcctRunPosting = () => client.post<never, Res<unknown>>(`${BASE}/posting/run`, {});
 export const apiAcctBackfill = (from: string) => client.post<never, Res<unknown>>(`${BASE}/posting/backfill`, { from });
 
+export interface BankTransferRepair {
+  apply: boolean;
+  toFix: number;
+  alreadyFixed: number;
+  netToBankPkr: number;
+  sample: { journalId: string; number: string; date: string; amountPkr: number }[];
+  fixed: number;
+  errors: { journalId: string; error: string }[];
+}
+/** Bank-transfer sales posted to Payment gateway clearing before the rule fix. Dry run unless `apply`. */
+export const apiAcctRepairBankTransfers = (apply: boolean) => client.post<never, Res<BankTransferRepair>>(`${BASE}/posting/repair-bank-transfers`, { apply });
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each report has its own shape (see the page renderers)
 export const apiAcctReport = (name: ReportId, p: Params) => client.get<never, Res<any>>(`${BASE}/reports/${name}`, { params: clean(p) });
 
