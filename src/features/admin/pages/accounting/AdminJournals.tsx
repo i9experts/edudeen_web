@@ -23,6 +23,7 @@ const SOURCE_LABEL: Record<string, string> = {
   addon_purchase: 'Add-on', premium_payment: 'Premium', depreciation: 'Depreciation', asset_purchase: 'Asset purchase', asset_disposal: 'Asset disposal',
   opening_balance: 'Opening balances', reversal: 'Reversal', payroll: 'Payroll', gift_card_tx: 'Gift card', gift_card_breakage: 'Gift card expiry',
   platform_shipping: 'Shipping income', platform_shipping_reversal: 'Shipping reversed', courier_invoice: 'Courier invoice', courier_invoice_payment: 'Courier invoice paid', reclass_bank_transfer: 'Bank transfer reclassified',
+  rider_cod: 'Rider COD collected', rider_seller_payment: 'Rider paid seller', rider_handover: 'Rider cash handed in', rider_adjustment: 'Rider cash adjustment',
 };
 
 /** Journal entries: every posted (automatic and manual) entry, plus drafts and those waiting for approval. */

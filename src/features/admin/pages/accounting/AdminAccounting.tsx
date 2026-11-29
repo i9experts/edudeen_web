@@ -32,6 +32,7 @@ const SOURCE_LABEL: Record<string, string> = {
   seller_tx: 'Seller transactions', payout_completed: 'Payouts paid', platform_plan_invoice: 'Plan invoices', platform_plan_refund: 'Plan refunds',
   addon_purchase: 'Add-ons', premium_payment: 'Premium payments', depreciation: 'Depreciation',
   gift_card_tx: 'Gift cards', gift_card_breakage: 'Gift card expiry', platform_shipping: 'Shipping income',
+  rider_cod: 'Rider COD', rider_handover: 'Rider handovers',
 };
 
 const prevMonth = () => { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7); };

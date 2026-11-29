@@ -192,6 +192,8 @@ const AdminStores        = lazy(() => named(import('@/features/admin/pages/Admin
 const AdminMyStores      = lazy(() => named(import('@/features/admin/pages/AdminMyStores'),                     'AdminMyStores'));
 const AdminOperations    = lazy(() => named(import('@/features/admin/pages/AdminOperations'),                   'AdminOperations'));
 const AdminDispatch      = lazy(() => named(import('@/features/admin/pages/AdminDispatch'),                     'AdminDispatch'));
+const AdminRiders        = lazy(() => named(import('@/features/admin/pages/AdminRiders'),                       'AdminRiders'));
+const RiderApp           = lazy(() => named(import('@/features/rider/RiderApp'),                                'RiderApp'));
 const AdminOperationsStore = lazy(() => named(import('@/features/admin/pages/AdminOperationsStore'),            'AdminOperationsStore'));
 const AdminTeamPerformance = lazy(() => named(import('@/features/admin/pages/AdminTeamPerformance'),            'AdminTeamPerformance'));
 const AdminTeamMember    = lazy(() => named(import('@/features/admin/pages/AdminTeamMember'),                   'AdminTeamMember'));
@@ -410,6 +412,8 @@ const mainRouter = createBrowserRouter([
       { path: '/course/:slug', element: <CoursePlayerPage /> },
       { path: '/certificates/:code', element: <CertificatePage /> },
       { path: '/seo/integrations/callback', element: <SellerSeoCallback /> },
+      // Rider app (Edudeen riders sign in on the team sign-in page; phone-first, no app chrome).
+      { path: '/rider', element: <RiderApp /> },
 
       // ── Auth ──────────────────────────────────────────────────────────
       { path: '/login',           element: <LoginPage /> },
@@ -529,6 +533,7 @@ const mainRouter = createBrowserRouter([
           { path: 'my-stores',    element: <RequirePermission nav="my-stores"><RequireRole role="admin"><AdminMyStores /></RequireRole></RequirePermission> },
           { path: 'operations',   element: <RequirePermission nav="operations"><RequireRole role="admin"><AdminOperations /></RequireRole></RequirePermission> },
           { path: 'dispatch',     element: <RequirePermission nav="dispatch"><RequireRole role="admin"><AdminDispatch /></RequireRole></RequirePermission> },
+          { path: 'riders',       element: <RequirePermission nav="riders"><RequireRole role="admin"><AdminRiders /></RequireRole></RequirePermission> },
           { path: 'operations/:storeId', element: <RequirePermission nav="operations"><RequireRole role="admin"><AdminOperationsStore /></RequireRole></RequirePermission> },
           { path: 'team',         element: <RequirePermission nav="team-performance"><RequireRole role="admin"><AdminTeamPerformance /></RequireRole></RequirePermission> },
           { path: 'accounting', element: <RequirePermission nav="accounting"><RequireRole role="admin"><AdminAccounting /></RequireRole></RequirePermission> },

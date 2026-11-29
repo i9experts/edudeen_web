@@ -179,7 +179,7 @@ export function OrderDetailPage() {
             )}
             {Array.isArray((so as any).trackingEvents) && (so as any).trackingEvents.length > 0 && (
               <div className="mt-4 pt-3 border-t border-bone">
-                <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-slate mb-1.5">Courier updates</p>
+                <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-slate mb-1.5">{((so as { trackingEvents?: { source?: string }[] }).trackingEvents ?? []).some(ev => ev?.source === 'edudeen_rider') ? 'Delivery updates' : 'Courier updates'}</p>
                 <ul className="flex flex-col gap-1 list-none p-0 m-0">
                   {[...(so as any).trackingEvents].reverse().map((ev: any, i: number) => (
                     <li key={i} className="flex flex-wrap justify-between gap-x-3 text-[12.5px]">

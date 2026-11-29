@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { clsx } from 'clsx';
-import { AlertTriangle, BellRing, Clock, Phone, RefreshCw, Settings2, Truck, Volume2, VolumeX } from 'lucide-react';
+import { AlertTriangle, BellRing, Bike, Clock, KeyRound, MapPin, Phone, RefreshCw, Settings2, Truck, UserX, Volume2, VolumeX } from 'lucide-react';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { AdminPageHeader } from '@/components/comman/ui/AdminPageHeader';
 import { Button } from '@/components/comman/ui/Button';
@@ -13,9 +13,11 @@ import { subscribeLive } from '@/api/realtime';
 import { apiOpsManagers } from '@/api/services/operations';
 import {
   CANNOT_FULFIL_CHOICES, STATUS_LABEL, apiAdminAcknowledge, apiAdminCannotFulfil, apiAdminMarkReady, apiDispatchBoard, apiSaveDispatchSettings,
+  apiDispatchUnassign,
   type BoardJob, type CannotFulfilReason, type DispatchBoard, type DispatchSettings, type ReadyPreset,
 } from '@/api/services/dispatch';
-import { columnOf, minutesSince, readyCountdown } from '@/features/dispatch/dispatchUtils';
+import { RIDER_STATUS_LABEL, canAssignOnBoard, columnOf, mapsLink, minutesSince, readyCountdown, telLink } from '@/features/dispatch/dispatchUtils';
+import { AssignPickupModal } from '@/features/dispatch/AssignPickupModal';
 import { ReadyTimePicker } from '@/features/dispatch/IncomingOrderAlert';
 import { startAlarm, stopAlarm, unlockAlarm } from '@/features/dispatch/alarm';
 import { enablePush, pushConfigured } from '@/features/dispatch/push';
@@ -23,12 +25,16 @@ import { enablePush, pushConfigured } from '@/features/dispatch/push';
 const errMsg = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 const SOUND_KEY = 'edudeen:dispatch-board-sound';
 
-const COLUMNS: { id: 'new' | 'preparing' | 'ready' | 'problem'; title: string; hint: string }[] = [
+const COLUMNS: { id: 'new' | 'preparing' | 'ready' | 'onroad' | 'problem'; title: string; hint: string }[] = [
   { id: 'new', title: 'New · not accepted', hint: 'Seller has not tapped Accept' },
   { id: 'preparing', title: 'Preparing', hint: 'Accepted, with a ready time' },
   { id: 'ready', title: 'Ready for pickup', hint: 'Waiting for a rider or courier' },
+  { id: 'onroad', title: 'On the way', hint: 'An Edudeen rider has the parcel' },
   { id: 'problem', title: "Can't fulfil", hint: 'Needs a decision' },
 ];
+
+/** The column a card goes in: parcels a rider is carrying get their own. */
+const boardColumn = (j: BoardJob) => (j.status === 'picked_up' && j.pickupMethod === 'rider' ? 'onroad' : columnOf(j.status));
 
 /** Live board of every order's way from "new" to pickup, for the dispatch team. */
 export function AdminDispatch() {
@@ -49,6 +55,9 @@ export function AdminDispatch() {
   const [busy, setBusy] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [draft, setDraft] = useState<DispatchSettings | null>(null);
+  const [assigning, setAssigning] = useState<BoardJob | null>(null);
+  const [unassigning, setUnassigning] = useState<BoardJob | null>(null);
+  const [unassignReason, setUnassignReason] = useState('');
   const loading = useRef(false);
 
   const load = useCallback(() => {
@@ -87,8 +96,8 @@ export function AdminDispatch() {
   };
 
   const byColumn = useMemo(() => {
-    const out: Record<string, BoardJob[]> = { new: [], preparing: [], ready: [], problem: [], done: [] };
-    for (const j of data?.items ?? []) out[columnOf(j.status)].push(j);
+    const out: Record<string, BoardJob[]> = { new: [], preparing: [], ready: [], onroad: [], problem: [], done: [] };
+    for (const j of data?.items ?? []) out[boardColumn(j)].push(j);
     return out;
   }, [data]);
 
@@ -117,6 +126,14 @@ export function AdminDispatch() {
     try { await apiAdminMarkReady(job.id); toast.success('Marked ready.'); load(); } catch (e) { toast.error(errMsg(e, 'Could not mark it ready.')); }
   };
 
+  const submitUnassign = async () => {
+    if (!unassigning) return;
+    if (unassignReason.trim().length < 3) { toast.error('Give a reason.'); return; }
+    setBusy(true);
+    try { await apiDispatchUnassign(unassigning.id, unassignReason.trim()); toast.success('Rider removed. The order is back on the board.'); setUnassigning(null); load(); }
+    catch (e) { toast.error(errMsg(e, 'Could not remove the rider.')); } finally { setBusy(false); }
+  };
+
   const saveSettings = async () => {
     if (!draft) return;
     setBusy(true);
@@ -131,6 +148,7 @@ export function AdminDispatch() {
         actions={<div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" icon={sound ? <Volume2 size={13} /> : <VolumeX size={13} />} onClick={() => void toggleSound()}>{sound ? 'Sound on' : 'Sound off'}</Button>
           {data?.canManage && s && <Button size="sm" variant="outline" icon={<Settings2 size={13} />} onClick={() => { setDraft(s); setSettingsOpen(true); }}>Alert times</Button>}
+          <Link to="/admin/riders" className="inline-flex items-center gap-1.5 rounded-lg border border-bone px-3 h-8 text-[12.5px] font-semibold text-carbon no-underline hover:bg-cream"><Bike size={13} />Riders</Link>
           <Button size="sm" variant="outline" icon={<RefreshCw size={13} />} onClick={load}>Refresh</Button>
         </div>} />
       <div className="px-4 sm:px-7 py-5 flex flex-col gap-4">
@@ -140,6 +158,7 @@ export function AdminDispatch() {
             <option value="late_ack">Not accepted in time</option>
             <option value="late_ready">Past their ready time</option>
             <option value="waiting_pickup">Waiting for pickup</option>
+            <option value="delivering">On the way with a rider</option>
             <option value="problem">Can't fulfil</option>
           </Select>
           {managers.length > 0 && (
@@ -155,7 +174,7 @@ export function AdminDispatch() {
         {!data && !error && <SkeletonBox className="h-64 w-full" />}
 
         {data && (
-          <div className="grid gap-4 grid-cols-1 md:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-4 grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
             {COLUMNS.map(col => (
               <section key={col.id} className="rounded-xl border border-bone bg-cream/50 flex flex-col min-h-[180px]">
                 <header className="px-3.5 py-2.5 border-b border-bone">
@@ -183,13 +202,26 @@ export function AdminDispatch() {
                         {cd && (j.status === 'preparing' || j.status === 'acknowledged') && <p className={clsx('m-0 text-[12px] inline-flex items-center gap-1', cd.late ? 'text-error font-semibold' : 'text-slate')}><Clock size={12} />{cd.text}</p>}
                         {j.status === 'ready' && j.readyAt && <p className="m-0 text-[12px] text-slate inline-flex items-center gap-1"><Clock size={12} />ready {minutesSince(j.readyAt, now)} min ago</p>}
                         {j.status === 'cannot_fulfil' && <p className="m-0 text-[12px] text-error">{CANNOT_FULFIL_CHOICES.find(c => c.value === j.cannotFulfilReason)?.label}{j.cannotFulfilNote ? `: ${j.cannotFulfilNote}` : ''}</p>}
+                        {j.pickupMethod === 'rider' && j.riderName && (
+                          <div className={clsx('rounded-md px-2 py-1.5 text-[12px] flex flex-col gap-0.5', j.riderStatus === 'failed_delivery' ? 'bg-error-bg text-error' : 'bg-cream text-graphite')}>
+                            <span className="inline-flex items-center gap-1 font-semibold text-carbon"><Bike size={12} />{j.riderName}{j.riderVehicle ? <span className="font-normal text-slate"> · {j.riderVehicle}</span> : null}</span>
+                            <span>{RIDER_STATUS_LABEL[j.riderStatus ?? ''] ?? j.riderStatus}{j.riderStatus === 'failed_delivery' && j.failedReason ? `: ${j.failedReason}` : ''}</span>
+                            {j.codDue > 0 && <span>Collect {j.currency ?? ''} {j.codDue.toLocaleString()}</span>}
+                            {j.pickupCode && j.status !== 'picked_up' && <span className="inline-flex items-center gap-1 text-slate"><KeyRound size={11} />Pickup code {j.pickupCode}</span>}
+                            {j.riderSteps.length > 0 && (() => { const last = j.riderSteps[j.riderSteps.length - 1]; const m = mapsLink({ lat: last.lat, lng: last.lng }); return m ? <a href={m} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-brand-royal no-underline hover:underline"><MapPin size={11} />Last location</a> : null; })()}
+                          </div>
+                        )}
+                        {j.pickupMethod === 'courier' && j.courier && <p className="m-0 text-[12px] text-graphite inline-flex items-center gap-1"><Truck size={12} />{j.courier.courier.toUpperCase()} {j.courier.trackingNumber ?? ''}</p>}
                         <div className="flex flex-wrap gap-1.5 mt-1">
                           {j.phone && <a href={`tel:${j.phone}`} className="inline-flex items-center gap-1 rounded-md border border-bone px-2 py-1 text-[12px] text-carbon no-underline hover:bg-cream"><Phone size={12} />Call seller</a>}
+                          {j.riderPhone && telLink(j.riderPhone) && <a href={telLink(j.riderPhone) ?? undefined} className="inline-flex items-center gap-1 rounded-md border border-bone px-2 py-1 text-[12px] text-carbon no-underline hover:bg-cream"><Phone size={12} />Call rider</a>}
+                          {data.canManage && canAssignOnBoard(j) && <Button size="xs" variant={j.pickupMethod ? 'ghost' : 'primary'} onClick={() => setAssigning(j)}>{j.pickupMethod === 'rider' ? 'Reassign' : 'Assign pickup'}</Button>}
+                          {data.canManage && j.pickupMethod === 'rider' && canAssignOnBoard(j) && <Button size="xs" variant="ghost" icon={<UserX size={12} />} onClick={() => { setUnassigning(j); setUnassignReason(''); }}>Unassign</Button>}
                           {data.canManage && j.status === 'new' && <Button size="xs" variant="outline" onClick={() => openAct(j, 'accept')}>Accept for seller</Button>}
                           {data.canManage && (j.status === 'preparing' || j.status === 'acknowledged') && <Button size="xs" variant="outline" onClick={() => void markReady(j)}>Mark ready</Button>}
                           {data.canManage && j.status !== 'cannot_fulfil' && j.status !== 'ready' && <Button size="xs" variant="ghost" onClick={() => openAct(j, 'problem')}>Can't fulfil</Button>}
                         </div>
-                        <p className="m-0 text-[11px] text-slate">{STATUS_LABEL[j.status]}</p>
+                        <p className="m-0 text-[11px] text-slate">{boardColumn(j) === 'onroad' ? 'With the rider' : STATUS_LABEL[j.status]}</p>
                       </li>
                     );
                   })}
@@ -216,6 +248,18 @@ export function AdminDispatch() {
               <textarea value={note} onChange={e => setNote(e.target.value)} rows={2} maxLength={500} placeholder="Note" className="w-full rounded-lg border border-bone px-3 py-2 text-[14px]" />
             </div>
           )}
+        </Modal>
+      )}
+
+      {assigning && <AssignPickupModal job={assigning} onClose={() => setAssigning(null)} onDone={() => { setAssigning(null); load(); }} />}
+
+      {unassigning && (
+        <Modal title={`Remove ${unassigning.riderName ?? 'the rider'} from #${unassigning.orderNumber ?? ''}`} onClose={() => setUnassigning(null)} mobileSheet
+          footer={<><Button variant="ghost" onClick={() => setUnassigning(null)}>Cancel</Button><Button variant="danger" onClick={() => void submitUnassign()} loading={busy}>Remove rider</Button></>}>
+          <div className="flex flex-col gap-2">
+            <p className="m-0 text-[13px] text-graphite">The rider is told at once and the order goes back to waiting for a pickup.</p>
+            <textarea value={unassignReason} onChange={e => setUnassignReason(e.target.value)} rows={2} maxLength={200} placeholder="Reason (the rider sees it)" className="w-full rounded-lg border border-bone px-3 py-2 text-[14px]" />
+          </div>
         </Modal>
       )}
 

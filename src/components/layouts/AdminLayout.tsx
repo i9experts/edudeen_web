@@ -1,14 +1,14 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useAdminBadges } from '@/hooks/admin/useAdminBadges';
 import { useToast } from '@/contexts/ToastContext';
-import { useAdminAccess, navAllowed } from '@/hooks/admin/useAdminAccess';
+import { useAdminAccess, navAllowed, isRiderOnly } from '@/hooks/admin/useAdminAccess';
 import { Outlet, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { clsx } from 'clsx';
 import {
   LayoutDashboard, Users, Shield, Store, DollarSign, Bell, Settings, UserCog,
   PanelLeftClose, PanelLeftOpen, MessageSquare, Image as ImageIcon, HelpCircle, FolderTree,
   BarChart3, Layers, Search, Sparkles, Tag, LogOut, Coins, UserPlus, Activity,
-  ChevronDown, TrendingUp, ChevronRight, Quote, CalendarCheck, Undo2, Truck, ShoppingBag, BookMarked, Smartphone, Landmark, Crown,
+  ChevronDown, TrendingUp, ChevronRight, Quote, CalendarCheck, Undo2, Truck, ShoppingBag, BookMarked, Smartphone, Landmark, Crown, Bike,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useGetProfile } from '@/hooks/auth/useGetProfile';
@@ -42,6 +42,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { id: 'leads',         Icon: UserPlus,        label: 'Store approvals', path: '/admin/leads'     },
   { id: 'operations',    Icon: Gauge,           label: 'Operations',      path: '/admin/operations'    },
   { id: 'dispatch',      Icon: Truck,           label: 'Dispatch board',  path: '/admin/dispatch'      },
+  { id: 'riders',        Icon: Bike,            label: 'Riders',          path: '/admin/riders'        },
   { id: 'stores',        Icon: Building2,       label: 'Stores',          path: '/admin/stores'        },
   { id: 'my-stores',     Icon: Briefcase,       label: 'My stores',       path: '/admin/my-stores'     },
   { id: 'team-performance', Icon: Award,        label: 'Team performance', path: '/admin/team'        },
@@ -111,7 +112,7 @@ interface AdminModule {
 // nothing to expand for a "section" that's really just one page.
 export const ADMIN_MODULES: AdminModule[] = [
   { id: 'overview',  label: 'Overview',             Icon: LayoutDashboard, ids: ['overview'] },
-  { id: 'sellers',   label: 'Sellers',              Icon: Building2,       ids: ['dispatch', 'operations', 'stores', 'my-stores', 'team-performance'] },
+  { id: 'sellers',   label: 'Sellers',              Icon: Building2,       ids: ['dispatch', 'riders', 'operations', 'stores', 'my-stores', 'team-performance'] },
   { id: 'commerce',  label: 'Commerce',             Icon: Store,           ids: ['orders', 'marketplace', 'categories', 'refunds', 'shipping-zones', 'platform-plans', 'premium'] },
   { id: 'people',    label: 'Users & Communication', Icon: Users,          ids: ['users', 'leads', 'moderation', 'messages', 'collaboration'] },
   { id: 'growth',    label: 'Growth',                Icon: TrendingUp,     ids: ['marketing', 'picks', 'learning-paths', 'seo', 'ai-studio'] },
@@ -594,7 +595,7 @@ function AdminSidebar({ open, onToggle }: AdminSidebarProps) {
 }
 
 export function AdminLayout() {
-  useAdminAccess(); // loads the signed-in person's permissions; the sidebar hides what they can't use
+  const { me } = useAdminAccess(); // loads the signed-in person's permissions; the sidebar hides what they can't use
   const approvalToast = useToast();
   useEffect(() => {
     const on = (e: Event) => approvalToast.success(String((e as CustomEvent).detail ?? 'Sent for approval.'));
@@ -611,6 +612,8 @@ export function AdminLayout() {
   if (!TokenStorage.isLoggedIn() || user?.role !== 'admin') {
     return <Navigate to={`/admin/login?redirect=${encodeURIComponent(currentPath)}`} replace />;
   }
+  // Riders have no admin panel: their account opens the Rider app.
+  if (isRiderOnly(me)) return <Navigate to="/rider" replace />;
 
   return (
     <ReauthProvider>

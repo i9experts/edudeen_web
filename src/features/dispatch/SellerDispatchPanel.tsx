@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Clock, PackageCheck, Truck } from 'lucide-react';
+import { Bike, Clock, KeyRound, PackageCheck, Phone, Truck } from 'lucide-react';
 import { Button } from '@/components/comman/ui/Button';
 import { Modal } from '@/components/comman/ui/Modal';
 import { useToast } from '@/contexts/ToastContext';
@@ -7,7 +7,7 @@ import { subscribeLive } from '@/api/realtime';
 import {
   STATUS_LABEL, apiSellerDispatchJobs, apiSellerMarkReady, apiSellerReadyTime, type DispatchJob, type ReadyPreset,
 } from '@/api/services/dispatch';
-import { readyCountdown } from './dispatchUtils';
+import { RIDER_PROGRESS, RIDER_STATUS_LABEL, readyCountdown, riderProgressIndex, telLink } from './dispatchUtils';
 import { ReadyTimePicker } from './IncomingOrderAlert';
 
 const errMsg = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
@@ -73,6 +73,10 @@ export function SellerDispatchPanel({ storeId }: { storeId: string }) {
                   {j.fulfillmentMode === 'platform' && <span className="inline-flex items-center gap-1"><Truck size={12} />Edudeen pickup</span>}
                 </p>
               </div>
+              {j.pickupMethod === 'rider' && j.riderName && <RiderPickupCard job={j} />}
+              {j.pickupMethod === 'courier' && j.courier && (
+                <p className="basis-full m-0 text-[12.5px] text-graphite inline-flex items-center gap-1"><Truck size={13} />Collected by {j.courier.courier.toUpperCase()}{j.courier.trackingNumber ? ` · ${j.courier.trackingNumber}` : ''}</p>
+              )}
               {j.status !== 'cannot_fulfil' && (
                 <div className="flex gap-2">
                   {j.status !== 'ready' && (
@@ -99,5 +103,32 @@ export function SellerDispatchPanel({ storeId }: { storeId: string }) {
         </Modal>
       )}
     </section>
+  );
+}
+
+/** Who is coming to collect the parcel, how far they are, and the code the seller reads out at pickup. */
+function RiderPickupCard({ job }: { job: DispatchJob }) {
+  const step = riderProgressIndex(job.riderStatus);
+  const tel = telLink(job.riderPhone);
+  return (
+    <div className="basis-full rounded-lg border border-bone bg-cream/60 px-3 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="min-w-0 flex-1">
+        <p className="m-0 text-[13.5px] font-semibold text-carbon inline-flex items-center gap-1.5"><Bike size={14} />{job.riderName}{job.riderVehicle && <span className="font-normal text-slate">· {job.riderVehicle}</span>}</p>
+        <p className="m-0 mt-0.5 text-[12.5px] text-graphite">{RIDER_STATUS_LABEL[job.riderStatus ?? ''] ?? 'Assigned'}</p>
+        <ol className="m-0 mt-1.5 p-0 list-none flex gap-1" aria-label="Rider progress">
+          {RIDER_PROGRESS.slice(0, 5).map((s, i) => (
+            <li key={s} title={RIDER_STATUS_LABEL[s]} className={`h-1.5 w-8 rounded-full ${i <= step ? 'bg-brand-orange' : 'bg-bone'}`} />
+          ))}
+        </ol>
+      </div>
+      {job.pickupCode && (
+        <div className="text-center">
+          <p className="m-0 text-[11px] text-slate inline-flex items-center gap-1"><KeyRound size={11} />Pickup code</p>
+          <p className="m-0 text-[22px] font-bold tracking-[0.2em] text-carbon tabular-nums">{job.pickupCode}</p>
+          <p className="m-0 text-[10.5px] text-slate">Tell the rider when you hand over the parcel</p>
+        </div>
+      )}
+      {tel && <a href={tel} className="inline-flex items-center gap-1 rounded-md border border-bone bg-white px-2.5 py-1.5 text-[12.5px] font-semibold text-carbon no-underline"><Phone size={13} />Call rider</a>}
+    </div>
   );
 }
