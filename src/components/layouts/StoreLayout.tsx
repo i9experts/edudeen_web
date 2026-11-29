@@ -1,4 +1,5 @@
 import { useState, useEffect, useLayoutEffect, useContext, createContext, useRef, useMemo, useCallback, type ReactNode, Suspense } from 'react';
+import { IncomingOrderAlert } from '@/features/dispatch/IncomingOrderAlert';
 import { PageTabsCtx } from './PageTabsContext';
 import { Outlet, Navigate, Link, useNavigate, useLocation, useParams } from 'react-router-dom';
 import { TokenStorage, type AppRole } from '@/api/services/auth';
@@ -1019,6 +1020,8 @@ export function StoreLayout() {
         </div>
       </div>
       <StoreBottomNav />
+      {/* Rings for every new order until it is accepted (needs the store from the workspace). */}
+      <IncomingOrderAlert />
      </StoreNavProvider>
     </StoreWorkspaceProvider>
   );

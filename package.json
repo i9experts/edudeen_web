@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "i18n:check": "node scripts/check-i18n.mjs",
-    "test:rules": "node scripts/test-price-rules.mjs && node scripts/test-home-rules.mjs && node scripts/test-bulk-run.mjs && node scripts/test-course-helpers.mjs && node scripts/test-shipping-rules.mjs && node scripts/test-store-profile-rules.mjs && node scripts/test-plan-usage.mjs && node scripts/test-delivery-estimate.mjs && node scripts/test-my-pay.mjs && node scripts/test-social-post.mjs",
+    "test:rules": "node scripts/test-price-rules.mjs && node scripts/test-home-rules.mjs && node scripts/test-bulk-run.mjs && node scripts/test-course-helpers.mjs && node scripts/test-shipping-rules.mjs && node scripts/test-store-profile-rules.mjs && node scripts/test-plan-usage.mjs && node scripts/test-delivery-estimate.mjs && node scripts/test-my-pay.mjs && node scripts/test-social-post.mjs && node scripts/test-dispatch.mjs",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
@@ -19,6 +19,7 @@
     "@stripe/stripe-js": "^9.10.0",
     "axios": "^1.17.0",
     "clsx": "^2.1.1",
+    "firebase": "11.0.2",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.17.0",
     "motion": "^13.1.0",

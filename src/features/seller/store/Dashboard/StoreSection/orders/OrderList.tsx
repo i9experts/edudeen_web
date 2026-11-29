@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { SellerDispatchPanel } from '@/features/dispatch/SellerDispatchPanel';
 import { BulkShipModal } from './BulkShipModal';
 import { OrderHoldBanner } from './OrderHoldBanner';
 import { useSearchParams } from 'react-router-dom';
@@ -415,6 +416,8 @@ export function StoreOrderList() {
       />
 
       <div className="px-4 lg:px-7 py-5 flex flex-col gap-5">
+
+        {storeId && <SellerDispatchPanel storeId={storeId} />}
 
         {/* Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
