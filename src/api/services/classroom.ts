@@ -137,6 +137,18 @@ export interface CuratedCollectionAdmin {
 }
 
 export const apiGetHomeShelves = () => client.get<never, Ok<CuratedShelf[]>>('/api/curated-collections/home');
+/** One "Shop by collection" row: an Edudeen Pick or a main category, with its first products. */
+export interface CollectionOverviewRow {
+  type: 'pick' | 'category';
+  key: string;
+  title: string;
+  subtitle: string;
+  slug: string;
+  total: number;
+  products: MarketplaceProduct[];
+}
+export const apiGetCollectionsOverview = (perRow = 10) =>
+  client.get<never, Ok<CollectionOverviewRow[]>>('/api/curated-collections/overview', { params: { perRow } });
 export const apiGetShelf = (slug: string) => client.get<never, Ok<CuratedShelf>>(`/api/curated-collections/${encodeURIComponent(slug)}`);
 export const apiAdminListShelves = () => client.get<never, Ok<CuratedCollectionAdmin[]>>('/api/admin/curated-collections');
 export const apiAdminGetShelf = (id: string) => client.get<never, Ok<CuratedCollectionAdmin>>(`/api/admin/curated-collections/${id}`);

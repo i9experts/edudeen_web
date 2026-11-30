@@ -63,6 +63,8 @@ import { useHasPlacementBanners } from '@/hooks/useHasPlacementBanners';
 import { ProductShelf } from '@/features/buyer/components/home/ProductShelf';
 import { BundlesShelf } from '@/features/buyer/components/home/BundlesShelf';
 import { useHomeShelves } from '@/features/buyer/components/home/useHomeShelves';
+import { CollectionRows } from '@/features/buyer/components/home/CollectionRows';
+import { resolveCatalogueView, withView, VIEW_STORAGE_KEY, type CatalogueView } from '@/features/buyer/components/home/collectionView';
 import { dedupeInOrder, soldLabel, railSize, isRailEligible, MIN_RAIL_ITEMS } from '@/features/buyer/components/home/homeRules';
 
 // Text lives in admin-edit/homeDefaults.ts (shared with the inline editor).
@@ -405,6 +407,26 @@ function HomeLanding() {
     (sameRange(filters.priceRange, EMPTY_FILTERS.priceRange) ? 0 : 1) + filters.type.length + (filters.minRating ? 1 : 0) + (filters.onSale ? 1 : 0);
   const hasFilters = pageFilterCount + drawerFilterCount > 0 || !!campaignId;
 
+  // ── Grid ↔ "By collection". Plain browsing defaults to rows; any search, filter or sort shows the grid. ──
+  const [storedView, setStoredView] = useState<string | null>(() => {
+    try { return localStorage.getItem(VIEW_STORAGE_KEY); } catch { return null; }
+  });
+  const catalogueFiltered = hasFilters || !!searchQ;
+  const catalogueView = resolveCatalogueView({ urlView: searchParams.get('view'), storedView, filtered: catalogueFiltered });
+  const chooseView = (v: CatalogueView) => {
+    try { localStorage.setItem(VIEW_STORAGE_KEY, v); } catch { /* private mode: the URL still carries it */ }
+    setStoredView(v);
+    if (v === 'collections' && catalogueFiltered) {
+      // Rows can't show a filtered list: going back to them clears the filters (one URL update, not three).
+      setSubject(null); setLevel(''); setLanguage(''); setSort('featured'); setFreeOnly(false); setFilters(EMPTY_FILTERS);
+    }
+    setSearchParams(prev => {
+      const next = withView(prev, v);
+      if (v === 'collections') { next.delete('search'); next.delete('campaign'); }
+      return next;
+    }, { replace: true });
+  };
+
   // Arriving from a top-bar sale → bring the filtered catalogue into view.
   useEffect(() => {
     if (!campaignId) return;
@@ -493,6 +515,41 @@ function HomeLanding() {
       />
     );
   };
+
+  // The flat catalogue grid (also the fallback when the collection rows can't load).
+  const catalogueGrid = (
+    <>
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-x-[12px] gap-y-[18px] md:gap-x-[16px] md:gap-y-[20px]">
+        {loading && products.length === 0
+          ? Array.from({ length: 8 }).map((_, i) => <ResourceCardSkeleton key={i} />)
+          : products.length === 0
+            ? (
+              <div className="col-span-full p-[50px] text-center bg-cream rounded-xl">
+                <h3 className="text-[17px] font-bold text-carbon mb-2">No resources match just yet.</h3>
+                <p className="text-[14px] text-slate mb-4">Try a different subject or clear your filters.</p>
+                {hasFilters && (
+                  <button onClick={resetFilters} className="bg-white text-brand-orange border border-[#c5d2db] rounded-lg px-5 py-[11px] text-[14px] font-bold cursor-pointer">
+                    Clear filters
+                  </button>
+                )}
+              </div>
+            )
+            : products.map(renderResourceCard)}
+      </div>
+
+      {/* No load-more on the landing page: the full catalogue lives on the browse page, with the same tab / category. */}
+      {products.length > 0 && total > products.length && (
+        <div className="flex justify-center mt-9">
+          <Link
+            to={viewAllUrl}
+            className="inline-block bg-white text-brand-orange border border-[#c5d2db] rounded-lg px-5 py-[11px] text-[14px] font-bold no-underline hover:brightness-95"
+          >
+            {`View all ${total} resources`}
+          </Link>
+        </div>
+      )}
+    </>
+  );
 
   // ── Platform stats + reviews (non-critical, self-hiding) ──
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
@@ -717,40 +774,30 @@ function HomeLanding() {
                 Clear filters
               </button>
             )}
+            <div role="group" aria-label="Layout" className="inline-flex rounded-full border border-bone bg-white p-[3px]">
+              {([['grid', 'Grid'], ['collections', 'By collection']] as const).map(([v, label]) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={catalogueView === v}
+                  onClick={() => chooseView(v)}
+                  className={clsx(
+                    'rounded-full border-none px-3.5 min-h-[38px] text-[13px] font-semibold cursor-pointer transition-colors',
+                    catalogueView === v ? 'bg-carbon text-white' : 'bg-transparent text-slate hover:text-carbon',
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <span className="w-full sm:w-auto sm:ms-auto text-[14px] text-slate" aria-live="polite">
               {loading ? 'Loading…' : `${total} resource${total === 1 ? '' : 's'}`}
             </span>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-x-[12px] gap-y-[18px] md:gap-x-[16px] md:gap-y-[20px]">
-            {loading && products.length === 0
-              ? Array.from({ length: 8 }).map((_, i) => <ResourceCardSkeleton key={i} />)
-              : products.length === 0
-                ? (
-                  <div className="col-span-full p-[50px] text-center bg-cream rounded-xl">
-                    <h3 className="text-[17px] font-bold text-carbon mb-2">No resources match just yet.</h3>
-                    <p className="text-[14px] text-slate mb-4">Try a different subject or clear your filters.</p>
-                    {hasFilters && (
-                      <button onClick={resetFilters} className="bg-white text-brand-orange border border-[#c5d2db] rounded-lg px-5 py-[11px] text-[14px] font-bold cursor-pointer">
-                        Clear filters
-                      </button>
-                    )}
-                  </div>
-                )
-                : products.map(renderResourceCard)}
-          </div>
-
-          {/* No load-more on the landing page: the full catalogue lives on the browse page, with the same tab / category. */}
-          {products.length > 0 && total > products.length && (
-            <div className="flex justify-center mt-9">
-              <Link
-                to={viewAllUrl}
-                className="inline-block bg-white text-brand-orange border border-[#c5d2db] rounded-lg px-5 py-[11px] text-[14px] font-bold no-underline hover:brightness-95"
-              >
-                {`View all ${total} resources`}
-              </Link>
-            </div>
-          )}
+          {catalogueView === 'collections'
+            ? <CollectionRows renderCard={renderResourceCard} fallback={catalogueGrid} />
+            : catalogueGrid}
 
           <FiltersDrawer
             open={filtersOpen}
