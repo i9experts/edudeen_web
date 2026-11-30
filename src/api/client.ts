@@ -198,6 +198,10 @@ client.interceptors.response.use(
       err.message ||
       'Something went wrong. Please try again.';
     if (err.code === 'ECONNABORTED' && !err.response) msg = 'The server took too long to answer. Check your internet connection and try again.';
+    // Unexpected server errors carry an error id (and, for admin accounts only, the underlying message) so a broken
+    // page can be traced in the server logs: show both instead of a bare "Internal server error".
+    const fault = err.response?.status === 500 ? (err.response?.data as { errorId?: string; detail?: string } | undefined) : undefined;
+    if (fault?.errorId) msg = `${msg}${fault.detail ? `: ${fault.detail}` : ''} (error ${fault.errorId})`;
 
     // Session expired → force logout. Not for the auth-attempt endpoints
     // above — there, a 401 is the expected "wrong credentials/OTP/token"

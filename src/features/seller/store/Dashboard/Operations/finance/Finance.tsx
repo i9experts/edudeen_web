@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { formatPrice } from '@/utils/formatPrice';
 import { clsx } from 'clsx';
-import { Download, Plus, X, Star, AlertTriangle, CalendarCheck } from 'lucide-react';
+import { Download, Plus, X, Star, AlertTriangle, CalendarCheck, Handshake } from 'lucide-react';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useStoreWorkspace, StorePageHeader } from '@/components/layouts/StoreLayout';
 import { Button } from '@/components/comman/ui/Button';
@@ -14,6 +14,8 @@ import { useSearchParams } from 'react-router-dom';
 import { EarningsStatement, StatementSkeleton } from './EarningsStatement';
 import { PayoutScheduleCard } from './PayoutScheduleCard';
 import { getActAsSession } from '@/utils/authCookie';
+import { KycPayoutNotice } from './KycPayoutNotice';
+import { PickupSettlementsCard } from './PickupSettlementsCard';
 import { EarningsHero, PayoutHistory, HowFeesWork, METHOD_LABEL, VIEW_FILTER, type EarningsView } from './EarningsParts';
 import {
   apiGetFinanceDashboard, apiGetFinanceTransactions, apiExportFinanceTransactions,
@@ -35,6 +37,11 @@ const TYPE_STYLE: Record<TransactionType, { color: BadgeColor; label: string }> 
   refund:     { color: 'red',    label: 'Refund' },
   adjustment: { color: 'blue',   label: 'Adjustment' },
 };
+
+// Paid gift card part of an order: credited like a sale (minus the same commission), shown under its own name.
+const txLabel = (t: Transaction) => t.metadata?.giftCard
+  ? (t.type === 'sale' ? 'Gift card payment' : t.type === 'fee' ? 'Fee (gift card)' : t.type === 'refund' ? 'Gift card refund' : TYPE_STYLE[t.type]?.label ?? t.type)
+  : TYPE_STYLE[t.type]?.label ?? t.type;
 
 // Every wallet/balance/transaction figure is shown in ITS OWN currency
 // — never summed across a seller's separate PKR/USD wallets.
@@ -385,7 +392,7 @@ export function StoreFinance() {
   const transactionColumns: TableColumn<Transaction>[] = [
     { key: 'createdAt', header: 'Date', render: t => <span className="text-slate whitespace-nowrap">{new Date(t.createdAt).toLocaleDateString()}</span> },
     { key: 'description', header: 'Description', render: t => <span className="text-graphite">{t.description}</span> },
-    { key: 'type', header: 'Type', render: t => <Badge color={TYPE_STYLE[t.type]?.color ?? 'gray'}>{TYPE_STYLE[t.type]?.label ?? t.type}</Badge> },
+    { key: 'type', header: 'Type', render: t => <Badge color={TYPE_STYLE[t.type]?.color ?? 'gray'}>{txLabel(t)}</Badge> },
     { key: 'amount', header: 'Amount', render: t => <span className={clsx('font-semibold whitespace-nowrap', t.amount >= 0 ? 'text-success' : 'text-error')}>{t.amount >= 0 ? '+' : ''}{fmt(t.amount, t.currency)}</span> },
     { key: 'balanceAfter', header: 'Balance', hideBelowXl: true, render: t => <span className="font-medium text-carbon whitespace-nowrap">{fmt(t.balanceAfter, t.currency)}</span> },
   ];
@@ -409,6 +416,18 @@ export function StoreFinance() {
           )
         ) : undefined}
       />
+      {!adminView && <KycPayoutNotice storeId={storeId} />}
+      {dashboard?.platformFeeBreakdown?.platformFeeSource === 'managed_mou' && (
+        <div className="px-4 md:px-8 pt-4">
+          <div className="flex items-start gap-2 text-[12.5px] text-carbon bg-cream border border-bone rounded-lg px-3 py-2">
+            <Handshake size={14} className="shrink-0 mt-0.5 text-brand-royal" />
+            <span>
+              <strong>Managed by Edudeen</strong> · commission {Number(((dashboard.platformFeeRate ?? 0) * 100).toFixed(2))}% of each item price, as agreed in your MOU.
+              Shipping is not charged. The Edudeen team lists products and handles orders for this store.
+            </span>
+          </div>
+        </div>
+      )}
       {methodsKnown && !hasDefault && !adminView && (
         <div className="px-4 md:px-8 pt-4">
           <div className="flex items-center gap-2 text-[12.5px] text-carbon bg-info-bg border border-[#bfdcf3] rounded-lg px-3 py-2">
@@ -477,6 +496,7 @@ export function StoreFinance() {
 
         {/* 1b. Seller's own payout rhythm (nothing is moved for them) */}
         {ready && summaryForCurrency && !adminView && <PayoutScheduleCard s={summaryForCurrency} storeId={storeId} onSaved={loadSummary} />}
+        {storeId && <PickupSettlementsCard storeId={storeId} />}
 
         {/* 2. Month statement */}
         {ready && summaryForCurrency && activeCurrency ? (
@@ -512,7 +532,7 @@ export function StoreFinance() {
             renderCard={t => (
               <div className="flex flex-col gap-1 text-[13px]">
                 <div className="flex items-center justify-between gap-2">
-                  <Badge color={TYPE_STYLE[t.type]?.color ?? 'gray'} size="sm">{TYPE_STYLE[t.type]?.label ?? t.type}</Badge>
+                  <Badge color={TYPE_STYLE[t.type]?.color ?? 'gray'} size="sm">{txLabel(t)}</Badge>
                   <span className={clsx('font-semibold', t.amount >= 0 ? 'text-success' : 'text-error')}>{t.amount >= 0 ? '+' : ''}{fmt(t.amount, t.currency)}</span>
                 </div>
                 <span className="text-graphite">{t.description}</span>

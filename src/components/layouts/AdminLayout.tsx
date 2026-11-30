@@ -1,14 +1,14 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useAdminBadges } from '@/hooks/admin/useAdminBadges';
 import { useToast } from '@/contexts/ToastContext';
-import { useAdminAccess, navAllowed } from '@/hooks/admin/useAdminAccess';
+import { useAdminAccess, navAllowed, isRiderOnly } from '@/hooks/admin/useAdminAccess';
 import { Outlet, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { clsx } from 'clsx';
 import {
   LayoutDashboard, Users, Shield, Store, DollarSign, Bell, Settings, UserCog,
   PanelLeftClose, PanelLeftOpen, MessageSquare, Image as ImageIcon, HelpCircle, FolderTree,
   BarChart3, Layers, Search, Sparkles, Tag, LogOut, Coins, UserPlus, Activity,
-  ChevronDown, TrendingUp, ChevronRight, Quote, CalendarCheck, Undo2, Truck, ShoppingBag, BookMarked, Smartphone, Landmark, Crown,
+  ChevronDown, TrendingUp, ChevronRight, Quote, CalendarCheck, Undo2, Truck, ShoppingBag, BookMarked, Smartphone, Landmark, Crown, Bike,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useGetProfile } from '@/hooks/auth/useGetProfile';
@@ -20,7 +20,7 @@ import { Modal, Button, CopyIconButton } from '@/components/comman/ui';
 import { EdudeenLogo, EdudeenIcon } from '@/components/comman/ui/EdudeenLogo';
 import { PlatformTopBar } from '@/components/comman/ui/PlatformTopBar';
 import { MoreSheet } from '@/components/comman/ui/MoreSheet';
-import { MoreHorizontal, LayoutGrid } from 'lucide-react';
+import { MoreHorizontal, LayoutGrid, GraduationCap, ShieldCheck, Building2, Briefcase, Gauge, Award, Calculator, BookOpen, FileBarChart, ListTree, HardDrive, Workflow, Wallet, Receipt, HandCoins, Percent, CreditCard, Gift, Package } from 'lucide-react';
 import { ReauthProvider } from '@/contexts/ReauthProvider';
 import { useLockPageScroll } from '@/hooks/useLockPageScroll';
 
@@ -40,6 +40,13 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { id: 'activity-log',  Icon: Activity,        label: 'Activity Log',    path: '/admin/activity-log'  },
   { id: 'messages',      Icon: MessageSquare,   label: 'Messages',        path: '/admin/messages'      },
   { id: 'leads',         Icon: UserPlus,        label: 'Store approvals', path: '/admin/leads'     },
+  { id: 'operations',    Icon: Gauge,           label: 'Operations',      path: '/admin/operations'    },
+  { id: 'dispatch',      Icon: Truck,           label: 'Dispatch board',  path: '/admin/dispatch'      },
+  { id: 'riders',        Icon: Bike,            label: 'Riders',          path: '/admin/riders'        },
+  { id: 'seller-credit', Icon: HandCoins,       label: 'Seller credit',   path: '/admin/seller-credit' },
+  { id: 'stores',        Icon: Building2,       label: 'Stores',          path: '/admin/stores'        },
+  { id: 'my-stores',     Icon: Briefcase,       label: 'My stores',       path: '/admin/my-stores'     },
+  { id: 'team-performance', Icon: Award,        label: 'Team performance', path: '/admin/team'        },
   { id: 'orders',        Icon: ShoppingBag,     label: 'Orders',          path: '/admin/orders'        },
   { id: 'refunds',       Icon: Undo2,           label: 'Refunds',         path: '/admin/refunds'       },
   { id: 'shipping-zones',Icon: Truck,           label: 'Shipping Zones',  path: '/admin/shipping-zones' },
@@ -53,7 +60,28 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { id: 'finance',       Icon: DollarSign,      label: 'Finance',         path: '/admin/finance'       },
   { id: 'monthly-payouts', Icon: CalendarCheck, label: 'Monthly Payouts', path: '/admin/finance?tab=monthly-payouts' },
   { id: 'manual-payments', Icon: Landmark,     label: 'Payment proofs',  path: '/admin/manual-payments' },
+  { id: 'seller-kyc',    Icon: ShieldCheck,     label: 'Seller KYC',      path: '/admin/seller-kyc'    },
   { id: 'fx-settings',   Icon: Coins,          label: 'FX Settings',     path: '/admin/fx-settings'   },
+  { id: 'accounting',    Icon: Calculator,      label: 'Accounting home', path: '/admin/accounting'    },
+  { id: 'acct-journals', Icon: BookOpen,        label: 'Journal entries', path: '/admin/accounting/journals' },
+  { id: 'acct-reports',  Icon: FileBarChart,    label: 'Reports',         path: '/admin/accounting/reports' },
+  { id: 'acct-opening',  Icon: Landmark,        label: 'Opening balances', path: '/admin/accounting/opening-balances' },
+  { id: 'acct-accounts', Icon: ListTree,        label: 'Chart of accounts', path: '/admin/accounting/accounts' },
+  { id: 'acct-assets',   Icon: HardDrive,       label: 'Fixed assets',    path: '/admin/accounting/assets' },
+  { id: 'acct-periods',  Icon: CalendarCheck,   label: 'Periods',         path: '/admin/accounting/periods' },
+  { id: 'acct-stripe',   Icon: CreditCard,      label: 'Stripe settlements', path: '/admin/accounting/stripe' },
+  { id: 'acct-cod',      Icon: Truck,           label: 'COD remittances', path: '/admin/accounting/cod' },
+  { id: 'acct-courier',  Icon: Package,         label: 'Courier invoices', path: '/admin/accounting/courier-invoices' },
+  { id: 'acct-giftcards', Icon: Gift,           label: 'Gift card settlements', path: '/admin/accounting/gift-card-settlements' },
+  { id: 'acct-posting',  Icon: Workflow,        label: 'Posting status',  path: '/admin/accounting/posting' },
+  { id: 'my-pay',        Icon: Coins,           label: 'My pay',          path: '/admin/my-pay' },
+  { id: 'payroll',       Icon: Wallet,          label: 'Payroll runs',    path: '/admin/payroll' },
+  { id: 'pay-profiles',  Icon: UserCog,         label: 'Pay profiles',    path: '/admin/payroll/profiles' },
+  { id: 'pay-claims',    Icon: Receipt,         label: 'Claims',          path: '/admin/payroll/claims' },
+  { id: 'pay-advances',  Icon: HandCoins,       label: 'Advances',        path: '/admin/payroll/advances' },
+  { id: 'pay-tax',       Icon: Percent,         label: 'Tax settings',    path: '/admin/payroll/tax' },
+  { id: 'pay-statutory', Icon: Landmark,        label: 'Tax & EOBI payments', path: '/admin/statutory-payments' },
+  { id: 'pay-reports',   Icon: FileBarChart,    label: 'Payroll reports', path: '/admin/payroll/reports' },
   { id: 'seo',           Icon: Search,          label: 'SEO',             path: '/admin/seo'           },
   { id: 'ai-studio',     Icon: Sparkles,        label: 'AI Studio',       path: '/admin/ai-studio'     },
   { id: 'banners',       Icon: ImageIcon,       label: 'Banners',         path: '/admin/banners'       },
@@ -61,6 +89,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { id: 'faqs',          Icon: HelpCircle,      label: 'FAQs',            path: '/admin/faqs'          },
   { id: 'testimonials',  Icon: Quote,           label: 'Testimonials',   path: '/admin/testimonials'  },
   { id: 'announcements', Icon: Bell,            label: 'Announcements',   path: '/admin/announcements' },
+  { id: 'academy',       Icon: GraduationCap,   label: 'Edudeen Academy', path: '/admin/academy' },
   { id: 'app-slides',    Icon: Smartphone,      label: 'App Intro Slides', path: '/admin/app-slides'  },
   { id: 'config',        Icon: Settings,        label: 'Platform Config', path: '/admin/config'        },
   { id: 'collaboration', Icon: Users,           label: 'Collaboration',   path: '/admin/collaboration' },
@@ -84,11 +113,14 @@ interface AdminModule {
 // nothing to expand for a "section" that's really just one page.
 export const ADMIN_MODULES: AdminModule[] = [
   { id: 'overview',  label: 'Overview',             Icon: LayoutDashboard, ids: ['overview'] },
+  { id: 'sellers',   label: 'Sellers',              Icon: Building2,       ids: ['dispatch', 'riders', 'seller-credit', 'operations', 'stores', 'my-stores', 'team-performance'] },
   { id: 'commerce',  label: 'Commerce',             Icon: Store,           ids: ['orders', 'marketplace', 'categories', 'refunds', 'shipping-zones', 'platform-plans', 'premium'] },
   { id: 'people',    label: 'Users & Communication', Icon: Users,          ids: ['users', 'leads', 'moderation', 'messages', 'collaboration'] },
   { id: 'growth',    label: 'Growth',                Icon: TrendingUp,     ids: ['marketing', 'picks', 'learning-paths', 'seo', 'ai-studio'] },
-  { id: 'finance',   label: 'Finance',               Icon: DollarSign,     ids: ['finance', 'monthly-payouts', 'manual-payments', 'fx-settings'] },
-  { id: 'content',   label: 'Content',               Icon: ImageIcon,      ids: ['banners', 'home-cards', 'faqs', 'testimonials', 'announcements', 'app-slides'] },
+  { id: 'finance',   label: 'Finance',               Icon: DollarSign,     ids: ['finance', 'monthly-payouts', 'manual-payments', 'seller-kyc', 'fx-settings'] },
+  { id: 'accounting', label: 'Accounting',          Icon: Calculator,     ids: ['accounting', 'acct-journals', 'acct-reports', 'acct-stripe', 'acct-cod', 'acct-courier', 'acct-opening', 'acct-accounts', 'acct-assets', 'acct-periods', 'acct-posting'] },
+  { id: 'payroll',   label: 'Payroll',               Icon: Wallet,         ids: ['my-pay', 'payroll', 'pay-profiles', 'pay-claims', 'pay-advances', 'pay-tax', 'pay-statutory', 'pay-reports'] },
+  { id: 'content',   label: 'Content',               Icon: ImageIcon,      ids: ['banners', 'home-cards', 'faqs', 'testimonials', 'announcements', 'academy', 'app-slides'] },
   { id: 'analytics', label: 'Analytics',             Icon: BarChart3,       ids: ['analytics'] },
   { id: 'system',    label: 'System',                Icon: Settings,       ids: ['activity-log', 'config'] },
 ];
@@ -99,7 +131,9 @@ export const ADMIN_MODULES: AdminModule[] = [
 // ('/admin/finance') then steps aside so only one entry is highlighted.
 function isPathActive(path: string, pathname: string, search = ''): boolean {
   const [base, query] = path.split('?');
-  const baseMatch = base === '/admin' ? pathname === '/admin' : pathname.startsWith(base);
+  // A deeper sidebar page (e.g. /admin/accounting/journals) wins over its parent (/admin/accounting).
+  const deeper = ADMIN_NAV.some(n => { const b = n.path.split('?')[0]; return b.startsWith(`${base}/`) && pathname.startsWith(b); });
+  const baseMatch = base === '/admin' ? pathname === '/admin' : pathname.startsWith(base) && !deeper;
   if (!baseMatch) return false;
   const current = new URLSearchParams(search);
   if (query) {
@@ -562,7 +596,7 @@ function AdminSidebar({ open, onToggle }: AdminSidebarProps) {
 }
 
 export function AdminLayout() {
-  useAdminAccess(); // loads the signed-in person's permissions; the sidebar hides what they can't use
+  const { me } = useAdminAccess(); // loads the signed-in person's permissions; the sidebar hides what they can't use
   const approvalToast = useToast();
   useEffect(() => {
     const on = (e: Event) => approvalToast.success(String((e as CustomEvent).detail ?? 'Sent for approval.'));
@@ -579,6 +613,8 @@ export function AdminLayout() {
   if (!TokenStorage.isLoggedIn() || user?.role !== 'admin') {
     return <Navigate to={`/admin/login?redirect=${encodeURIComponent(currentPath)}`} replace />;
   }
+  // Riders have no admin panel: their account opens the Rider app.
+  if (isRiderOnly(me)) return <Navigate to="/rider" replace />;
 
   return (
     <ReauthProvider>

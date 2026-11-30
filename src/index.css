@@ -662,7 +662,7 @@
   font-style: normal;
   font-weight: 400 500;
   font-display: swap;
-  src: url('./assets/fonts/noto-naskh-arabic-400-normal.woff2') format('woff2');
+  src: url('./assets/fonts/noto-naskh-arabic-arabic-400-normal.woff2') format('woff2');
   unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F;
   size-adjust: 108%;
 }
@@ -671,7 +671,7 @@
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url('./assets/fonts/noto-naskh-arabic-600-normal.woff2') format('woff2');
+  src: url('./assets/fonts/noto-naskh-arabic-arabic-600-normal.woff2') format('woff2');
   unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F;
   size-adjust: 108%;
 }
@@ -680,7 +680,7 @@
   font-style: normal;
   font-weight: 700 900;
   font-display: swap;
-  src: url('./assets/fonts/noto-naskh-arabic-700-normal.woff2') format('woff2');
+  src: url('./assets/fonts/noto-naskh-arabic-arabic-700-normal.woff2') format('woff2');
   unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F;
   size-adjust: 108%;
 }

@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { StorePageHeader, useStoreWorkspace } from '@/components/layouts/StoreLayout';
@@ -17,6 +17,7 @@ import { PromotionsTab } from './PromotionsTab';
 import { GiftCardsTab } from './GiftCardsTab';
 
 const StoreLoyalty = lazy(() => import('../loyalty/Loyalty').then(m => ({ default: m.StoreLoyalty })));
+const SocialPostBuilder = lazy(() => import('@/features/marketing/social/SocialPostBuilder').then(m => ({ default: m.SocialPostBuilder })));
 
 /**
  * Marketing = 4 groups (URL `?group=&tab=`; old `?tab=` links still resolve).
@@ -24,7 +25,8 @@ const StoreLoyalty = lazy(() => import('../loyalty/Loyalty').then(m => ({ defaul
  */
 export function StoreMarketing({ defaultView }: { defaultView?: MarketingView }) {
   usePageTitle('Marketing');
-  const { storeId } = useStoreWorkspace();
+  const { storeId, store } = useStoreWorkspace();
+  const socialScope = useMemo(() => ({ kind: 'store' as const, storeId }), [storeId]);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { group, tab } = resolveMarketingView(searchParams, defaultView);
@@ -40,7 +42,13 @@ export function StoreMarketing({ defaultView }: { defaultView?: MarketingView })
         tabs={<MarketingNav group={group} tab={tab} onSelect={select} />}
       />
 
-      {tab === 'loyalty' ? (
+      {tab === 'social' ? (
+        <div className="px-4 lg:px-7 pt-5 pb-8">
+          <Suspense fallback={<SkeletonBox height={160} rounded="10px" />}>
+            <SocialPostBuilder scope={socialScope} brandName={store?.name ?? 'My store'} brandLogoUrl={store?.logo ?? null} />
+          </Suspense>
+        </div>
+      ) : tab === 'loyalty' ? (
         <Suspense fallback={<div className="px-4 lg:px-7 pt-5"><SkeletonBox height={160} rounded="10px" /></div>}>
           <StoreLoyalty embedded />
         </Suspense>

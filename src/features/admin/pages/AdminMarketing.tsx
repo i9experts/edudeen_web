@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { clsx } from 'clsx';
 import { usePageTitle } from '@/hooks/usePageTitle';
@@ -34,7 +34,11 @@ const TABS: Tab[] = [
   { id: 'campaigns', label: 'Sale Campaigns', icon: <Tag size={14} /> },
   { id: 'coupons', label: 'Platform Coupons', icon: <Percent size={14} /> },
   { id: 'promotions', label: 'Promotion Requests', icon: <Rocket size={14} /> },
+  { id: 'social', label: 'Social Posts', icon: <Megaphone size={14} /> },
 ];
+
+const SocialPostBuilder = lazy(() => import('@/features/marketing/social/SocialPostBuilder').then(m => ({ default: m.SocialPostBuilder })));
+const PLATFORM_SOCIAL_SCOPE = { kind: 'platform' } as const;
 
 const PLACEMENT_LABEL: Record<PromotionPlacement, string> = {
   homepageHero: 'Homepage Hero', marketplaceHero: 'Marketplace Hero', educationHero: 'Education Marketplace Hero', categoryHero: 'Category Hero', productPage: 'Product Page Banner',
@@ -1075,7 +1079,11 @@ export function AdminMarketing() {
       <div className="px-4 sm:px-7 pt-6 pb-8 flex flex-col gap-5">
       <TabBar tabs={TABS} active={tab} onChange={setTab} />
 
-      {tab === 'campaigns' ? <CampaignsTab /> : tab === 'coupons' ? <CouponsTab /> : <PromotionsTab />}
+      {tab === 'campaigns' ? <CampaignsTab /> : tab === 'coupons' ? <CouponsTab /> : tab === 'social' ? (
+        <Suspense fallback={<div className="h-40 rounded-xl bg-cream animate-pulse" />}>
+          <SocialPostBuilder scope={PLATFORM_SOCIAL_SCOPE} brandName="Edudeen" brandLogoUrl="/edudeen-logo-640.png" />
+        </Suspense>
+      ) : <PromotionsTab />}
       </div>
     </>
   );
