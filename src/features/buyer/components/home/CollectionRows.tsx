@@ -71,22 +71,27 @@ function Row({ row, renderCard }: { row: CollectionOverviewRow; renderCard: (p: 
  * "Shop by collection": every live Edudeen Pick, then the main categories, as horizontal rows of product cards
  * (one request for all rows). Shows `fallback` (the plain grid) if there is nothing to show or the request fails.
  */
-export function CollectionRows({ renderCard, fallback }: {
+export function CollectionRows({ renderCard, fallback, onUnavailable }: {
   renderCard: (p: MarketplaceProduct, i: number) => ReactNode;
   fallback: ReactNode;
+  /** Called once when the rows can't be shown and `fallback` takes their place (so the page can load the grid). */
+  onUnavailable?: () => void;
 }) {
   const [rows, setRows] = useState<CollectionOverviewRow[] | null>(cached);
   const [failed, setFailed] = useState(false);
+  // Read once on mount (the page passes a fresh arrow every render; only the first is needed).
+  const notify = useRef(onUnavailable);
   useEffect(() => {
-    if (cached) return;
+    if (cached) { if (cached.length === 0) notify.current?.(); return; }
     let cancelled = false;
     apiGetCollectionsOverview(PER_ROW)
       .then(res => {
         if (cancelled) return;
         cached = orderOverviewRows(res.data ?? []);
         setRows(cached);
+        if (cached.length === 0) notify.current?.();
       })
-      .catch(() => { if (!cancelled) setFailed(true); });
+      .catch(() => { if (!cancelled) { setFailed(true); notify.current?.(); } });
     return () => { cancelled = true; };
   }, []);
 

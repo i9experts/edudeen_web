@@ -336,8 +336,24 @@ function HomeLanding() {
   // on, fetch the largest page the API allows and narrow it here.
   const clientSide = !!searchQ || !!subjectTab?.keywords || !!languageDef || filters.onSale;
 
+  const pageFilterCount = (subject ? 1 : 0) + (level ? 1 : 0) + (language ? 1 : 0) + (freeOnly ? 1 : 0) + (sort !== 'featured' ? 1 : 0);
+  const drawerFilterCount =
+    (sameRange(filters.priceRange, EMPTY_FILTERS.priceRange) ? 0 : 1) + filters.type.length + (filters.minRating ? 1 : 0) + (filters.onSale ? 1 : 0);
+  const hasFilters = pageFilterCount + drawerFilterCount > 0 || !!campaignId;
+
+  // ── Grid ↔ "By collection". Plain browsing defaults to rows; any search, filter or sort shows the grid. ──
+  const [storedView, setStoredView] = useState<string | null>(() => {
+    try { return localStorage.getItem(VIEW_STORAGE_KEY); } catch { return null; }
+  });
+  const catalogueFiltered = hasFilters || !!searchQ;
+  const catalogueView = resolveCatalogueView({ urlView: searchParams.get('view'), storedView, filtered: catalogueFiltered });
+  // In the "By collection" view the grid is hidden, so only its total is needed ("595 resources"): ask for one
+  // product instead of a full page. The full page loads if the rows can't be shown and the grid is the fallback.
+  const [rowsUnavailable, setRowsUnavailable] = useState(false);
+  const gridShown = catalogueView !== 'collections' || rowsUnavailable;
+
   const { products: browsed, total: serverTotal, loading: browseLoading } = useProductsByCategory(
-    1, clientSide ? CLIENT_POOL : limit, subjectTab?.categoryId,
+    1, clientSide ? CLIENT_POOL : gridShown ? limit : 1, subjectTab?.categoryId,
     itemType || undefined,
     undefined, campaignId || undefined,
     freeOnly ? undefined : (minP > 0 ? minP : undefined),
@@ -402,17 +418,6 @@ function HomeLanding() {
     if (searchQ) clearSearch();
     if (campaignId) clearCampaign();
   };
-  const pageFilterCount = (subject ? 1 : 0) + (level ? 1 : 0) + (language ? 1 : 0) + (freeOnly ? 1 : 0) + (sort !== 'featured' ? 1 : 0);
-  const drawerFilterCount =
-    (sameRange(filters.priceRange, EMPTY_FILTERS.priceRange) ? 0 : 1) + filters.type.length + (filters.minRating ? 1 : 0) + (filters.onSale ? 1 : 0);
-  const hasFilters = pageFilterCount + drawerFilterCount > 0 || !!campaignId;
-
-  // ── Grid ↔ "By collection". Plain browsing defaults to rows; any search, filter or sort shows the grid. ──
-  const [storedView, setStoredView] = useState<string | null>(() => {
-    try { return localStorage.getItem(VIEW_STORAGE_KEY); } catch { return null; }
-  });
-  const catalogueFiltered = hasFilters || !!searchQ;
-  const catalogueView = resolveCatalogueView({ urlView: searchParams.get('view'), storedView, filtered: catalogueFiltered });
   const chooseView = (v: CatalogueView) => {
     try { localStorage.setItem(VIEW_STORAGE_KEY, v); } catch { /* private mode: the URL still carries it */ }
     setStoredView(v);
@@ -796,7 +801,7 @@ function HomeLanding() {
           </div>
 
           {catalogueView === 'collections'
-            ? <CollectionRows renderCard={renderResourceCard} fallback={catalogueGrid} />
+            ? <CollectionRows renderCard={renderResourceCard} fallback={catalogueGrid} onUnavailable={() => setRowsUnavailable(true)} />
             : catalogueGrid}
 
           <FiltersDrawer
