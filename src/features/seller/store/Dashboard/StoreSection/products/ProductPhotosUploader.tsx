@@ -15,7 +15,7 @@ interface Pending { id: string; name: string; preview: string; status: 'queued' 
 /**
  * Multi-photo uploader for the product form (Add + Edit): select or drop several images at once, up to MAX_PRODUCT_PHOTOS.
  * Uploads run a few at a time through the existing public upload endpoint; finished URLs are appended to `value`.
- * Reorder with the arrows, "Make cover" moves a photo to the first position (the cover buyers see).
+ * Reorder by dragging a photo onto another (first = cover) or with the arrows, "Make cover" moves a photo to the first position (the cover buyers see).
  */
 export function ProductPhotosUploader({ value, onChange, max = MAX_PRODUCT_PHOTOS, fit }: { value: string[]; onChange: (urls: string[]) => void; max?: number; fit?: string | null }) {
   const [items, setItems] = useState<Pending[]>([]);
@@ -114,6 +114,9 @@ export function ProductPhotosUploader({ value, onChange, max = MAX_PRODUCT_PHOTO
     next.splice(to, 0, x);
     onChange(next);
   };
+  const [dragFrom, setDragFrom] = useState<number | null>(null);
+  const [dragOver, setDragOver] = useState<number | null>(null);
+  const endDrag = () => { setDragFrom(null); setDragOver(null); };
   const remove = (i: number) => { setNotice(''); onChange(value.filter((_, idx) => idx !== i)); };
   const [urlText, setUrlText] = useState('');
   const [urlError, setUrlError] = useState('');
@@ -173,8 +176,17 @@ export function ProductPhotosUploader({ value, onChange, max = MAX_PRODUCT_PHOTO
       {(value.length > 0 || items.length > 0) && (
         <ul className="list-none p-0 m-0 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2.5">
           {value.map((url, i) => (
-            <li key={`${url}-${i}`} className="relative rounded-lg overflow-hidden border border-bone bg-white">
-              <img loading="lazy" decoding="async" src={url} alt={`Photo ${i + 1}`} className={`w-full aspect-square bg-cream ${productImageFitClass(fit)}`} />
+            <li
+              key={`${url}-${i}`}
+              draggable
+              title="Drag to change the order. The first photo is the main one."
+              onDragStart={e => { setDragFrom(i); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(i)); }}
+              onDragOver={e => { if (dragFrom === null) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (dragOver !== i) setDragOver(i); }}
+              onDrop={e => { if (dragFrom === null) return; e.preventDefault(); e.stopPropagation(); if (dragFrom !== i) move(dragFrom, i); endDrag(); }}
+              onDragEnd={endDrag}
+              className={`relative rounded-lg overflow-hidden border bg-white cursor-grab active:cursor-grabbing ${dragOver === i && dragFrom !== i ? 'border-brand-orange ring-2 ring-brand-orange' : 'border-bone'} ${dragFrom === i ? 'opacity-40' : ''}`}
+            >
+              <img loading="lazy" decoding="async" draggable={false} src={url} alt={`Photo ${i + 1}`} className={`w-full aspect-square bg-cream ${productImageFitClass(fit)}`} />
               {i === 0 && <span className="absolute top-1 start-1 text-[12px] font-bold bg-brand-orange text-white rounded px-1.5 py-[1px]">Cover</span>}
               <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => remove(i)} className="absolute top-1 end-1 size-6 rounded-full bg-black/65 text-white flex items-center justify-center border-none cursor-pointer"><X size={12} /></button>
               <div className="flex items-center justify-between gap-1 px-1 py-1 border-t border-bone">
