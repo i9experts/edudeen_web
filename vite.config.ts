@@ -28,7 +28,16 @@ export default defineConfig(({ mode }) => {
     : undefined
 
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [
+      react(),
+      tailwindcss(),
+      {
+        // The live API only allows edudeen.com origins, so the hero preload in index.html is blocked on localhost. Dev only.
+        name: 'drop-live-preload-in-dev',
+        apply: 'serve',
+        transformIndexHtml: (html: string) => html.replace(/<link rel="preload" as="fetch"[^>]*api\.edudeen\.com[^>]*\/>\s*/g, ''),
+      },
+    ],
     server: {
       port: 3000,
       // Store subdomains (`hello.localhost:3000`) are a real, separate host
