@@ -201,7 +201,7 @@ export default function StoreAddProduct() {
   const hasContent = touched && !!(cur.name || cur.price || cur.description || cur.images.length || dig.files.length || learning.curricula.length || learning.classFrom || learning.classTo);
   // useDraftAutosave already pauses writing while `restorable` (the Continue / Start fresh banner) is unanswered, so the old draft is never overwritten.
   const draft = useDraftAutosave<DraftSnapshot>(`edudeen:add-product:${storeId}`, snapshot, hasContent, true);
-  const guard = useLeaveGuard(touched && !saving);
+  const guard = useLeaveGuard(touched && !saving, { saveClose: draft.saveNow, discard: draft.clear });
 
   const restoreDraft = () => {
     const r = draft.restorable?.data;

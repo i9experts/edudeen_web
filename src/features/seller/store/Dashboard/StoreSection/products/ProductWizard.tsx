@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useBlocker } from 'react-router-dom';
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Loader2, AlertCircle } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Loader2, AlertCircle, X } from 'lucide-react';
 import type { MarketplaceProduct } from '@/api/services/marketplace';
 import { ResourceCard } from '@/components/comman/marketplace/ResourceCard';
 import { usePageTitle } from '@/hooks/usePageTitle';
@@ -319,6 +319,8 @@ export function useDraftAutosave<T>(key: string, snapshot: T, hasContent: boolea
   });
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const stopped = useRef(false);
+  const latest = useRef({ snapshot, hasContent });
+  latest.current = { snapshot, hasContent };
 
   useEffect(() => {
     if (!enabled || restorable || stopped.current || !hasContent) return;
@@ -332,11 +334,17 @@ export function useDraftAutosave<T>(key: string, snapshot: T, hasContent: boolea
   const dismiss = () => { try { localStorage.removeItem(key); } catch { /* ignore */ } setRestorable(null); };
   const accept = () => setRestorable(null);
   const clear = () => { stopped.current = true; try { localStorage.removeItem(key); } catch { /* ignore */ } };
-  return { restorable, savedAt, dismiss, accept, clear };
+  /** Writes the current form to this device right now (used by "Save & close"; the normal autosave waits 800 ms). */
+  const saveNow = () => {
+    if (!enabled || !latest.current.hasContent) return;
+    try { localStorage.setItem(key, JSON.stringify({ data: latest.current.snapshot, savedAt: Date.now() })); } catch { /* storage full or blocked */ }
+    stopped.current = true; // nothing may overwrite or remove it while the page is closing
+  };
+  return { restorable, savedAt, dismiss, accept, clear, saveNow };
 }
 
 // ── Leave guard ──────────────────────────────────────────────────────────────
-export function useLeaveGuard(dirty: boolean) {
+export function useLeaveGuard(dirty: boolean, opts?: { /** Saves the work on this device, then leaves. Without it the dialog only offers Keep editing / Leave. */ saveClose?: () => void; /** Throws the saved copy away when the seller leaves without saving. */ discard?: () => void }) {
   const allow = useRef(false);
   // Stable function (reads the latest `dirty` from a ref) so the router isn't re-registered on every keystroke.
   const dirtyRef = useRef(dirty);
@@ -362,12 +370,27 @@ export function useLeaveGuard(dirty: boolean) {
   }, [isBlocked, blocker]);
   const dialog = isBlocked ? (
     <div className="fixed inset-0 z-[60] bg-black/40 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Unsaved changes">
-      <div className="bg-white rounded-xl p-5 max-w-[380px] w-full shadow-xl">
-        <h2 className="font-serif font-normal text-[20px] text-carbon m-0 mb-1.5">Leave without saving?</h2>
-        <p className="text-[13px] text-slate m-0 mb-4">You have changes that are not saved to your store yet.</p>
-        <div className="flex justify-end gap-2">
-          <button type="button" autoFocus onClick={() => blocker.reset()} className="px-4 py-2 min-h-[40px] rounded-lg text-[14px] font-bold bg-brand-royal text-white border-none cursor-pointer">Keep editing</button>
-          <button type="button" onClick={() => blocker.proceed()} className="px-4 py-2 min-h-[40px] rounded-lg text-[14px] font-bold text-graphite bg-white border border-bone cursor-pointer">Leave</button>
+      <div className="relative bg-white rounded-xl p-5 max-w-[400px] w-full shadow-xl">
+        <button type="button" aria-label="Close" onClick={() => blocker.reset()}
+          className="absolute top-2 end-2 size-10 flex items-center justify-center rounded-lg bg-transparent border-none cursor-pointer text-slate hover:bg-cream">
+          <X size={18} />
+        </button>
+        <h2 className="font-serif font-normal text-[20px] text-carbon m-0 mb-1.5 pe-8">{opts?.saveClose ? 'Save your work before leaving?' : 'Leave without saving?'}</h2>
+        <p className="text-[13px] text-slate m-0 mb-4">{opts?.saveClose
+          ? 'Save & close keeps everything you entered on this device, so you can continue later from the Add product page.'
+          : 'You have changes that are not saved to your store yet.'}</p>
+        <div className="flex flex-wrap justify-end gap-2">
+          {opts?.saveClose ? (
+            <>
+              <button type="button" onClick={() => { opts.discard?.(); allow.current = true; blocker.proceed(); }} className="px-4 py-2 min-h-[40px] rounded-lg text-[14px] font-bold text-graphite bg-white border border-bone cursor-pointer">Leave &amp; discard</button>
+              <button type="button" autoFocus onClick={() => { opts.saveClose?.(); allow.current = true; blocker.proceed(); }} className="px-4 py-2 min-h-[40px] rounded-lg text-[14px] font-bold bg-brand-royal text-white border-none cursor-pointer">Save &amp; close</button>
+            </>
+          ) : (
+            <>
+              <button type="button" autoFocus onClick={() => blocker.reset()} className="px-4 py-2 min-h-[40px] rounded-lg text-[14px] font-bold bg-brand-royal text-white border-none cursor-pointer">Keep editing</button>
+              <button type="button" onClick={() => blocker.proceed()} className="px-4 py-2 min-h-[40px] rounded-lg text-[14px] font-bold text-graphite bg-white border border-bone cursor-pointer">Leave</button>
+            </>
+          )}
         </div>
       </div>
     </div>

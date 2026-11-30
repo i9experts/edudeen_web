@@ -2,6 +2,14 @@ import type { PrivateUploadData } from '@/api/upload';
 import { classIndex } from '@/constants/classLevels';
 import { titleError, classRangeError, qualityWarnings, contactWarning } from './productQuality';
 import { descriptionError, premiumConflict, stockError, validatePrices, weightError, type PremiumConflict, type WeightUnit } from './priceRules';
+import type { VariantOption } from '@/api/services/product';
+import type { ProductLanguage, Binding } from '@/constants/learning';
+import type { CoverStyle } from '@/constants/coverStyle';
+import type { ImageFit } from '@/constants/imageFit';
+import { isbnError, pagesError, tiersError, EMPTY_TIERS, BOOK_DETAIL_LIMITS, type LicenseTierValue } from '@/features/seller/components/products/LearningFields';
+import { premiumPercentError } from './PremiumPriceField';
+import { packageSizeError, dispatchOverrideError, type ProductVideoValue, type ParcelType } from './ProductFormKit';
+import type { AttributeValuesState } from './attributeFormUtils';
 
 /** Pure helpers + types for the seller bulk upload (kept UI-free so they are easy to test). */
 
@@ -21,7 +29,12 @@ export type BulkType = 'digital' | 'physical';
 /** 'none' = a row without a file (manual row, or a physical product). */
 export type UploadState = 'none' | 'queued' | 'uploading' | 'done' | 'failed';
 export type CreateState = 'idle' | 'creating' | 'created' | 'failed';
-export type DetailGroup = 'price' | 'photos' | 'tags' | 'inventory' | 'download' | 'age' | 'series';
+export type DetailGroup =
+  | 'price' | 'photos' | 'tags' | 'inventory' | 'download' | 'age' | 'series'
+  | 'descImages' | 'samplePages' | 'video' | 'board' | 'book' | 'cardStyle' | 'attrs'
+  | 'offers' | 'publishing' | 'parcel' | 'license' | 'extraFiles';
+/** Groups edited in BulkExtraDetailModal (the older ones keep their own modal). */
+export const EXTRA_GROUPS: DetailGroup[] = ['descImages', 'samplePages', 'video', 'board', 'book', 'cardStyle', 'attrs', 'offers', 'publishing', 'parcel', 'license', 'extraFiles'];
 
 export interface BulkRow {
   id: string;
@@ -67,6 +80,36 @@ export interface BulkRow {
   linkExpiryDays: string;
   buyerMessage: string;
   tags: string[];
+  // ── Same optional fields as the single Add product form ──
+  descriptionImages: string[];
+  samplePages: string[];
+  video: ProductVideoValue | null;
+  curricula: string[];
+  language: '' | ProductLanguage;
+  author: string; publisher: string; edition: string; pages: string; isbn: string; binding: '' | Binding;
+  /** '' = chosen automatically from the category (as before). */
+  coverStyle: '' | CoverStyle;
+  imageFit: ImageFit;
+  /** Offers: Premium % ('' = store default), Premium off for this product, platform sales. All empty = untouched. */
+  premiumPct: string;
+  premiumOptOut: boolean;
+  campaignIds: string[];
+  /** Pakistan wall-clock 'YYYY-MM-DDTHH:mm' - used as the go-live time when the batch is published. '' = live straight away. */
+  scheduledAt: string;
+  listed: boolean;
+  // Physical
+  parcelType: ParcelType;
+  pkgL: string; pkgW: string; pkgH: string;
+  dispatchDays: string;
+  options: VariantOption[];
+  // Digital
+  licenseType: 'personal' | 'single_classroom' | 'school' | 'commercial';
+  tiers: LicenseTierValue[];
+  pdfStamping: boolean;
+  previewEnabled: boolean;
+  extraFiles: PrivateUploadData[];
+  /** Category attribute values (attributeDefinitionId -> values). */
+  attrs: AttributeValuesState;
   createState: CreateState;
   createError: string;
   productId: string;
@@ -126,6 +169,11 @@ export function blankRow(file?: { name: string; size: number }, hasFile = true):
     classFrom: '', classTo: '', ageMin: '', ageMax: '', series: '', seriesOrder: '', images: [],
     stock: '', unlimitedStock: false, sku: '', weight: '', weightUnit: 'kg', zeroStockOk: false,
     downloadLimit: 'unlimited', linkExpiryDays: '', buyerMessage: '', tags: [],
+    descriptionImages: [], samplePages: [], video: null, curricula: [], language: '',
+    author: '', publisher: '', edition: '', pages: '', isbn: '', binding: '', coverStyle: '', imageFit: 'cover',
+    premiumPct: '', premiumOptOut: false, campaignIds: [], scheduledAt: '', listed: true,
+    parcelType: 'standard', pkgL: '', pkgW: '', pkgH: '', dispatchDays: '', options: [],
+    licenseType: 'personal', tiers: EMPTY_TIERS, pdfStamping: true, previewEnabled: true, extraFiles: [], attrs: {},
     createState: 'idle', createError: '', productId: '', createdStatus: '',
   };
 }
@@ -170,6 +218,25 @@ export function seriesOrderError(v: string): string | null {
   return s !== '' && (!Number.isInteger(Number(s)) || Number(s) < 1 || Number(s) > 999) ? 'Position in series must be a whole number from 1 to 999' : null;
 }
 
+/** Problems in the optional fields added from the single product form (same rules as there), or null. */
+export function extraFieldsError(row: BulkRow, type: BulkType): string | null {
+  for (const k of ['author', 'publisher', 'edition'] as const) {
+    if (row[k].trim().length > BOOK_DETAIL_LIMITS[k]) return `${k[0].toUpperCase()}${k.slice(1)} can be at most ${BOOK_DETAIL_LIMITS[k]} characters`;
+  }
+  const bErr = pagesError(row.pages) ?? isbnError(row.isbn);
+  if (bErr) return bErr;
+  const pErr = premiumPercentError(row.premiumPct);
+  if (pErr) return pErr;
+  if (type === 'physical') {
+    const pk = packageSizeError(row.pkgL, row.pkgW, row.pkgH) ?? dispatchOverrideError(row.dispatchDays);
+    if (pk) return pk;
+  } else {
+    const tErr = tiersError(row.tiers);
+    if (tErr) return tErr;
+  }
+  return null;
+}
+
 export const ZERO_STOCK_MESSAGE = 'Stock is 0 - product will show as out of stock. Tick the box under Stock to publish it as out of stock.';
 export function rowIssue(row: BulkRow, ctx: RowContext): string | null {
   if (ctx.type !== 'physical') {
@@ -200,6 +267,8 @@ export function rowIssue(row: BulkRow, ctx: RowContext): string | null {
   if (aErr) return aErr;
   const sErr = seriesOrderError(row.seriesOrder);
   if (sErr) return sErr;
+  const xErr = extraFieldsError(row, ctx.type);
+  if (xErr) return xErr;
   if (row.linkExpiryDays.trim() !== '' && (!Number.isInteger(Number(row.linkExpiryDays)) || Number(row.linkExpiryDays) < 1)) return 'Link expiry must be a whole number of days';
   const pr = rowPremiumConflict(row, ctx);
   if (pr) return pr.short;
@@ -213,16 +282,31 @@ export function rowWarnings(row: BulkRow): string[] {
 }
 
 /** Which optional detail groups apply to a product type. */
-export function groupsFor(type: BulkType): { key: DetailGroup; label: string; hint: string }[] {
+export type GroupDef = { key: DetailGroup; label: string; hint: string; section: string };
+export function groupsFor(type: BulkType): GroupDef[] {
+  const phys = type === 'physical';
+  const g = (section: string, key: DetailGroup, label: string, hint: string): GroupDef => ({ section, key, label, hint });
   return [
-    { key: 'price', label: 'Compare-at price', hint: 'The old price, shown crossed out' },
-    { key: 'photos', label: 'Photos', hint: 'Cover and more photos' },
-    ...(type === 'physical'
-      ? [{ key: 'inventory' as const, label: 'SKU', hint: 'Your own product code (made for you if empty)' }]
-      : [{ key: 'download' as const, label: 'Download settings', hint: 'Download limit, link expiry, thank-you message' }]),
-    { key: 'age', label: 'Suitable ages', hint: 'Youngest and oldest age in years' },
-    ...(type === 'physical' ? [{ key: 'series' as const, label: 'Series', hint: 'Pick one of your series from Store settings' }] : []),
-    { key: 'tags', label: 'Tags', hint: 'Words buyers might search for' },
+    g('Price & photos', 'price', 'Compare-at price', 'The old price, shown crossed out'),
+    g('Price & photos', 'photos', 'Photos', 'Cover and more photos'),
+    g('Price & photos', 'video', 'Product video', 'One short video on the product page'),
+    g('Price & photos', 'cardStyle', 'Card style & photo fit', 'Book cover look or plain photo'),
+    g('Description', 'descImages', 'Description pictures', 'Pictures shown under the description'),
+    g('Description', 'samplePages', 'Sample pages (Look inside)', 'Pages buyers can look through'),
+    g('Description', 'tags', 'Tags', 'Words buyers might search for'),
+    g('Who it is for', 'age', 'Suitable ages', 'Youngest and oldest age in years'),
+    g('Who it is for', 'board', 'Exam board & language', 'Boards, syllabus and language'),
+    g('Who it is for', 'book', 'Book details', 'Author, publisher, pages, ISBN, binding'),
+    g('Who it is for', 'series', 'Series', 'Pick one of your series from Store settings'),
+    g('Who it is for', 'attrs', 'Category details', 'Extra details of the chosen category'),
+    ...(phys
+      ? [g('Delivery', 'inventory', 'SKU', 'Your own product code (made for you if empty)'),
+         g('Delivery', 'parcel', 'Parcel & options', 'Parcel type, packed size, dispatch days, options')]
+      : [g('Delivery', 'download', 'Download settings', 'Download limit, link expiry, thank-you message'),
+         g('Delivery', 'extraFiles', 'Extra files', 'More files buyers receive with this one'),
+         g('Delivery', 'license', 'Licences & protection', 'Classroom/school licences, PDF stamping, preview')]),
+    g('Selling', 'offers', 'Offers', 'Premium member discount or Edudeen platform sale'),
+    g('Selling', 'publishing', 'Publishing', 'Show on Edudeen, go-live date'),
   ];
 }
 
@@ -231,11 +315,26 @@ export function filledGroups(r: BulkRow, type: BulkType): DetailGroup[] {
   const out: DetailGroup[] = [];
   if (r.compareAt.trim()) out.push('price');
   if (r.images.length) out.push('photos');
-  if (type === 'physical') { if (r.sku.trim()) out.push('inventory'); }
-  else if (r.downloadLimit !== 'unlimited' || r.linkExpiryDays.trim() || r.buyerMessage.trim()) out.push('download');
-  if (r.ageMin.trim() || r.ageMax.trim()) out.push('age');
-  if (type === 'physical' && r.series.trim()) out.push('series');
+  if (r.video) out.push('video');
+  if (r.coverStyle || r.imageFit === 'contain') out.push('cardStyle');
+  if (r.descriptionImages.length) out.push('descImages');
+  if (r.samplePages.length) out.push('samplePages');
   if (r.tags.length) out.push('tags');
+  if (r.ageMin.trim() || r.ageMax.trim()) out.push('age');
+  if (r.curricula.length || r.language) out.push('board');
+  if (r.author.trim() || r.publisher.trim() || r.edition.trim() || r.pages.trim() || r.isbn.trim() || r.binding) out.push('book');
+  if (r.series.trim()) out.push('series');
+  if (Object.values(r.attrs ?? {}).some(v => v.length)) out.push('attrs');
+  if (type === 'physical') {
+    if (r.sku.trim()) out.push('inventory');
+    if (r.parcelType !== 'standard' || r.pkgL.trim() || r.dispatchDays.trim() || r.options.length) out.push('parcel');
+  } else {
+    if (r.downloadLimit !== 'unlimited' || r.linkExpiryDays.trim() || r.buyerMessage.trim()) out.push('download');
+    if (r.extraFiles.length) out.push('extraFiles');
+    if (r.licenseType !== 'personal' || r.tiers.some(t => t.enabled) || !r.pdfStamping || !r.previewEnabled) out.push('license');
+  }
+  if (r.campaignIds.length || r.premiumPct.trim() || r.premiumOptOut) out.push('offers');
+  if (!r.listed || r.scheduledAt) out.push('publishing');
   return out;
 }
 

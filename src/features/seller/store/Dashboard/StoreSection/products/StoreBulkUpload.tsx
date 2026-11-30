@@ -13,15 +13,24 @@ import type { CategoryNode } from '@/api/services/categories';
 import { suggestCoverStyle } from '@/constants/coverStyle';
 import { currencySymbol as symbolForCurrency } from '@/utils/currency';
 import { CLASS_LEVELS } from '@/constants/classLevels';
+import { PRODUCT_LANGUAGES, type ProductLanguage } from '@/constants/learning';
 import { EMPTY_DELIVERY, deliveryPayload } from '@/features/seller/components/products/DeliveryFormatField';
 import { learningPayload, SeriesSelect } from '@/features/seller/components/products/LearningFields';
 import { ProductPhotosUploader } from './ProductPhotosUploader';
+import { BulkExtraDetailModal } from './BulkExtraDetailModal';
+import { offersPayload } from './ProductOffersCard';
+import { tiersPayload } from '@/features/seller/components/products/LearningFields';
+import { toAttributeInputs } from './attributeFormUtils';
+import { apiSetProductAttributes } from '@/api/services/attributes';
+import { packageCmPayload, dispatchOverridePayload } from './ProductFormKit';
+import { pktWallToIso } from '@/utils/pkTime';
 import { usePremiumTerms } from './PremiumEarningsCalculator';
 import { effectiveSellerPercent, validatePrices, toggleRemember, weightError, weightToStored, type PremiumConflict, type WeightUnit } from './priceRules';
 import { timeAgo, useDraftAutosave, useLeaveGuard } from './ProductWizard';
 import { inp } from './ProductFormKit';
+import { safeHttpUrl } from '@/utils/safeRedirect';
 import {
-  DOC_EXTENSIONS, MAX_BULK_FILES, MAX_BULK_PHOTOS, MAX_DOC_BYTES, MAX_PHOTO_BYTES, MAX_ROW_PHOTOS, PHOTO_EXTENSIONS,
+  EXTRA_GROUPS, DOC_EXTENSIONS, MAX_BULK_FILES, MAX_BULK_PHOTOS, MAX_DOC_BYTES, MAX_PHOTO_BYTES, MAX_ROW_PHOTOS, PHOTO_EXTENSIONS,
   ageRangeError, seriesOrderError, baseOf, blankRow, rowWarnings, duplicateTitles, extOf, filledGroups, findPhotoMatches, groupsFor, isDocName, isPhotoName, newId, normalizeRow, rowIssue, rowPremiumConflict,
   titleFromFileName,
   type RowContext, type BulkRow, type BulkType, type DetailGroup, type TrayPhoto,
@@ -171,6 +180,8 @@ export default function StoreBulkUpload() {
     return () => window.clearTimeout(t);
   }, [undo]);
 
+  const [urlText, setUrlText] = useState('');
+  const [urlError, setUrlError] = useState('');
   const rowsRef = useRef(rows); rowsRef.current = rows;
   const filesRef = useRef(new Map<string, File>());
   const queue = useRef<{ kind: 'doc' | 'photo'; id: string }[]>([]);
@@ -244,9 +255,35 @@ export default function StoreBulkUpload() {
     } else {
       const fresh = docs.filter(f => !current.some(r => r.fileName === f.name && r.fileSize === f.size));
       if (fresh.length < docs.length) msgs.push(`${docs.length - fresh.length} file${docs.length - fresh.length > 1 ? 's were' : ' was'} already added.`);
-      const takeDocs = fresh.slice(0, room);
-      if (fresh.length > takeDocs.length) msgs.push(`You can add up to ${MAX_BULK_FILES} files in one batch - ${fresh.length - takeDocs.length} extra file${fresh.length - takeDocs.length > 1 ? 's were' : ' was'} not added. Upload them in a second batch.`);
+      // A file named like a photo-only product row (made from a picture dropped earlier) becomes that product's file.
+      const attach = new Map<string, File>();
+      const creatable: File[] = [];
+      for (const f of fresh) {
+        const b = baseOf(f.name);
+        const target = b ? current.find(r => r.uploadState === 'none' && !r.upload && r.createState !== 'created' && !attach.has(r.id) && baseOf(r.fileName) === b) : undefined;
+        if (target) attach.set(target.id, f); else creatable.push(f);
+      }
+      const takeDocs = creatable.slice(0, room);
+      if (creatable.length > takeDocs.length) msgs.push(`You can add up to ${MAX_BULK_FILES} files in one batch - ${creatable.length - takeDocs.length} extra file${creatable.length - takeDocs.length > 1 ? 's were' : ' was'} not added. Upload them in a second batch.`);
       takeDocs.forEach(f => { const r = blankRow(f); filesRef.current.set(r.id, f); newRows.push(r); });
+      if (attach.size) {
+        attach.forEach((f, id) => filesRef.current.set(id, f));
+        rowsRef.current = rowsRef.current.map(r => { const f = attach.get(r.id); return f ? { ...r, fileName: f.name, fileSize: f.size, uploadState: 'queued' as const, uploadPct: 0, uploadError: '', title: r.title.trim() ? r.title : titleFromFileName(f.name) } : r; });
+        setRows(rowsRef.current);
+        queue.current.push(...Array.from(attach.keys()).map(id => ({ kind: 'doc' as const, id })));
+      }
+      // Same as physical: a picture that does not belong to a file just dropped / already added starts its own product (the file is chosen on the row).
+      const bases = new Set([...current, ...newRows].map(r => baseOf(r.fileName)).filter(Boolean));
+      let skipped = 0;
+      for (const f of photos) {
+        if (f.size > MAX_PHOTO_BYTES) continue;
+        const b = baseOf(f.name);
+        if (bases.has(b)) continue;
+        if (newRows.length >= room) { skipped += 1; continue; }
+        bases.add(b);
+        newRows.push(blankRow({ name: f.name, size: f.size }, false));
+      }
+      if (skipped) msgs.push(`You can add up to ${MAX_BULK_FILES} products in one batch - ${skipped} extra photo${skipped > 1 ? 's were' : ' was'} not added. Use a second batch.`);
     }
     room = Math.max(0, MAX_BULK_PHOTOS - tray.length);
     const takePhotos = photos.slice(0, room);
@@ -260,6 +297,36 @@ export default function StoreBulkUpload() {
     queue.current.push(...newRows.filter(r => r.uploadState === 'queued').map(r => ({ kind: 'doc' as const, id: r.id })), ...newPhotos.map(p => ({ kind: 'photo' as const, id: p.id })));
     summaryClear();
     pump();
+  };
+
+  /** Add a picture by link: nothing is uploaded, the link is kept as the photo. Physical = one new product per link; digital = unmatched-photo tray (or auto-match by name). */
+  const addPhotoUrl = () => {
+    const url = safeHttpUrl(urlText.trim());
+    if (!url) { setUrlError('Enter a valid link starting with https:// or http://'); return; }
+    const taken = new Set<string>([...rowsRef.current.flatMap(r => r.images), ...tray.map(t => t.url)]);
+    if (taken.has(url)) { setUrlError('This picture is already added.'); return; }
+    let seg = '';
+    try { seg = decodeURIComponent(new URL(url).pathname.split('/').filter(Boolean).pop() ?? ''); } catch { seg = ''; }
+    let name = seg && !seg.includes(' ') ? seg : `photo-${rowsRef.current.length + tray.length + 1}`;
+    if (!isPhotoName(name)) name = `${name.replace(/\.[a-z0-9]{1,5}$/i, '')}.jpg`;
+    if (type === 'physical') {
+      if (rowsRef.current.length >= MAX_BULK_FILES) { setUrlError(`You can add up to ${MAX_BULK_FILES} products in one batch.`); return; }
+      const bases = new Set(rowsRef.current.map(r => baseOf(r.fileName)));
+      const ext = extOf(name); const stem = baseOf(name);
+      let n = 2, b = stem;
+      while (bases.has(b)) { b = `${stem}-${n}`; n += 1; }
+      name = `${b}.${ext || 'jpg'}`;
+      rowsRef.current = [...rowsRef.current, blankRow({ name, size: 0 }, false)];
+      setRows(rowsRef.current);
+    } else if (tray.length >= MAX_BULK_PHOTOS) { setUrlError(`Up to ${MAX_BULK_PHOTOS} unassigned photos at a time.`); return; }
+    else if (!rowsRef.current.some(r => baseOf(r.fileName) === baseOf(name))) {
+      // Digital: same as dropping a picture - it starts its own product (a link named like an added file just becomes that file's cover).
+      if (rowsRef.current.length >= MAX_BULK_FILES) { setUrlError(`You can add up to ${MAX_BULK_FILES} products in one batch.`); return; }
+      rowsRef.current = [...rowsRef.current, blankRow({ name, size: 0 }, false)];
+      setRows(rowsRef.current);
+    }
+    setTray(prev => [...prev, { id: newId(), name, url, state: 'done', pct: 100, error: '' }]);
+    setUrlText(''); setUrlError(''); setNotice(''); summaryClear();
   };
 
   const retryUpload = (kind: 'doc' | 'photo', id: string) => {
@@ -307,7 +374,7 @@ export default function StoreBulkUpload() {
   const snapshot = useMemo<Saved>(() => ({ type, rows, tray: tray.filter(t => t.state === 'done') }), [type, rows, tray]);
   const draft = useDraftAutosave<Saved>(`edudeen:bulk-upload:${storeId}`, snapshot, rows.length > 0 || tray.length > 0, true);
   const hasUnsaved = rows.some(r => r.createState !== 'created') || tray.length > 0;
-  const guard = useLeaveGuard(hasUnsaved && !creating);
+  const guard = useLeaveGuard(hasUnsaved && !creating, { saveClose: draft.saveNow, discard: draft.clear });
 
   const restore = () => {
     const d = draft.restorable?.data;
@@ -384,9 +451,9 @@ export default function StoreBulkUpload() {
   const dropPhoto = (id: string) => { queue.current = queue.current.filter(j => j.id !== id); filesRef.current.delete(id); setTray(prev => prev.filter(t => t.id !== id)); };
 
   // ── Apply to selected ────────────────────────────────────────────────────────────────────────
-  const [ap, setAp] = useState({ categoryId: '', subCategoryId: '', classFrom: '', classTo: '', price: '', compareAt: '', stock: '', weight: '', weightUnit: 'kg' as WeightUnit, unlimited: false, savedStock: '', description: '', mode: 'replace' as 'replace' | 'append' });
+  const [ap, setAp] = useState({ categoryId: '', subCategoryId: '', classFrom: '', classTo: '', price: '', compareAt: '', stock: '', weight: '', weightUnit: 'kg' as WeightUnit, unlimited: false, savedStock: '', description: '', mode: 'replace' as 'replace' | 'append', language: '' as '' | ProductLanguage, ageMin: '', ageMax: '' });
   const [apOpen, setApOpen] = useState(true);
-  const apFilled = !!(ap.categoryId || ap.classFrom || ap.classTo || ap.price.trim() || ap.compareAt.trim() || ap.stock.trim() || ap.weight.trim() || ap.unlimited || ap.description.trim());
+  const apFilled = !!(ap.language || ap.ageMin.trim() || ap.ageMax.trim() || ap.categoryId || ap.classFrom || ap.classTo || ap.price.trim() || ap.compareAt.trim() || ap.stock.trim() || ap.weight.trim() || ap.unlimited || ap.description.trim());
   const selectedRows = editable.filter(r => selected.has(r.id));
   const applyToSelected = () => {
     if (!selectedRows.length || !apFilled) return;
@@ -396,6 +463,8 @@ export default function StoreBulkUpload() {
       if (!ids.has(r.id)) return r;
       const n = { ...r };
       if (ap.categoryId) { n.categoryId = ap.categoryId; n.subCategoryId = ap.subCategoryId; }
+      if (ap.language) n.language = ap.language;
+      if (ap.ageMin.trim() || ap.ageMax.trim()) { n.ageMin = ap.ageMin.trim(); n.ageMax = ap.ageMax.trim(); }
       if (ap.classFrom || ap.classTo) { n.classFrom = ap.classFrom; n.classTo = ap.classTo; }
       if (ap.price.trim()) { n.price = ap.price.trim(); n.free = false; }
       if (ap.compareAt.trim()) n.compareAt = ap.compareAt.trim();
@@ -412,29 +481,37 @@ export default function StoreBulkUpload() {
   const createOne = async (r: BulkRow, mode: 'draft' | 'publish') => {
     patchRow(r.id, { createState: 'creating', createError: '' });
     try {
+      const scheduled = mode === 'publish' && r.scheduledAt.trim() !== '';
       const common = {
         storeId, name: normalizeTitle(r.title), description: r.description.trim(),
         categoryId: r.categoryId || undefined, subCategoryId: r.subCategoryId || null,
-        images: r.images, tags: r.tags,
-        isListedOnEdudeen: true, status: (mode === 'publish' ? 'active' : 'draft') as 'active' | 'draft',
+        images: r.images, descriptionImages: r.descriptionImages, samplePages: r.samplePages, video: r.video, tags: r.tags,
+        isListedOnEdudeen: r.listed,
+        status: (mode === 'publish' ? (scheduled ? 'scheduled' : 'active') : 'draft') as 'active' | 'draft' | 'scheduled',
+        scheduledAt: scheduled ? pktWallToIso(r.scheduledAt) : null,
+        // Only sent when the seller touched Offers, so an untouched row behaves exactly as before.
+        ...(r.campaignIds.length || r.premiumPct.trim() || r.premiumOptOut
+          ? offersPayload({ premiumPct: r.premiumPct, premiumOptOut: r.premiumOptOut, campaignIds: r.campaignIds }) : {}),
         ...learningPayload({
-          curricula: [], ageMin: r.ageMin.trim(), ageMax: r.ageMax.trim(),
-          series: type === 'physical' ? r.series.trim() : '', seriesOrder: type === 'physical' && r.series.trim() ? r.seriesOrder.trim() : '', classFrom: r.classFrom, classTo: r.classTo,
-          // Files are printed-material style; physical items follow their category (toys etc. = flat), default flat.
-          coverStyle: type === 'physical'
+          curricula: r.curricula, ageMin: r.ageMin.trim(), ageMax: r.ageMax.trim(),
+          series: r.series.trim(), seriesOrder: r.series.trim() ? r.seriesOrder.trim() : '', classFrom: r.classFrom, classTo: r.classTo,
+          language: r.language, author: r.author, publisher: r.publisher, edition: r.edition, pages: r.pages, isbn: r.isbn, binding: r.binding,
+          imageFit: r.imageFit,
+          // Chosen by the seller, else: files are printed-material style; physical items follow their category (toys etc. = flat), default flat.
+          coverStyle: r.coverStyle || (type === 'physical'
             ? (suggestCoverStyle([categories.find(c => c._id === r.categoryId)?.name]) ?? 'flat')
-            : 'book',
+            : 'book'),
         }),
       };
       let res;
       if (type === 'physical') {
         res = await apiCreatePhysicalProduct({
           ...common,
-          parcelType: 'standard',
+          parcelType: r.parcelType, packageCm: packageCmPayload(r.pkgL, r.pkgW, r.pkgH), dispatchDaysOverride: dispatchOverridePayload(r.dispatchDays),
           variants: [{
             price: Number(r.price),
             compareAtPrice: r.compareAt.trim() ? Number(r.compareAt) : null,
-            options: [],
+            options: r.options,
             stock: r.unlimitedStock ? 0 : Number(r.stock),
             ...(r.unlimitedStock ? { unlimitedStock: true } : {}),
             shippingWeight: weightToStored(r.weight, r.weightUnit),
@@ -447,16 +524,22 @@ export default function StoreBulkUpload() {
           productType: type,
           price: r.free ? 0 : Number(r.price), compareAtPrice: r.compareAt.trim() ? Number(r.compareAt) : null,
           ...deliveryPayload(EMPTY_DELIVERY),
-          licenseTiers: [],
+          licenseTiers: tiersPayload(r.licenseType === 'commercial' ? [] : r.tiers.filter(t => t.license !== r.licenseType)),
           digital: {
-            files: [{ url: r.upload!.publicId, name: r.upload!.fileName, size: r.upload!.fileSize, mimeType: r.upload!.mimeType }],
-            downloadLimit: r.downloadLimit || 'unlimited', linkExpiryDays: r.linkExpiryDays.trim() ? Number(r.linkExpiryDays) : null, pdfStampingEnabled: true, licenseType: 'personal', buyerDeliveryMessage: r.buyerMessage.trim(),
-            preview: { enabled: true, sourceFileIndex: 0 },
+            files: [r.upload!, ...r.extraFiles].map(f => ({ url: f.publicId, name: f.fileName, size: f.fileSize, mimeType: f.mimeType })),
+            downloadLimit: r.downloadLimit || 'unlimited', linkExpiryDays: r.linkExpiryDays.trim() ? Number(r.linkExpiryDays) : null, pdfStampingEnabled: r.pdfStamping, licenseType: r.licenseType, buyerDeliveryMessage: r.buyerMessage.trim(),
+            preview: { enabled: r.previewEnabled, sourceFileIndex: 0 },
             sampleFile: r.sample ? { url: r.sample.publicId, name: r.sample.fileName, size: r.sample.fileSize, mimeType: r.sample.mimeType } : null,
           },
         });
       }
-      patchRow(r.id, { createState: 'created', createError: '', productId: res.data.product._id, createdStatus: String(res.data.product.status ?? '') });
+      // Category details come after the product exists (same call the single form makes). A failure must not create the product twice on retry.
+      let note = '';
+      const attrInputs = toAttributeInputs(r.attrs ?? {});
+      if (attrInputs.length) {
+        try { await apiSetProductAttributes(res.data.product._id, attrInputs); } catch { note = 'Created, but the category details were not saved. Open the product and add them.'; }
+      }
+      patchRow(r.id, { createState: 'created', createError: note, productId: res.data.product._id, createdStatus: String(res.data.product.status ?? '') });
       return true;
     } catch (e) {
       patchRow(r.id, { createState: 'failed', createError: e instanceof Error && e.message ? e.message : 'Could not create this product.' });
@@ -545,7 +628,7 @@ export default function StoreBulkUpload() {
         <div className="mx-auto max-w-[1400px] flex flex-col gap-4">
           {/* How it works */}
           <ol className="m-0 p-0 list-none grid sm:grid-cols-3 gap-2 text-[13px] text-graphite" aria-label="How bulk upload works">
-            {[type === 'physical' ? 'Drop product photos (one product per photo name) or press + Add product to type each one in.' : 'Drop your files and cover photos here, or press + Add product. A photo named like its file becomes the cover.',
+            {[type === 'physical' ? 'Drop product photos (one product per photo name) or press + Add product to type each one in.' : 'Drop your files and cover photos here, or press + Add product. A photo named like its file becomes the cover; a photo without a file starts its own product (choose its file on the row).',
               'Fill the red items in each row. Extra details (compare-at price, tags, weight...) are under Add details. Or select rows and use Apply to selected.',
               'Save all as drafts, or publish the ready ones. Nothing is lost if a row fails.'].map((t, i) => (
               <li key={i} className="flex gap-2 items-start rounded-xl bg-white border border-bone px-3 py-2.5">
@@ -631,6 +714,19 @@ export default function StoreBulkUpload() {
                     className="px-4 py-2 rounded-lg text-[14px] font-bold bg-white text-brand-royal border border-brand-royal cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"><Plus size={15} /> Add product</button>
                 )}
               </div>
+              <div className="mt-3 mx-auto max-w-[460px] text-start">
+                <label htmlFor="bulk-photo-url" className="text-[12px] text-slate">Or paste a picture link (URL)</label>
+                <div className="flex gap-2 mt-1">
+                  <input id="bulk-photo-url" type="url" inputMode="url" value={urlText} disabled={noTypes} data-no-live-validate aria-invalid={!!urlError}
+                    onChange={e => { setUrlText(e.target.value); setUrlError(''); }}
+                    onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addPhotoUrl(); } }}
+                    placeholder="https://example.com/picture.jpg"
+                    className="flex-1 min-w-0 px-3 py-2 rounded-lg border border-bone text-[13px] bg-white disabled:opacity-50" />
+                  <button type="button" onClick={addPhotoUrl} disabled={noTypes || !urlText.trim()}
+                    className="px-4 py-2 rounded-lg bg-brand-royal text-white text-[13px] font-semibold border-none cursor-pointer disabled:opacity-50">Add link</button>
+                </div>
+                {urlError && <p role="alert" className="m-0 mt-1 text-[12px] text-error">{urlError}</p>}
+              </div>
               <input ref={inputRef} data-testid="bulk-input" type="file" multiple accept={dropAccept} className="hidden"
                 onChange={e => { if (e.target.files) addFiles(e.target.files); e.target.value = ''; }} />
             </div>
@@ -696,6 +792,23 @@ export default function StoreBulkUpload() {
                   <div className="flex flex-col gap-3">
                     <CategoryCascade idPrefix="ap" categories={categories} loading={catLoading} categoryId={ap.categoryId} subId={ap.subCategoryId} onChange={(c, s) => setAp(a => ({ ...a, categoryId: c, subCategoryId: s }))} />
                     <div className="lg:max-w-md"><ClassRange idPrefix="ap" from={ap.classFrom} to={ap.classTo} onChange={(f, t) => setAp(a => ({ ...a, classFrom: f, classTo: t }))} /></div>
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                      <div>
+                        <label htmlFor="ap-lang" className={lab}>Language</label>
+                        <select id="ap-lang" className={sel} value={ap.language} onChange={e => setAp(a => ({ ...a, language: e.target.value as typeof a.language }))}>
+                          <option value="">Leave as is</option>
+                          {PRODUCT_LANGUAGES.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label htmlFor="ap-age-min" className={lab}>Age from</label>
+                        <input id="ap-age-min" type="number" min={0} max={99} inputMode="numeric" className={inp} value={ap.ageMin} onChange={e => setAp(a => ({ ...a, ageMin: e.target.value }))} />
+                      </div>
+                      <div>
+                        <label htmlFor="ap-age-max" className={lab}>Age to</label>
+                        <input id="ap-age-max" type="number" min={0} max={99} inputMode="numeric" className={inp} value={ap.ageMax} onChange={e => setAp(a => ({ ...a, ageMax: e.target.value }))} />
+                      </div>
+                    </div>
                   </div>
                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                     <div>
@@ -818,7 +931,16 @@ export default function StoreBulkUpload() {
         </div>
       )}
 
-      {detail && detailRow && (
+      {detail && detailRow && EXTRA_GROUPS.includes(detail.group) && (
+        <BulkExtraDetailModal
+          key={`${detail.rowId}-${detail.group}`} row={detailRow} group={detail.group} type={type} storeId={storeId}
+          currencySymbol={currency} currencyCode={store?.baseCurrency} premiumPct={storePremiumPct}
+          categoryNames={[categories.find(c => c._id === (detailRow.categoryId || defaultCategoryId))?.name]}
+          attrCategoryId={detailRow.subCategoryId || detailRow.categoryId || defaultCategoryId || null}
+          onClose={() => setDetail(null)} onPatch={p => { setApplyUndo(null); patchRow(detail.rowId, p); }}
+        />
+      )}
+      {detail && detailRow && !EXTRA_GROUPS.includes(detail.group) && (
         <DetailModal
           key={`${detail.rowId}-${detail.group}`} row={detailRow} group={detail.group} type={type} currency={currency} currencyCode={store?.baseCurrency} tray={tray.filter(t => t.state === 'done')}
           seriesOptions={store?.productSeries ?? []} seriesSettingsHref={storeId ? `/store/${storeId}/settings` : undefined}
@@ -848,13 +970,16 @@ function DetailsMenu({ row, type, onOpen, disabled }: { row: BulkRow; type: Bulk
         Add details <ChevronDown size={13} className={open ? 'rotate-180' : ''} />
       </button>
       {open && (
-        <div role="menu" className="absolute end-0 top-full mt-1 z-20 w-[250px] rounded-xl border border-bone bg-white shadow-lg py-1">
-          {groupsFor(type).map(g => (
-            <button key={g.key} type="button" role="menuitem" onClick={() => { setOpen(false); onOpen(g.key); }}
-              className="w-full text-start px-3 py-2 bg-transparent border-none cursor-pointer hover:bg-cream flex items-start gap-2">
-              <span className="mt-0.5 size-4 shrink-0 text-success">{filled.includes(g.key) && <Check size={14} />}</span>
-              <span className="min-w-0"><span className="block text-[13px] font-semibold text-carbon">{g.label}</span><span className="block text-[12px] text-slate">{g.hint}</span></span>
-            </button>
+        <div role="menu" className="absolute end-0 top-full mt-1 z-20 w-[270px] max-h-[min(70vh,440px)] overflow-y-auto rounded-xl border border-bone bg-white shadow-lg py-1">
+          {groupsFor(type).map((g, i, all) => (
+            <div key={g.key}>
+              {(i === 0 || all[i - 1].section !== g.section) && <p className="m-0 px-3 pt-2 pb-1 text-[11px] font-bold uppercase tracking-[0.08em] text-slate">{g.section}</p>}
+              <button type="button" role="menuitem" onClick={() => { setOpen(false); onOpen(g.key); }}
+                className="w-full text-start px-3 py-2 bg-transparent border-none cursor-pointer hover:bg-cream flex items-start gap-2">
+                <span className="mt-0.5 size-4 shrink-0 text-success">{filled.includes(g.key) && <Check size={14} />}</span>
+                <span className="min-w-0"><span className="block text-[13px] font-semibold text-carbon">{g.label}</span><span className="block text-[12px] text-slate">{g.hint}</span></span>
+              </button>
+            </div>
           ))}
         </div>
       )}
@@ -867,6 +992,14 @@ const CHIP_LABEL = (g: DetailGroup, r: BulkRow) => ({
   series: r.series.trim() ? `Series: ${r.series.trim()}${r.seriesOrder.trim() ? ` #${r.seriesOrder.trim()}` : ''}` : 'Series',
   age: `Ages ${r.ageMin.trim() || '0'}${r.ageMax.trim() ? `–${r.ageMax.trim()}` : '+'}`,
   photos: `${r.images.length} photo${r.images.length === 1 ? '' : 's'}`, tags: `${r.tags.length} tag${r.tags.length === 1 ? '' : 's'}`,
+  descImages: `${r.descriptionImages.length} description picture${r.descriptionImages.length === 1 ? '' : 's'}`,
+  samplePages: `${r.samplePages.length} sample page${r.samplePages.length === 1 ? '' : 's'}`,
+  video: 'Video', cardStyle: r.coverStyle === 'flat' ? 'Card: plain photo' : r.coverStyle === 'book' ? 'Card: book' : 'Card style',
+  board: [r.curricula.length ? `${r.curricula.length} board${r.curricula.length === 1 ? '' : 's'}` : '', r.language ? r.language.toUpperCase() : ''].filter(Boolean).join(' · ') || 'Board',
+  book: 'Book details', attrs: 'Category details',
+  offers: r.campaignIds.length ? 'Platform sale' : r.premiumOptOut ? 'No Premium' : `Premium ${r.premiumPct.trim() || 'store'}%`,
+  publishing: r.scheduledAt ? 'Scheduled' : 'Not on marketplace', parcel: 'Parcel & options',
+  license: 'Licences', extraFiles: `${r.extraFiles.length} extra file${r.extraFiles.length === 1 ? '' : 's'}`,
 }[g]);
 
 // ── Modal that edits one optional group ───────────────────────────────────────────────────────
@@ -1042,7 +1175,7 @@ function RowCard({ row: r, index, issue, conflict, currencyCode, dupOf, currency
       <div className="flex flex-wrap items-center gap-2">
         {!created && <label className="inline-flex items-center justify-center size-8 max-lg:size-10 -ms-2 shrink-0 cursor-pointer"><input type="checkbox" checked={selected} onChange={onSelect} aria-label={`Select ${name}`} className="size-4 accent-brand-royal" /></label>}
         <span className="text-[12px] text-slate">#{index + 1}</span>
-        {needsFile && r.fileName && <span className="inline-flex items-center gap-1.5 text-[12px] text-graphite min-w-0 max-w-full"><FileText size={13} className="shrink-0" /><span className="truncate" title={r.fileName}>{r.fileName}</span></span>}
+        {needsFile && r.fileName && isDocName(r.fileName) && <span className="inline-flex items-center gap-1.5 text-[12px] text-graphite min-w-0 max-w-full"><FileText size={13} className="shrink-0" /><span className="truncate" title={r.fileName}>{r.fileName}</span></span>}
         {needsFile && !created && (r.uploadState === 'none' || r.uploadState === 'done' || (r.uploadState === 'failed' && !r.fileName)) && (
           <>
             <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} data-testid="attach-file"
