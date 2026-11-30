@@ -185,19 +185,38 @@ export function TagInput({ tags, input, onInput, onAdd, onRemove }: {
   );
 }
 
-const MAX_VARIANT_OPTIONS = 3;
+const MAX_VARIANT_OPTIONS = 10;
+const OTHER_ATTR = '__other_attr__';
+const MAX_OPTION_VALUE = 40;
+const VARIANT_PRESETS: Record<string, string[]> = {
+  Size: ['A4', 'A5', 'A3', 'Small', 'Medium', 'Large', 'Pocket', 'Jumbo'],
+  Color: ['Black & White', 'Full Color', 'Red', 'Blue', 'Green', 'Yellow', 'White', 'Black'],
+  Format: ['Paperback', 'Hardcover', 'Spiral', 'PDF', 'EPUB', 'Audio', 'Printed + Digital'],
+  Language: ['Urdu', 'English', 'Arabic', 'Urdu + English', 'Arabic + Urdu'],
+};
 
-/** Seller-defined variant attributes (Color, Size, Material…), up to 3 — same rules the variant API accepts. */
+/** Seller-defined variant attributes (Color, Size, Material…), up to 10 — same rules the variant API accepts. */
 export function VariantOptionsField({ options, onChange }: { options: VariantOption[]; onChange: (next: VariantOption[]) => void }) {
-  const [name, setName] = useState('');
-  const [value, setValue] = useState('');
+  const [attrSel, setAttrSel] = useState('');
+  const [customName, setCustomName] = useState('');
+  const name = attrSel === OTHER_ATTR ? customName.trim() : attrSel;
+  const nameTaken = !!name && options.some(o => o.name.trim().toLowerCase() === name.toLowerCase());
+  const [picks, setPicks] = useState<string[]>([]);
+  const [otherOn, setOtherOn] = useState(false);
+  const [custom, setCustom] = useState('');
+  // several ticked values are saved together in one option, e.g. "Red, Blue, Black" (API limit: 40 characters)
+  const customValues = otherOn ? custom.split(/[,،]/).map(s => s.trim()).filter(Boolean) : [];
+  const value = [...new Set([...picks, ...customValues].map(v => v.trim()))].join(', ');
+  const attrNames = Object.keys(VARIANT_PRESETS).filter(n => !options.some(o => o.name.toLowerCase() === n.toLowerCase()));
+  const tooLong = value.length > MAX_OPTION_VALUE;
+  const reset = () => { setPicks([]); setOtherOn(false); setCustom(''); };
 
   function add() {
-    if (!name.trim() || !value.trim() || options.length >= MAX_VARIANT_OPTIONS) return;
-    onChange([...options, { name: name.trim(), value: value.trim() }]);
-    setName(''); setValue('');
+    if (!canAdd || options.length >= MAX_VARIANT_OPTIONS) return;
+    onChange([...options, { name, value }]);
+    setAttrSel(''); setCustomName(''); reset();
   }
-  const canAdd = !!name.trim() && !!value.trim();
+  const canAdd = !!name && !nameTaken && !!value.trim() && !tooLong;
 
   return (
     <div className="flex flex-col gap-2">
@@ -222,13 +241,44 @@ export function VariantOptionsField({ options, onChange }: { options: VariantOpt
       {options.length < MAX_VARIANT_OPTIONS && (
         <div className="flex flex-col gap-[7px] p-2.5 rounded-lg border border-dashed border-[#d9d6cc] bg-cream/50">
           <div className="grid grid-cols-2 gap-[7px]">
-            <input value={name} onChange={e => setName(e.target.value)} placeholder="Attribute (e.g. Edition)" aria-label="Variant attribute name"
-              onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
-              className={`${inp} px-2.5 py-[7px] min-h-[40px] text-[12px] bg-white`} />
-            <input value={value} onChange={e => setValue(e.target.value)} placeholder="Value (e.g. Hardcover)" aria-label="Variant attribute value"
-              onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
-              className={`${inp} px-2.5 py-[7px] min-h-[40px] text-[12px] bg-white`} />
+            <select value={attrSel} onChange={e => { setAttrSel(e.target.value); setCustomName(''); reset(); }} aria-label="Variant attribute name"
+              className={`${inp} px-2.5 py-[7px] min-h-[40px] text-[12px] bg-white`}>
+              <option value="">Choose attribute</option>
+              {attrNames.map(n => <option key={n} value={n}>{n}</option>)}
+              <option value={OTHER_ATTR}>Other…</option>
+            </select>
+            {attrSel === OTHER_ATTR ? (
+              <input value={customName} onChange={e => setCustomName(e.target.value)} placeholder="Type the attribute (e.g. Edition)" aria-label="Custom attribute name" maxLength={40}
+                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
+                className={`${inp} px-2.5 py-[7px] min-h-[40px] text-[12px] bg-white`} />
+            ) : (
+              <div className="flex items-center text-[12px] text-slate">{name ? 'Tick one or more values' : 'Choose attribute first'}</div>
+            )}
           </div>
+          {nameTaken && <p role="alert" className="text-[12px] text-error">“{name}” is already added.</p>}
+          {attrSel === OTHER_ATTR && !name && <p className="text-[12px] text-slate">Type the attribute name, then add its values below.</p>}          {name && (
+            <div role="group" aria-label="Variant attribute values" className="flex flex-wrap gap-[6px]">
+              {(VARIANT_PRESETS[name] ?? []).map(v => {
+                const on = picks.includes(v);
+                return (
+                  <label key={v} className={`flex items-center gap-1.5 px-2.5 min-h-[36px] rounded-md border text-[12px] cursor-pointer select-none ${on ? 'border-[#174771] bg-[#174771]/10 text-charcoal font-semibold' : 'border-[#d9d6cc] bg-white text-charcoal'}`}>
+                    <input type="checkbox" checked={on} onChange={() => setPicks(p => on ? p.filter(x => x !== v) : [...p, v])} className="accent-[#174771]" />
+                    {v}
+                  </label>
+                );
+              })}
+              <label className={`flex items-center gap-1.5 px-2.5 min-h-[36px] rounded-md border text-[12px] cursor-pointer select-none ${otherOn ? 'border-[#174771] bg-[#174771]/10 font-semibold' : 'border-[#d9d6cc] bg-white'}`}>
+                <input type="checkbox" checked={otherOn} onChange={e => setOtherOn(e.target.checked)} className="accent-[#174771]" />
+                Other…
+              </label>
+            </div>
+          )}
+          {otherOn && (
+            <input value={custom} onChange={e => setCustom(e.target.value)} placeholder={`Type one or more ${name.toLowerCase()} values, separated by commas (e.g. Pink, Orange)`} aria-label="Custom variant values" maxLength={60}
+              onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
+              className={`${inp} px-2.5 py-[7px] min-h-[40px] text-[12px] bg-white`} />
+          )}
+          {tooLong && <p role="alert" className="text-[12px] text-error">Too long ({value.length}/{MAX_OPTION_VALUE} characters). Untick a value or add the rest as a second attribute.</p>}
           <button type="button" onClick={add} disabled={!canAdd}
             className="flex items-center justify-center gap-1.5 py-[7px] min-h-[40px] rounded-md border-none text-[12px] font-semibold transition-colors"
             style={{ background: canAdd ? '#174771' : '#E8E6DC', color: canAdd ? '#fff' : '#A8A6A0', cursor: canAdd ? 'pointer' : 'not-allowed' }}>
@@ -236,7 +286,7 @@ export function VariantOptionsField({ options, onChange }: { options: VariantOpt
           </button>
         </div>
       )}
-      <p className="text-[12px] text-slate">Optional — leave empty for a single plain variant, or add up to 3 like Edition, Format, Language.</p>
+      <p className="text-[12px] text-slate">Optional — leave empty for a single plain variant, or add up to 10 like Size, Color, Format, Language.</p>
     </div>
   );
 }
