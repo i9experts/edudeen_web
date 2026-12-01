@@ -17,6 +17,7 @@ import { useAiFeatures } from '@/hooks/useAiFeatures';
 import { apiReviewReplyDraft } from '@/api/services/aiFeatures';
 import { ReplyModal, ReportModal, TemplatesModal, RequestReviewsModal } from './ReviewModals';
 import { ReviewInsights } from './ReviewInsights';
+import { usePageSize } from '@/hooks/usePageSize';
 
 const AVATAR_PALETTE = ['#FDECEA:#C0392B', '#EAF3FB:#2156A8', '#EAF7EF:#1E7A3C', '#FFF4E5:#B36200', '#E5F4FB:#1A6A8A'];
 function avatarStyle(name: string) {
@@ -24,7 +25,6 @@ function avatarStyle(name: string) {
   return { bg, color };
 }
 
-const PER_PAGE = 10;
 const SORTS: { value: string; label: string }[] = [
   { value: 'newest', label: 'Newest' }, { value: 'oldest', label: 'Oldest' },
   { value: 'lowest', label: 'Lowest rating' }, { value: 'highest', label: 'Highest rating' },
@@ -62,6 +62,7 @@ export function StoreReviews() {
   const [product, setProduct] = useUrlParam('product', '');
   const [q, setQ] = useUrlParam('q', '');
   const [page, setPage] = useUrlPage();
+  const [perPage, setPerPage] = usePageSize('seller.reviews');
   const [searchText, setSearchText] = useState(q);
 
   const [reviews, setReviews] = useState<StoreReviewEntry[]>([]);
@@ -108,6 +109,7 @@ export function StoreReviews() {
     if (!quiet) setError('');
     apiGetStoreReviews(storeId, {
       page,
+      limit: perPage,
       rating: rating ? parseInt(rating, 10) : undefined,
       status: (status || undefined) as 'unreplied' | 'replied' | 'reported' | undefined,
       sort: sort as 'newest',
@@ -126,7 +128,7 @@ export function StoreReviews() {
       .catch(err => { if (!cancelled && !quiet) setError(err instanceof Error ? err.message : 'Failed to load reviews.'); })
       .finally(() => { if (!cancelled) { setLoaded(true); setFetching(false); } });
     return () => { cancelled = true; };
-  }, [storeId, page, rating, status, sort, q, product, refreshKey]);
+  }, [storeId, page, rating, status, sort, q, product, refreshKey, perPage]);
 
   // Templates are loaded once; failing to load them only hides the shortcut.
   useEffect(() => {
@@ -364,7 +366,7 @@ export function StoreReviews() {
                     <Table
                       columns={columns} data={reviews} keyExtractor={r => r.reviewId}
                       cardsBelow="md" renderCard={renderCard}
-                      pagination={{ page, total, perPage: PER_PAGE, onChange: setPage, label: 'reviews' }}
+                      pagination={{ page, total, perPage, onChange: setPage, onPerPageChange: (n: number) => { setPerPage(n); setPage(1); }, label: 'reviews' }}
                     />
                   </div>
                 )}

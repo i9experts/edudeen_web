@@ -16,8 +16,8 @@ import {
   type RosterPage, type RosterRow, type RosterSortKey, type RosterStatusKey, type RosterStudentDetail,
 } from '@/api/services/classroom';
 import { saveCsv } from '@/api/services/adminExports';
+import { usePageSize } from '@/hooks/usePageSize';
 
-const PAGE_SIZE = 25;
 const SORTS: RosterSortKey[] = ['enrolled', 'progress', 'activity', 'name'];
 const STATUSES: RosterStatusKey[] = ['all', 'not_started', 'in_progress', 'completed', 'inactive14'];
 const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-PK', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
@@ -166,6 +166,7 @@ export default function StoreStudents() {
   const [orderRaw, setOrderRaw] = useUrlParam('order', 'desc');
   const [statusRaw, setStatusRaw] = useUrlParam('status', 'all');
   const [page, setPage] = useUrlPage();
+  const [perPage, setPerPage] = usePageSize('seller.students');
   const sort: RosterSortKey = (SORTS as string[]).includes(sortRaw) ? (sortRaw as RosterSortKey) : 'enrolled';
   const order: 'asc' | 'desc' = orderRaw === 'asc' ? 'asc' : 'desc';
   const status: RosterStatusKey = (STATUSES as string[]).includes(statusRaw) ? (statusRaw as RosterStatusKey) : 'all';
@@ -193,19 +194,19 @@ export default function StoreStudents() {
   useEffect(() => {
     let alive = true;
     setRefreshing(true); setError('');
-    apiGetStoreRoster(storeId, filters, page, PAGE_SIZE)
+    apiGetStoreRoster(storeId, filters, page, perPage)
       .then(res => { if (alive) { setData(res.data ?? null); setLoaded(true); } })
       .catch(err => { if (alive) setError(err instanceof Error ? err.message : 'Could not load your students.'); })
       .finally(() => { if (alive) setRefreshing(false); });
     return () => { alive = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [storeId, productId, qParam, sort, order, status, page, tryKey]);
+  }, [storeId, productId, qParam, sort, order, status, page, perPage, tryKey]);
 
   // Quiet re-read when orders change (new buyer, refund).
   const quiet = useCallback(() => {
-    apiGetStoreRoster(storeId, { productId: productId || undefined, q: qParam || undefined, sort, order, status }, page, PAGE_SIZE)
+    apiGetStoreRoster(storeId, { productId: productId || undefined, q: qParam || undefined, sort, order, status }, page, perPage)
       .then(res => setData(res.data ?? null)).catch(() => {});
-  }, [storeId, productId, qParam, sort, order, status, page]);
+  }, [storeId, productId, qParam, sort, order, status, page, perPage]);
   useLiveRefresh(['orders'], quiet);
 
   async function exportCsv() {
@@ -328,7 +329,7 @@ export default function StoreStudents() {
                     <p className="m-0 text-[12px] text-slate">Enrolled {fmt(r.enrolledAt)} · Last activity {fmt(r.lastActivityAt)}</p>
                   </div>
                 )}
-                pagination={{ page, total, perPage: PAGE_SIZE, onChange: setPage, label: 'enrolments' }}
+                pagination={{ page, total, perPage, onChange: setPage, onPerPageChange: (n: number) => { setPerPage(n); setPage(1); }, label: 'enrolments' }}
                 emptyState={{
                   icon: <Users size={28} className="text-brand-orange opacity-55" />,
                   title: filtered ? 'No matching students' : 'No students yet',

@@ -40,6 +40,7 @@ import { formatMoney } from '@/utils/currency';
 import {
   OrderDetailModal, edudeenCollects, EDUDEEN_COD_NOTE, canMarkPaid, canComplete, canProcess, canShip, paymentLabel,
 } from './OrderDetailModal';
+import { usePageSize } from '@/hooks/usePageSize';
 
 // ── Customer cell ──────────────────────────────────────────────────────────────
 function CustomerCell({ name, email }: { name: string; email: string }) {
@@ -84,6 +85,7 @@ export function StoreOrderList() {
   const [totalOrders, setTotalOrders] = useState(0);
   const [stats,       setStats]       = useState<SellerOrderStats | null>(null);
   const [page,        setPage]        = useState(1);
+  const [perPage, setPerPage] = usePageSize('seller.orders');
   // Returns page links here with ?q=<order number>&tab=all.
   const initialQ = (() => { try { return (new URLSearchParams(window.location.search).get('q') ?? '').slice(0, 60); } catch { return ''; } })();
   const [search,      setSearch]      = useState(initialQ);
@@ -121,7 +123,6 @@ export function StoreOrderList() {
   const [busyId,        setBusyId]        = useState<string | null>(null);
   const [selected,      setSelected]      = useState<SellerOrder | null>(null);
 
-  const LIMIT = 10;
   // A buyer just checked out / paid / cancelled: the new order appears here without a refresh (quiet re-read, no skeleton).
   useLiveRefresh(['orders'], () => setRefreshKey(k => k + 1));
   // Status/type filters and search (?q= — order number, buyer name/email,
@@ -146,7 +147,7 @@ export function StoreOrderList() {
     if (!storeId) return;
     let cancelled = false;
 
-    apiGetSellerOrders(storeId, page, LIMIT, { tab, type: typeF, q, action: actionF, buyer: buyerF })
+    apiGetSellerOrders(storeId, page, perPage, { tab, type: typeF, q, action: actionF, buyer: buyerF })
       .then(res => {
         if (cancelled) return;
         setOrders(res.data.orders ?? []);
@@ -161,7 +162,7 @@ export function StoreOrderList() {
       .finally(() => { if (!cancelled) setLoading(false); });
 
     return () => { cancelled = true; };
-  }, [storeId, page, refreshKey, q, tab, typeF, actionF, buyerF]);
+  }, [storeId, page, refreshKey, q, tab, typeF, actionF, buyerF, perPage]);
 
   const handlePageChange = (p: number) => {
     setLoading(true);
@@ -538,8 +539,9 @@ export function StoreOrderList() {
               pagination={{
                 page,
                 total:    totalOrders,
-                perPage:  LIMIT,
+                perPage,
                 onChange: handlePageChange,
+                onPerPageChange: (n: number) => { setLoading(true); setError(''); setPerPage(n); setPage(1); },
                 label:    'orders',
               }}
             />

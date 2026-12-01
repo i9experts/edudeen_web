@@ -11,6 +11,7 @@ import { AnalyticsErrorState } from '@/components/comman/analytics/AnalyticsErro
 import { TableCardSkeleton } from '@/components/comman/analytics/AnalyticsSkeletons';
 import { formatMoneyCompact } from '@/utils/currency';
 import { SellerProductTableCard } from './SellerProductTableCard';
+import { usePageSize } from '@/hooks/usePageSize';
 
 const SORT_OPTIONS = [
   { value: 'revenue', label: 'Sort by revenue' },
@@ -21,9 +22,10 @@ export function SellerProductsTab({ params, currency }: { params: SellerAnalytic
   const storeId = typeof params.storeId === 'string' ? params.storeId : '';
   const [sort, setSort] = useState<'revenue' | 'units_sold'>('revenue');
   const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = usePageSize('seller.analytics.productPerformance');
 
   const topProducts = useSellerAnalyticsTopProducts({ ...params, limit: 10, sort });
-  const performance = useSellerAnalyticsProductPerformance({ ...params, page, limit: 10 });
+  const performance = useSellerAnalyticsProductPerformance({ ...params, page, limit: perPage });
   const inventory = useSellerAnalyticsInventoryInsights(params);
 
   const topColumns: TableColumn<TopProductRow>[] = [
@@ -84,8 +86,9 @@ export function SellerProductsTab({ params, currency }: { params: SellerAnalytic
             pagination={{
               page,
               total: performance.data?.pagination.total ?? 0,
-              perPage: 10,
+              perPage,
               onChange: setPage,
+              onPerPageChange: (n: number) => { setPerPage(n); setPage(1); },
               label: 'products',
             }}
           />

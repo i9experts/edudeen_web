@@ -25,6 +25,7 @@ import {
   type FinanceDashboard, type Transaction, type TransactionType, type PayoutMethod,
   type PayoutMethodType, type Payout, type EarningsSummary,
 } from '@/api/services/finance';
+import { usePageSize } from '@/hooks/usePageSize';
 
 // One Earnings page: balance hero -> month statement -> transactions -> payout method
 // + history -> "How fees and payouts work". Buyers pay Edudeen; Edudeen pays each seller
@@ -274,6 +275,7 @@ export function StoreFinance() {
   const [summaryError, setSummaryError] = useState('');
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [txPage, setTxPage] = useState(1);
+  const [perPage, setPerPage] = usePageSize('seller.finance.transactions');
   const [txTotal, setTxTotal] = useState(0);
   const [txType, setTxType] = useState<TransactionType | ''>('');
   const [txLoading, setTxLoading] = useState(false);
@@ -332,14 +334,14 @@ export function StoreFinance() {
     if (!storeId || !activeCurrency) return;
     setTxLoading(true);
     apiGetFinanceTransactions(storeId, {
-      page: txPage, limit: 10, currency: activeCurrency,
+      page: txPage, limit: perPage, currency: activeCurrency,
       type: (filter?.type ?? (txType || undefined)) as TransactionType | undefined,
       status: filter?.status,
     })
       .then(res => { setTransactions(res.transactions ?? []); setTxTotal(res.total); })
       .catch(() => { /* the table keeps its last rows; the hero already shows load errors */ })
       .finally(() => setTxLoading(false));
-  }, [storeId, activeCurrency, txPage, txType, filter?.type, filter?.status]);
+  }, [storeId, activeCurrency, txPage, txType, filter?.type, filter?.status, perPage]);
 
   useEffect(loadCore, [loadCore]);
   useEffect(loadSummary, [loadSummary]);
@@ -540,7 +542,7 @@ export function StoreFinance() {
               </div>
             )}
             emptyState={{ title: filter ? 'Nothing matches this filter.' : 'No transactions yet.', description: filter ? 'Try another filter.' : 'Sales, fees and payouts are listed here once you have orders.' }}
-            pagination={{ page: txPage, total: txTotal, perPage: 10, onChange: setTxPage, label: 'transactions' }}
+            pagination={{ page: txPage, total: txTotal, perPage, onChange: setTxPage, onPerPageChange: (n: number) => { setPerPage(n); setTxPage(1); }, label: 'transactions' }}
           />
         </section>
 

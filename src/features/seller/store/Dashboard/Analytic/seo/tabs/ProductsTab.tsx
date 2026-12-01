@@ -9,6 +9,7 @@ import { AnalyticsErrorState } from '@/components/comman/analytics/AnalyticsErro
 import { ScoreBadge, SeoMetaForm, type SeoMetaFormValue } from '@/components/comman/seo';
 import { useSeoProducts, useSeoProduct, useUpdateSeoProduct, useSeoProductBulkActions } from '@/hooks/seller/seo/useSeoProducts';
 import type { SeoProductListItem } from '@/api/services/seo/seller/products.service';
+import { usePageSize } from '@/hooks/usePageSize';
 
 interface ProductsTabProps {
   storeId: string;
@@ -18,12 +19,13 @@ interface ProductsTabProps {
 
 export function ProductsTab({ storeId, storeSlug, storeName }: ProductsTabProps) {
   const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = usePageSize('seller.seo.products');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [titleTemplate, setTitleTemplate] = useState('{{productName}} | ' + (storeName?.trim() || 'My Store'));
   const [descriptionTemplate, setDescriptionTemplate] = useState('');
 
-  const { data, loading, error, refetch } = useSeoProducts(storeId, { page, limit: 20 });
+  const { data, loading, error, refetch } = useSeoProducts(storeId, { page, limit: perPage });
   const { bulkApplyTemplate, exportCsv, submitting: bulkSubmitting } = useSeoProductBulkActions();
 
   if (error) return <AnalyticsErrorState message={error} onRetry={refetch} />;
@@ -65,8 +67,9 @@ export function ProductsTab({ storeId, storeSlug, storeName }: ProductsTabProps)
           pagination={data ? {
             page: data.pagination.page,
             total: data.pagination.total,
-            perPage: data.pagination.limit,
+            perPage,
             onChange: setPage,
+            onPerPageChange: (n: number) => { setPerPage(n); setPage(1); },
             label: 'products',
           } : undefined}
         />

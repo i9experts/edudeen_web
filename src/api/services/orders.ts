@@ -351,7 +351,7 @@ export interface SellerReturnsAllStats {
   returnRate30d: { pct: number | null; returns: number; orders: number };
   refunded30d: number;
 }
-export interface SellerReturnsAllParams { status?: string; q?: string; page?: number }
+export interface SellerReturnsAllParams { status?: string; q?: string; page?: number; limit?: number }
 interface SellerReturnsAllResponse {
   success: boolean;
   data: {

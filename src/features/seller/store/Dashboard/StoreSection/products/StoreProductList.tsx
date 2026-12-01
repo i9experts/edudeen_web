@@ -43,6 +43,7 @@ import { ProductCell } from '../../components/ProductListShared';
 import { useToast } from '@/contexts/ToastContext';
 import { InlineEditCell } from './InlineEditCell';
 import { BulkPriceModal } from './BulkPriceModal';
+import { usePageSize } from '@/hooks/usePageSize';
 
 const OFFER_TITLES: Record<BulkOfferAction, string> = {
   premium_on: 'Add to Premium offer',
@@ -160,6 +161,7 @@ export default function StoreProductList() {
   const [products,      setProducts]      = useState<InventoryProduct[]>([]);
   const [totalProducts, setTotalProducts] = useState(0);
   const [page,          setPage]          = useState(1);
+  const [perPage, setPerPage] = usePageSize('seller.products');
   const [search,        setSearch]        = useState('');
   const [loading,       setLoading]       = useState(true);
   const [error,         setError]         = useState('');
@@ -170,7 +172,6 @@ export default function StoreProductList() {
   const [bulkDeleting,  setBulkDeleting]  = useState(false);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
 
-  const LIMIT = 10;
   const [refreshKey, setRefreshKey] = useState(0);
   const [debouncedSearch, setDebouncedSearch] = useState('');
 
@@ -238,7 +239,7 @@ export default function StoreProductList() {
     const quiet = quietRef.current;
     quietRef.current = false;
     if (!quiet) setLoading(true);
-    apiGetStoreInventory(storeId, page, LIMIT, { q: debouncedSearch, ...apiFilters })
+    apiGetStoreInventory(storeId, page, perPage, { q: debouncedSearch, ...apiFilters })
       .then(res => {
         if (cancelled) return;
         setError('');
@@ -254,7 +255,7 @@ export default function StoreProductList() {
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [storeId, page, refreshKey, debouncedSearch, statusTab, typeF, categoryF, serverSort, lowQuality, noSub]);
+  }, [storeId, page, perPage, refreshKey, debouncedSearch, statusTab, typeF, categoryF, serverSort, lowQuality, noSub]);
 
   const goAdd    = () => navigate(`/store/${storeId}/products/add`);
   const goEdit   = (p: InventoryProduct) => navigate(`/store/${storeId}/products/edit/${p.productId}`);
@@ -713,8 +714,9 @@ export default function StoreProductList() {
               pagination={{
                 page,
                 total:    totalProducts,
-                perPage:  LIMIT,
+                perPage,
                 onChange: handlePageChange,
+                onPerPageChange: (n: number) => { setLoading(true); setError(''); setSelectedKeys(new Set()); setPerPage(n); setPage(1); },
                 label:    'products',
               }}
             />

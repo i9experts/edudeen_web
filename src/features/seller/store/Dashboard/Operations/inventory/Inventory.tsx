@@ -36,6 +36,7 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { useDebouncedValue } from '@/hooks/seller/useInventorySearch';
 import { useLeaveGuard } from '../../StoreSection/products/ProductWizard';
 import { useToast } from '@/contexts/ToastContext';
+import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@/hooks/usePageSize';
 
 // ── CSV export ────────────────────────────────────────────────────────────────
 // The analytics "products" export is a sales report, not a stock list, so the
@@ -55,7 +56,6 @@ type ListFilters = NonNullable<Parameters<typeof apiGetStoreInventory>[3]>;
 
 const STOCK_STATES: StockState[] = ['low', 'out', 'in', 'unlimited'];
 const SORT_KEYS: SortKey[] = ['name', 'price', 'stock', 'status'];
-const PAGE_SIZES = [10, 25, 50];
 const STATUS_OPTIONS: { value: string; label: string; api: ListFilters['status'] }[] = [
   { value: 'active',   label: 'Active',        api: 'active,scheduled' },
   { value: 'draft',    label: 'Draft',         api: 'draft' },
@@ -135,13 +135,14 @@ export function StoreInventory() {
   const [statusRaw,  setStatusRaw]  = useUrlParam('status');
   const [sortRaw,    setSortRaw]    = useUrlParam('sort', 'stock');
   const [dirRaw,     setDirRaw]     = useUrlParam('dir', 'asc');
-  const [limitRaw,   setLimitRaw]   = useUrlParam('limit', '10');
+  const [limitRaw,   setLimitRaw]   = useUrlParam('limit', String(DEFAULT_PAGE_SIZE));
   const stockState = STOCK_STATES.includes(stockRaw as StockState) ? (stockRaw as StockState) : undefined;
   const typeFilter = typeRaw === 'physical' || typeRaw === 'digital' ? typeRaw : undefined;
   const statusOpt  = STATUS_OPTIONS.find(o => o.value === statusRaw);
   const sortKey    = SORT_KEYS.includes(sortRaw as SortKey) ? (sortRaw as SortKey) : 'stock';
   const sortDir    = dirRaw === 'desc' ? 'desc' : 'asc';
-  const LIMIT      = PAGE_SIZES.includes(Number(limitRaw)) ? Number(limitRaw) : 10;
+  // Rows per page (25 / 50 / 100) lives in the URL so a shared link opens the same view.
+  const LIMIT      = (PAGE_SIZE_OPTIONS as readonly number[]).includes(Number(limitRaw)) ? Number(limitRaw) : DEFAULT_PAGE_SIZE;
 
   const [search,     setSearch]     = useState(urlQ);
   const [loading,    setLoading]    = useState(true);
@@ -597,9 +598,6 @@ export function StoreInventory() {
                   <option value="status:asc">Status: A to Z</option>
                   <option value="status:desc">Status: Z to A</option>
                 </select>
-                <select aria-label="Rows per page" value={LIMIT} onChange={e => changeList(() => setLimitRaw(e.target.value))} className={SELECT_CLS}>
-                  {PAGE_SIZES.map(n => <option key={n} value={n}>{n} / page</option>)}
-                </select>
                 {hasFilters && (
                   <button type="button" onClick={clearFilters} className="text-[12px] font-semibold text-brand-royal underline cursor-pointer bg-transparent border-none min-h-[36px] px-1">
                     Clear filters
@@ -672,6 +670,7 @@ export function StoreInventory() {
                     total:    totalProducts,
                     perPage:  LIMIT,
                     onChange: handlePageChange,
+                    onPerPageChange: (n: number) => changeList(() => setLimitRaw(String(n))),
                     label:    'products',
                   }}
                 />

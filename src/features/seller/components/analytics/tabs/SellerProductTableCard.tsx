@@ -15,8 +15,8 @@ import {
 import { AnalyticsErrorState } from '@/components/comman/analytics/AnalyticsErrorState';
 import { formatNumber, formatPercent } from '@/components/comman/analytics/format';
 import { formatMoneyCompact } from '@/utils/currency';
+import { usePageSize } from '@/hooks/usePageSize';
 
-const PER_PAGE = 10;
 
 const SORTS: { value: ProductTableSort; label: string }[] = [
   { value: 'revenue', label: 'Sort by revenue' },
@@ -46,13 +46,14 @@ export function SellerProductTableCard({ params, storeId, currency }: { params: 
   const q = useDebouncedValue(search.trim(), 350);
   const [sort, setSort] = useState<ProductTableSort>('revenue');
   const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = usePageSize('seller.analytics.productTable');
   const [days, setDays] = useState<'7' | '30' | '90'>('30');
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState('');
 
   useEffect(() => { setPage(1); }, [q, sort, params.range, params.from, params.to, storeId]);
 
-  const table = useSellerAnalyticsProductTable({ ...params, storeId, q, sort, page, limit: PER_PAGE });
+  const table = useSellerAnalyticsProductTable({ ...params, storeId, q, sort, page, limit: perPage });
   const f2p = useSellerAnalyticsFreeToPaid({ ...params, storeId, days: Number(days) as 7 | 30 | 90 });
 
   const d = table.data;
@@ -126,7 +127,7 @@ export function SellerProductTableCard({ params, storeId, currency }: { params: 
               icon: <Package size={28} className="text-slate/50" />,
               title: q ? 'No products match your search' : 'No products yet',
             }}
-            pagination={{ page, total: d?.pagination.total ?? 0, perPage: PER_PAGE, onChange: setPage, label: 'products' }}
+            pagination={{ page, total: d?.pagination.total ?? 0, perPage, onChange: setPage, onPerPageChange: (n: number) => { setPerPage(n); setPage(1); }, label: 'products' }}
           />
         )}
       </div>

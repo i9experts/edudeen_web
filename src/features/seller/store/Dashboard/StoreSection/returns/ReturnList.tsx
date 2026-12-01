@@ -15,8 +15,8 @@ import { ReturnDrawer } from './ReturnDrawer';
 import { formatPrice } from '@/utils/formatPrice';
 import { returnSummary } from '@/utils/sellerTrust';
 import { useDebouncedValue } from '@/hooks/seller/useInventorySearch';
+import { usePageSize } from '@/hooks/usePageSize';
 
-const PER_PAGE = 10;
 const HOUR = 3_600_000;
 
 const STATUS_OPTIONS = [
@@ -88,6 +88,7 @@ export function StoreReturnList() {
     return STATUS_OPTIONS.some(o => o.value === mapped) ? mapped : '';
   });
   const [page, setPage]       = useState(1);
+  const [perPage, setPerPage] = usePageSize('seller.returns');
   const [reviewing, setReviewing] = useState<SellerReturnRow | null>(null);
   const [now, setNow]         = useState(() => Date.now());
 
@@ -103,7 +104,7 @@ export function StoreReturnList() {
   useEffect(() => {
     if (!storeId) return;
     let cancelled = false;
-    apiGetSellerReturnsAll(storeId, { status: status || undefined, q: q || undefined, page })
+    apiGetSellerReturnsAll(storeId, { status: status || undefined, q: q || undefined, page, limit: perPage })
       .then(res => {
         if (cancelled) return;
         setRows(res.data.items ?? []);
@@ -117,7 +118,7 @@ export function StoreReturnList() {
         setRows(prev => prev ?? []);
       });
     return () => { cancelled = true; };
-  }, [storeId, status, q, page, refreshKey]);
+  }, [storeId, status, q, page, refreshKey, perPage]);
 
   const firstLoad = rows === null;
   const settingsLink = `/store/${storeId}/settings#returns`;
@@ -254,7 +255,7 @@ export function StoreReturnList() {
               title: filtered ? 'No requests match your filters.' : 'No return or refund requests yet.',
               description: filtered ? undefined : 'When a buyer asks for a return or refund, it appears here.',
             }}
-            pagination={{ page, total, perPage: PER_PAGE, onChange: setPage, label: 'requests' }}
+            pagination={{ page, total, perPage, onChange: setPage, onPerPageChange: (n: number) => { setPerPage(n); setPage(1); }, label: 'requests' }}
           />
         </div>
       </div>

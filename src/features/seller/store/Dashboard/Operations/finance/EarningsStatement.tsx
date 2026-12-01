@@ -10,6 +10,7 @@ import {
   apiGetEarningsStatement, apiDownloadEarningsStatement,
   type EarningsStatementPage, type StatementLine,
 } from '@/api/services/finance';
+import { usePageSize } from '@/hooks/usePageSize';
 
 // ── Month helpers (YYYY-MM; the API groups months in UTC) ────────────────────
 function monthKey(d: Date) {
@@ -72,6 +73,7 @@ export function EarningsStatement({ storeId, currency, nextPayoutDate, toShip }:
   const thisMonth = monthKey(new Date());
   const [month, setMonth] = useState(thisMonth);
   const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = usePageSize('seller.earningsStatement');
   const [data, setData] = useState<EarningsStatementPage | null>(null);
   const [prevGross, setPrevGross] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -93,7 +95,7 @@ export function EarningsStatement({ storeId, currency, nextPayoutDate, toShip }:
     const quiet = quietRef.current;
     quietRef.current = false;
     if (!quiet) { setLoading(true); setError(''); }
-    apiGetEarningsStatement(storeId, { month, currency, page, limit: 25 })
+    apiGetEarningsStatement(storeId, { month, currency, page, limit: perPage })
       .then(res => { if (!cancelled) setData(res); })
       .catch((err: unknown) => {
         if (cancelled || quiet) return;
@@ -102,7 +104,7 @@ export function EarningsStatement({ storeId, currency, nextPayoutDate, toShip }:
       })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [storeId, month, currency, page, reloadKey]);
+  }, [storeId, month, currency, page, reloadKey, perPage]);
 
   // Previous month's paid sales, only to draw the "vs last month" badge.
   useEffect(() => {
@@ -250,7 +252,7 @@ export function EarningsStatement({ storeId, currency, nextPayoutDate, toShip }:
                     </dl>
                   </div>
                 )}
-                pagination={{ page: data.page, total: data.total, perPage: data.limit, onChange: setPage, label: 'orders' }}
+                pagination={{ page: data.page, total: data.total, perPage, onChange: setPage, onPerPageChange: (n: number) => { setPerPage(n); setPage(1); }, label: 'orders' }}
               />
               <div className="flex items-center justify-between gap-3 px-4 py-3 border-t border-bone bg-cream text-[13px]">
                 <span className="font-semibold text-carbon">Month total (all {data.total} lines)</span>

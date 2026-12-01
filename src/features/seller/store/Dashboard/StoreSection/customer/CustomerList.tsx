@@ -20,13 +20,13 @@ import { Modal } from '@/components/comman/ui/Modal';
 import { formatMoney, formatMoneyCompact } from '@/utils/currency';
 import { useDebouncedValue } from '@/hooks/seller/useInventorySearch';
 import { FollowersTab } from './tabs/FollowersTab';
+import { usePageSize } from '@/hooks/usePageSize';
 
 const TABS: Tab[] = [
   { id: 'customers', label: 'Customers' },
   { id: 'followers', label: 'Followers' },
 ];
 
-const PER_PAGE = 20;
 const SORT_KEYS: CustomerSortKey[] = ['orderCount', 'totalSpent', 'lastOrderAt', 'createdAt'];
 
 function initialsOf(name: string) {
@@ -257,6 +257,7 @@ export default function StoreCustomerList() {
   const [sortParam, setSortParam] = useUrlParam('sort', 'lastOrderAt');
   const [dirParam, setDirParam] = useUrlParam('dir', 'desc');
   const [page, setPage] = useUrlPage();
+  const [perPage, setPerPage] = usePageSize('seller.customers');
   const sort: CustomerSortKey = (SORT_KEYS as string[]).includes(sortParam) ? (sortParam as CustomerSortKey) : 'lastOrderAt';
   const dir: 'asc' | 'desc' = dirParam === 'asc' ? 'asc' : 'desc';
 
@@ -286,7 +287,7 @@ export default function StoreCustomerList() {
     let cancelled = false;
     setRefreshing(true);
     setError('');
-    apiGetStoreCustomers(storeId, page, PER_PAGE, qParam, sort, dir)
+    apiGetStoreCustomers(storeId, page, perPage, qParam, sort, dir)
       .then(res => {
         if (cancelled) return;
         setCustomers(res.data.customers ?? []);
@@ -297,7 +298,7 @@ export default function StoreCustomerList() {
       .catch(err => { if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load customers.'); })
       .finally(() => { if (!cancelled) setRefreshing(false); });
     return () => { cancelled = true; };
-  }, [storeId, page, activeTab, qParam, sort, dir, tryKey]);
+  }, [storeId, page, activeTab, qParam, sort, dir, tryKey, perPage]);
 
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState('');
@@ -406,7 +407,7 @@ export default function StoreCustomerList() {
                         <ValueCell c={c} currency={cur} />
                       </div>
                     )}
-                    pagination={{ page, total, perPage: PER_PAGE, onChange: setPage, label: 'customers' }}
+                    pagination={{ page, total, perPage, onChange: setPage, onPerPageChange: (n: number) => { setPerPage(n); setPage(1); }, label: 'customers' }}
                     emptyState={{
                       icon: <Users size={28} className="text-brand-orange opacity-55" />,
                       title: qParam ? 'No customers match your search' : 'No customers found for this store yet',
