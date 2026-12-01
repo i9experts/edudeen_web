@@ -113,7 +113,7 @@ export function BulkSheetCard({ storeId, type, currentRows, awaitingFiles, disab
       {error && <p role="alert" className="m-0 text-[13px] text-error bg-error-bg border border-error-border rounded-lg px-3 py-2">{error}</p>}
       {result && (
         <div role="status" className="rounded-lg border border-success/30 bg-success-bg px-3 py-2.5 text-[13px] text-carbon flex flex-col gap-1.5">
-          <p className="m-0 flex items-start gap-1.5"><CheckCircle2 size={16} className="text-success mt-0.5 shrink-0" /><span><b>{result.added} product{result.added === 1 ? '' : 's'} loaded</b> from your file. Check the rows below, then Publish or Save as drafts. Rows marked "Publish now = No" stay drafts.</span></p>
+          <p className="m-0 flex items-start gap-1.5"><CheckCircle2 size={16} className="text-success mt-0.5 shrink-0" /><span><b>{result.added} product{result.added === 1 ? '' : 's'} loaded</b> from your file. Check the rows below, then Publish or Save as drafts.</span></p>
           {type === 'digital' && result.added > 0 && <p className="m-0 ms-6 text-[12.5px]">Now drop your PDF / document files into the box below (all together). Each file goes to the row with the same file name.</p>}
           {result.truncated && <p className="m-0 ms-6 text-[12.5px] text-[#8a5a00]">The file has more than {SHEET_MAX_ROWS} products - only the first {SHEET_MAX_ROWS} were read. Upload the rest in a second batch.</p>}
           {result.over > 0 && <p className="m-0 ms-6 text-[12.5px] text-[#8a5a00]">{result.over} more product{result.over === 1 ? '' : 's'} did not fit in this batch (max {SHEET_MAX_ROWS}).</p>}
