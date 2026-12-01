@@ -423,9 +423,11 @@ function VariantSelector({ variants, selected, onSelect, isDigital }: {
   const valueOf = (v: ProductVariant | null, name: string) => v?.options?.find(o => o.name === name)?.value;
 
   function pickVariant(name: string, value: string) {
-    const match =
-      variants.find(v => valueOf(v, name) === value && attributeNames.every(n => n === name || valueOf(v, n) === valueOf(selected, n))) ??
-      variants.find(v => valueOf(v, name) === value);
+    // Keep the other chosen attributes; if that exact combination does not exist, take the variant that keeps the most of them.
+    const score = (v: ProductVariant) => attributeNames.filter(n => n !== name && valueOf(v, n) === valueOf(selected, n)).length;
+    const match = variants
+      .filter(v => valueOf(v, name) === value)
+      .reduce<ProductVariant | null>((best, v) => (!best || score(v) > score(best) ? v : best), null);
     if (match) onSelect(match);
   }
 
@@ -725,7 +727,8 @@ export function ProductDetail() {
 
   const variants = detail?.variants ?? [];
   const activeVariant = selectedVariant ?? detail?.defaultVariant ?? null;
-  const allImages = [...(product?.images ?? []), ...(activeVariant?.images ?? [])].filter((v, i, a) => a.indexOf(v) === i);
+  // The chosen variant's own photos come first (so picking "Red" shows the red photo), then the product photos.
+  const allImages = [...(activeVariant?.images ?? []), ...(product?.images ?? [])].filter((v, i, a) => a.indexOf(v) === i);
 
   const isLoggedIn = TokenStorage.isLoggedIn();
   const storeId = product?.storeId;
@@ -1103,7 +1106,7 @@ export function ProductDetail() {
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,460px)_minmax(0,1fr)_320px] gap-6 items-start min-w-0 mb-8">
             {/* Left: pictures (sticky, Amazon style) */}
             <div className="min-w-0 lg:sticky lg:top-20">
-              <ImageGallery images={allImages} name={product.name} video={product.video ?? null} samplePages={product.samplePages ?? []} />
+              <ImageGallery key={activeVariant?.images?.length ? activeVariant._id : 'product'} images={allImages} name={product.name} video={product.video ?? null} samplePages={product.samplePages ?? []} />
             </div>
 
             {/* Centre: title, price, what you get, options, facts, reviews */}

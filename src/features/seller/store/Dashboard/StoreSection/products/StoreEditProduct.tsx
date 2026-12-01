@@ -5,7 +5,7 @@ import { useStoreWorkspace, StorePageHeader } from '@/components/layouts/StoreLa
 import { UrduCopyCard } from '@/components/ai/UrduCopyCard';
 import { ProductSearchPreview } from './ProductSearchPreview';
 import {
-  apiGetMyProductById, apiEditPhysicalProduct, apiEditDigitalProduct, apiUpdateVariant,
+  apiGetMyProductById, apiEditPhysicalProduct, apiEditDigitalProduct, apiUpdateVariant, apiCreateVariant, apiDeleteVariant, apiListVariants,
   type StoreProduct, type ProductVariant,
 } from '@/api/services/product';
 import { getCachedProducts, updateCachedProduct, type ProductEntry } from './_cache';
@@ -36,6 +36,7 @@ import {
 } from './ProductWizard';
 import { ProductFormSteps } from './ProductFormSteps';
 import CourseBuilder, { type CourseBuilderStatus } from './CourseBuilder';
+import { EMPTY_VARIANTS, comboKey, stateFromVariants, variantsError, type VariantsState } from './variantUtils';
 const blankPhys: PhysForm = {
   name: '', description: '', price: '', compareAtPrice: '',
   stock: '', options: [] as VariantOption[], shippingWeight: '', subCategoryId: '',
@@ -128,6 +129,9 @@ export default function StoreEditProduct() {
   const [dig,               setDig]               = useState<DigForm>(blankDig);
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [attributeValues,   setAttributeValues]   = useState<AttributeValuesState>({});
+  // Options / variants editor (physical). Shown for products with 2+ variants, or when the seller switches options on.
+  const [variants, setVariants] = useState<VariantsState>(EMPTY_VARIANTS);
+  const savedVariants = useRef<ProductVariant[]>([]);
   // Listing review state from the server (not editable here).
   const [review, setReview] = useState<{ status: string; note: string | null } | null>(null);
   const [learning, setLearning] = useState<LearningValue>(EMPTY_LEARNING);
@@ -198,6 +202,11 @@ export default function StoreEditProduct() {
         originalStatus.current = p.status;
         originalLearning.current = { classFrom: p.classFrom ?? '', classTo: p.classTo ?? '' };
         const variants = res.data.variants ?? [];
+        if (p.productType === 'physical') {
+          const live = variants.filter(v => !v.isDelete);
+          savedVariants.current = live;
+          if (live.length >= 2) setVariants(stateFromVariants(live));
+        }
         setCampaignIds([...(p.campaignIds ?? [])]);
         setPremiumPct(p.premiumDiscountPercent != null ? String(p.premiumDiscountPercent) : '');
         setPremiumOptOut(!!p.premiumOptOut);
@@ -258,6 +267,12 @@ export default function StoreEditProduct() {
   }, []);
 
   const cur = pType === 'physical' ? phys : dig;
+  const variantsOn = pType === 'physical' && variants.enabled;
+  // A product that already has 2+ variants always shows the editor (options can not be switched off here).
+  const multiSaved = savedVariants.current.length >= 2;
+  const firstVariant = variantsOn ? variants.rows[0] : undefined;
+  const effPrice = firstVariant ? firstVariant.price : cur.price;
+  const effCompare = firstVariant ? firstVariant.compareAt : cur.compareAtPrice;
 
   const changeCategory = (id: string) => {
     if (id === categoryId) return;
@@ -300,11 +315,16 @@ export default function StoreEditProduct() {
     if (isDigitalFamily && delivery.format === 'download' && cur.status !== 'draft' && !dig.sampleFile && (!wasLive || hadSample.current)) out.push({ step: 1, message: 'Upload a free sample', fieldId: 'fld-sample' });
     const descErr = descriptionError(cur.description);
     if (descErr) out.push({ step: 0, message: descErr, fieldId: 'ap-desc' });
-    const priceCheck = validatePrices({ price: cur.price, compareAt: cur.compareAtPrice, currency: store?.baseCurrency, free: true });
-    if (priceCheck.price) out.push({ step: 2, message: priceCheck.price, fieldId: 'ap-price' });
-    if (priceCheck.compareAt) out.push({ step: 2, message: priceCheck.compareAt, fieldId: 'ap-compare' });
+    if (variantsOn) {
+      const vErr = variantsError(variants, { currency: store?.baseCurrency });
+      if (vErr) out.push({ step: 2, message: vErr, fieldId: 'fld-variants' });
+    } else {
+      const priceCheck = validatePrices({ price: cur.price, compareAt: cur.compareAtPrice, currency: store?.baseCurrency, free: true });
+      if (priceCheck.price) out.push({ step: 2, message: priceCheck.price, fieldId: 'ap-price' });
+      if (priceCheck.compareAt) out.push({ step: 2, message: priceCheck.compareAt, fieldId: 'ap-compare' });
+    }
     if (pType === 'physical') {
-      const sErr = stockError(phys.stock, false);
+      const sErr = variantsOn ? null : stockError(phys.stock, false);
       if (sErr) out.push({ step: 2, message: sErr, fieldId: 'ap-stock' });
       if (hadWeight.current || phys.shippingWeight.trim()) { const wErr = weightTextError(phys.shippingWeight); if (wErr) out.push({ step: 2, message: wErr, fieldId: 'ap-weight' }); }
       const pkErr = packageSizeError(phys.pkgL, phys.pkgW, phys.pkgH);
@@ -328,7 +348,7 @@ export default function StoreEditProduct() {
     const pErr = premiumPercentError(premiumPct ?? '');
     if (pErr) out.push({ step: 4, message: pErr, fieldId: 'fld-offers' });
     // Owner rule: the normal sale must stay at least the admin's gap below the Premium discount (the API enforces it too).
-    const gapErr = premiumTerms ? premiumGapMessage(Number(cur.price), Number(cur.compareAtPrice), effectiveSellerPercent(premiumPct ?? '', storePremiumPct, !!premiumOptOut || (campaignIds?.length ?? 0) > 0), premiumTerms.minGapPercent) : null;
+    const gapErr = premiumTerms ? premiumGapMessage(Number(effPrice), Number(effCompare), effectiveSellerPercent(premiumPct ?? '', storePremiumPct, !!premiumOptOut || (campaignIds?.length ?? 0) > 0), premiumTerms.minGapPercent) : null;
     if (gapErr) out.push({ step: 4, message: gapErr, fieldId: 'fld-offers' });
     if (offerFlags.premiumBlank) out.push({ step: 4, message: PREMIUM_BLANK_MESSAGE, fieldId: 'fld-offers' });
     if (offerFlags.conflict) out.push({ step: 4, message: OFFER_CONFLICT_MESSAGE, fieldId: 'fld-offers' });
@@ -339,7 +359,7 @@ export default function StoreEditProduct() {
     }
     return out;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, cur, pType, phys.stock, phys.shippingWeight, phys.pkgL, phys.pkgW, phys.pkgH,store?.baseCurrency, dig.sampleFile, dig.tiers, delivery, learning, attrDefs, attributeValues, premiumPct, premiumOptOut, campaignIds, premiumTerms, storePremiumPct, offerFlags, courseBuilderLive, courseStatus]);
+  }, [loaded, cur, pType, phys.stock, phys.shippingWeight, phys.pkgL, phys.pkgW, phys.pkgH,store?.baseCurrency, dig.sampleFile, dig.tiers, delivery, learning, attrDefs, attributeValues, premiumPct, premiumOptOut, campaignIds, premiumTerms, storePremiumPct, offerFlags, courseBuilderLive, courseStatus, variants]);
 
   const wiz = useWizard(issues, 'Edit', [0, 1, 2, 3, 4, 5, 6], steps);
 
@@ -360,6 +380,52 @@ export default function StoreEditProduct() {
     if (validationMsg.current && !issues.some(i => i.message === validationMsg.current)) { validationMsg.current = ''; setError(''); }
   }, [issues]);
   const guard = useLeaveGuard((touched && !saving) || courseStatus.dirty);
+
+  /**
+   * Save the variant rows with the existing variant endpoints: update changed rows, create new combinations, delete removed ones
+   * (in that order, so a product never has zero variants). One failing row does not stop the others; failures are returned.
+   */
+  async function saveVariantRows(): Promise<{ variant: ProductVariant | null; errors: string[] }> {
+    const saved = savedVariants.current;
+    const errors: string[] = [];
+    const w = parseWeightKg(phys.shippingWeight);
+    const weight = w !== null ? `${w} kg` : undefined;
+    // A single plain variant that gets options: the first row takes over that variant (updated in place).
+    const plain = saved.length === 1 && (saved[0].options ?? []).length === 0 ? saved[0] : null;
+    const rows = variants.rows.map((r, i) => ({ ...r, id: r.id ?? (plain && i === 0 ? plain._id : undefined) }));
+    const keep = new Set(rows.map(r => r.id).filter(Boolean) as string[]);
+    let first: ProductVariant | null = null;
+    for (const r of rows.filter(x => x.id)) {
+      const old = saved.find(s => s._id === r.id);
+      const unchanged = !!old && !plain
+        && Number(old.price) === Number(r.price) && (old.compareAtPrice ?? null) === (r.compareAt.trim() ? Number(r.compareAt) : null)
+        && !!old.unlimitedStock === r.unlimited && (r.unlimited || Number(old.stock) === Number(r.stock))
+        && (old.images ?? []).join('|') === r.images.join('|') && comboKey(old.options ?? []) === comboKey(r.options);
+      if (unchanged) continue;
+      try {
+        const res = await apiUpdateVariant(productId, r.id!, {
+          price: Number(r.price), compareAtPrice: r.compareAt.trim() ? Number(r.compareAt) : null, options: r.options,
+          stock: r.unlimited ? 0 : Number(r.stock), unlimitedStock: r.unlimited, images: r.images,
+          ...(weight ? { shippingWeight: weight } : {}),
+        });
+        if (!first) first = res.data;
+      } catch (e) { errors.push(`${r.options.map(o => o.value).join(' / ')}: ${e instanceof Error ? e.message : 'could not be saved'}`); }
+    }
+    for (const r of rows.filter(x => !x.id)) {
+      try {
+        await apiCreateVariant(productId, {
+          price: Number(r.price), compareAtPrice: r.compareAt.trim() ? Number(r.compareAt) : null, options: r.options,
+          stock: r.unlimited ? 0 : Number(r.stock), ...(r.unlimited ? { unlimitedStock: true } : {}), images: r.images,
+          ...(r.sku.trim() ? { sku: r.sku.trim() } : {}), shippingWeight: weight ?? saved[0]?.shippingWeight ?? undefined,
+        });
+      } catch (e) { errors.push(`${r.options.map(o => o.value).join(' / ')}: ${e instanceof Error ? e.message : 'could not be added'}`); }
+    }
+    for (const s of saved.filter(x => !keep.has(x._id))) {
+      try { await apiDeleteVariant(productId, s._id); }
+      catch (e) { errors.push(`${(s.options ?? []).map(o => o.value).join(' / ') || 'Variant'}: ${e instanceof Error ? e.message : 'could not be removed'}`); }
+    }
+    return { variant: first, errors };
+  }
 
   const handleSubmit = async (statusOverride?: ProductStatus) => {
     setError('');
@@ -389,7 +455,7 @@ export default function StoreEditProduct() {
         const attrInputs = toAttributeInputs(attributeValues);
         const attrJson = JSON.stringify(attrInputs);
         const [vRes] = await Promise.all([
-          variantId ? apiUpdateVariant(productId, variantId, {
+          variantsOn ? Promise.resolve(null) : variantId ? apiUpdateVariant(productId, variantId, {
             price: Number(phys.price), compareAtPrice: phys.compareAtPrice ? Number(phys.compareAtPrice) : null,
             options: phys.options, stock: Number(phys.stock),
             ...(parseWeightKg(phys.shippingWeight) !== null ? { shippingWeight: `${parseWeightKg(phys.shippingWeight)} kg` } : {}),
@@ -397,6 +463,15 @@ export default function StoreEditProduct() {
           attrJson === savedAttrs.current ? Promise.resolve(null) : apiSetProductAttributes(productId, attrInputs), // replace-all — also clears any removed values
         ]);
         if (vRes) variant = vRes.data;
+        if (variantsOn) {
+          const vr = await saveVariantRows();
+          if (vr.variant) variant = vr.variant;
+          if (vr.errors.length) {
+            // Re-read what is really saved so the table matches the server, then tell the seller what did not save.
+            try { const list = await apiListVariants(productId); savedVariants.current = list.data; setVariants(stateFromVariants(list.data)); } catch { /* keep the form as is */ }
+            throw new Error(`The product was saved, but some variants were not: ${vr.errors.join(' | ')}`);
+          }
+        }
         updateCachedProduct(storeId, productId, { product: res.data.product, variant });
       } else {
         const toFile = (f: PrivateUploadData) => ({ url: f.publicId, name: f.fileName, size: f.fileSize, mimeType: f.mimeType });
@@ -532,6 +607,7 @@ export default function StoreEditProduct() {
               storeId={storeId} store={store} currencySymbol={currencySymbol}
               pType={pType} setPType={setPType} supports={{ physical: true, digital: true }}
               phys={phys} dig={dig} sp={sp} sd={sd}
+              variants={{ value: variants, onChange: setVariants, lockAttrNames: multiSaved, showToggle: !multiSaved }}
               delivery={delivery} setDelivery={setDelivery} learning={learning} setLearning={setLearning}
               offers={{ storePremiumPct, premiumPct, setPremiumPct, premiumOptOut, setPremiumOptOut, campaignIds, setCampaignIds: v => setCampaignIds(v), onFlags: setOfferFlags }}
               category={{ categories, loading: catLoading, error: catError, refetch: refetchCats, categoryId, rootName: rootCategory?.name ?? '', subcategories, change: changeCategory }}

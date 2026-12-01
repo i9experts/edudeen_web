@@ -27,6 +27,8 @@ import { pktWallToIso } from '@/utils/pkTime';
 import { usePremiumTerms } from './PremiumEarningsCalculator';
 import { effectiveSellerPercent, validatePrices, toggleRemember, weightError, weightToStored, type PremiumConflict, type WeightUnit } from './priceRules';
 import { timeAgo, useDraftAutosave, useLeaveGuard } from './ProductWizard';
+import { variantsPayload } from './variantUtils';
+import { BulkSheetCard, BulkEditSheetCard } from './BulkSheetCard';
 import { inp } from './ProductFormKit';
 import { safeHttpUrl } from '@/utils/safeRedirect';
 import {
@@ -478,7 +480,9 @@ export default function StoreBulkUpload() {
   };
 
   // ── Create ───────────────────────────────────────────────────────────────────────────────────
-  const createOne = async (r: BulkRow, mode: 'draft' | 'publish') => {
+  const createOne = async (r: BulkRow, batchMode: 'draft' | 'publish') => {
+    // A row from an Excel template with "Publish now = No" stays a draft even when the whole batch is published.
+    const mode: 'draft' | 'publish' = batchMode === 'publish' && r.sheetPublish === false ? 'draft' : batchMode;
     patchRow(r.id, { createState: 'creating', createError: '' });
     try {
       const scheduled = mode === 'publish' && r.scheduledAt.trim() !== '';
@@ -508,7 +512,7 @@ export default function StoreBulkUpload() {
         res = await apiCreatePhysicalProduct({
           ...common,
           parcelType: r.parcelType, packageCm: packageCmPayload(r.pkgL, r.pkgW, r.pkgH), dispatchDaysOverride: dispatchOverridePayload(r.dispatchDays),
-          variants: [{
+          variants: r.variants.enabled && r.variants.rows.length > 0 ? variantsPayload(r.variants, weightToStored(r.weight, r.weightUnit)) : [{
             price: Number(r.price),
             compareAtPrice: r.compareAt.trim() ? Number(r.compareAt) : null,
             options: r.options,
@@ -671,6 +675,8 @@ export default function StoreBulkUpload() {
 
           {noTypes && <p role="alert" className="m-0 text-[13px] text-error bg-error-bg border border-error-border rounded-lg px-4 py-3">Your store has no product type that bulk upload can create.</p>}
 
+          <BulkEditSheetCard storeId={storeId} disabled={creating} />
+
           {/* Type choice + drop zone */}
           <div className="rounded-xl border border-bone bg-white p-4 flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-3">
@@ -686,6 +692,9 @@ export default function StoreBulkUpload() {
               </div>
               {rows.length > 0 && <span className="text-[12px] text-slate">To switch type, remove all rows first.</span>}
             </div>
+            <BulkSheetCard storeId={storeId} type={type} currentRows={rows.length} disabled={noTypes || creating || !canType[type]}
+              awaitingFiles={rows.filter(r => r.createState !== 'created' && r.uploadState === 'none' && !r.upload && !!r.fileName && isDocName(r.fileName)).length}
+              onImport={newRows => { rowsRef.current = [...rowsRef.current, ...newRows]; setRows(rowsRef.current); summaryClear(); setNotice(''); }} />
             {lockedType && !canType[lockedType] && (
               <p role="alert" className="m-0 text-[13px] text-[#8a5a00] bg-[#fff6e0] border border-[#e0b050]/50 rounded-lg px-3 py-2">
                 Your store is not set up for {TYPE_LABEL[lockedType].toLowerCase()} yet. Turn it on under <b>Product types</b> in{' '}
@@ -994,6 +1003,7 @@ const CHIP_LABEL = (g: DetailGroup, r: BulkRow) => ({
   photos: `${r.images.length} photo${r.images.length === 1 ? '' : 's'}`, tags: `${r.tags.length} tag${r.tags.length === 1 ? '' : 's'}`,
   descImages: `${r.descriptionImages.length} description picture${r.descriptionImages.length === 1 ? '' : 's'}`,
   samplePages: `${r.samplePages.length} sample page${r.samplePages.length === 1 ? '' : 's'}`,
+  variants: `${r.variants?.rows.length ?? 0} variants`,
   video: 'Video', cardStyle: r.coverStyle === 'flat' ? 'Card: plain photo' : r.coverStyle === 'book' ? 'Card: book' : 'Card style',
   board: [r.curricula.length ? `${r.curricula.length} board${r.curricula.length === 1 ? '' : 's'}` : '', r.language ? r.language.toUpperCase() : ''].filter(Boolean).join(' · ') || 'Board',
   book: 'Book details', attrs: 'Category details',
@@ -1167,6 +1177,8 @@ function RowCard({ row: r, index, issue, conflict, currencyCode, dupOf, currency
   const [sampleBusy, setSampleBusy] = useState(false);
   const [sampleError, setSampleError] = useState('');
   const chips = filledGroups(r, type);
+  const hasVar = type === 'physical' && !!r.variants?.enabled && r.variants.rows.length > 0;
+  const varPrices = hasVar ? r.variants.rows.map(v => Number(v.price)).filter(n => Number.isFinite(n)) : [];
   const name = r.title.trim() || r.fileName || `product ${index + 1}`;
   const moneyStep = currencyCode === 'PKR' ? 1 : 0.01;
   const priceErr = validatePrices({ price: r.free ? '0' : r.price, compareAt: r.compareAt, currency: currencyCode, free: r.free });
@@ -1273,7 +1285,17 @@ function RowCard({ row: r, index, issue, conflict, currencyCode, dupOf, currency
             <label htmlFor={`t-${r.id}`} className={lab}>Title</label>
             <input id={`t-${r.id}`} className={inp} disabled={lock} maxLength={200} value={r.title} onChange={e => onChange({ title: e.target.value })} placeholder="Product title" />
           </div>
-          <div className={`col-span-6 ${type === 'digital' ? 'lg:col-span-3' : 'lg:col-span-2'}`}>
+          {hasVar && (
+            <div className="col-span-12 lg:col-span-4">
+              <span className={lab}>Variants</span>
+              <button type="button" onClick={() => onOpenDetail('variants')} disabled={lock} data-testid="variants-summary"
+                className="w-full text-start rounded-lg border border-bone bg-cream/50 px-3 py-2 text-[13px] text-carbon cursor-pointer hover:bg-cream disabled:opacity-60">
+                <b>{r.variants.rows.length} variants</b>{varPrices.length > 0 && <> · from {currency} {Math.min(...varPrices).toLocaleString('en-US')}</>}
+                <span className="block text-[12px] text-slate">{r.variants.attrs.map(a => a.name).filter(Boolean).join(' x ')} - press to edit photos, prices and stock</span>
+              </button>
+            </div>
+          )}
+          <div className={`col-span-6 ${hasVar ? 'hidden' : ''} ${type === 'digital' ? 'lg:col-span-3' : 'lg:col-span-2'}`}>
             <div className="flex items-center justify-between gap-2">
               <label htmlFor={`p-${r.id}`} className={lab}>Price ({currency})</label>
               {type !== 'physical' && <label className="mb-1 inline-flex items-center gap-1 text-[12px] text-graphite cursor-pointer max-lg:py-2.5 max-lg:-my-2.5"><input type="checkbox" className="size-3.5 accent-brand-royal" disabled={lock} checked={r.free} data-testid="free-toggle" onChange={e => { const n = toggleRemember({ value: r.price, saved: r.savedPrice }, e.target.checked); onChange({ free: e.target.checked, price: n.value, savedPrice: n.saved }); }} />Free</label>}
@@ -1281,7 +1303,7 @@ function RowCard({ row: r, index, issue, conflict, currencyCode, dupOf, currency
             <input id={`p-${r.id}`} className={inp} type="number" min={0} step={moneyStep} inputMode="decimal" disabled={lock || r.free} value={r.free ? '' : r.price} placeholder={r.free ? 'Free' : ''} onChange={e => onChange({ price: e.target.value })} aria-invalid={!r.free && r.price.trim() !== '' && !!priceErr.price} />
           </div>
           {type === 'physical' && (
-            <div className="col-span-6 lg:col-span-2">
+            <div className={`col-span-6 lg:col-span-2 ${hasVar ? 'hidden' : ''}`}>
               <div className="flex items-center justify-between gap-2">
                 <label htmlFor={`s-${r.id}`} className={lab}>Stock quantity</label>
                 <label className="mb-1 inline-flex items-center gap-1 text-[12px] text-graphite cursor-pointer max-lg:py-2.5 max-lg:-my-2.5"><input type="checkbox" className="size-3.5 accent-brand-royal" disabled={lock} checked={r.unlimitedStock} data-testid="unlimited-toggle" onChange={e => { const n = toggleRemember({ value: r.stock, saved: r.savedStock }, e.target.checked); onChange({ unlimitedStock: e.target.checked, stock: n.value, savedStock: n.saved, zeroStockOk: false }); }} />Unlimited</label>

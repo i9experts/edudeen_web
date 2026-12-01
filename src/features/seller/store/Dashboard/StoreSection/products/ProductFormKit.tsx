@@ -188,7 +188,7 @@ export function TagInput({ tags, input, onInput, onAdd, onRemove }: {
 const MAX_VARIANT_OPTIONS = 10;
 const OTHER_ATTR = '__other_attr__';
 const MAX_OPTION_VALUE = 40;
-const VARIANT_PRESETS: Record<string, string[]> = {
+export const VARIANT_PRESETS: Record<string, string[]> = {
   Size: ['A4', 'A5', 'A3', 'Small', 'Medium', 'Large', 'Pocket', 'Jumbo'],
   Color: ['Black & White', 'Full Color', 'Red', 'Blue', 'Green', 'Yellow', 'White', 'Black'],
   Format: ['Paperback', 'Hardcover', 'Spiral', 'PDF', 'EPUB', 'Audio', 'Printed + Digital'],

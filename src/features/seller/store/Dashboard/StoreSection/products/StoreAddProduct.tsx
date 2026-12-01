@@ -32,6 +32,7 @@ import {
 } from './ProductWizard';
 import { ProductFormSteps } from './ProductFormSteps';
 import { AlertCircle } from 'lucide-react';
+import { EMPTY_VARIANTS, variantsError, variantsPayload, type VariantsState } from './variantUtils';
 
 const initPhys: PhysForm = {
   name: '', description: '', price: '', compareAtPrice: '',
@@ -57,6 +58,8 @@ const initDig: DigForm = {
 interface DraftSnapshot {
   pType: ProductType; phys: PhysForm; dig: DigForm; learning: typeof EMPTY_LEARNING; delivery: typeof EMPTY_DELIVERY;
   campaignIds: string[]; premiumPct: string; premiumOptOut: boolean; attributeValues: AttributeValuesState; categoryChoice: string | null;
+  /** Optional variants block (older drafts have none). */
+  variants?: VariantsState;
 }
 
 export default function StoreAddProduct() {
@@ -81,6 +84,7 @@ export default function StoreAddProduct() {
   const [error,             setError]             = useState('');
   const [phys,              setPhys]              = useState<PhysForm>(initPhys);
   const [dig,               setDig]               = useState<DigForm>(initDig);
+  const [variants,          setVariants]          = useState<VariantsState>(EMPTY_VARIANTS);
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [attributeValues,   setAttributeValues]   = useState<AttributeValuesState>({});
   const [learning,          setLearning]          = useState(EMPTY_LEARNING);
@@ -110,6 +114,11 @@ export default function StoreAddProduct() {
 
   const isDigitalFamily = isDigitalFamilyType(pType);
   const cur = pType === 'physical' ? phys : dig;
+  // Physical product sold in options: price / stock live in the variant rows instead of the single fields.
+  const variantsOn = pType === 'physical' && variants.enabled;
+  const firstVariant = variantsOn ? variants.rows[0] : undefined;
+  const effPrice = firstVariant ? firstVariant.price : cur.price;
+  const effCompare = firstVariant ? firstVariant.compareAt : cur.compareAtPrice;
 
   const changeCategory = (id: string) => {
     if (id === categoryId) return;
@@ -151,11 +160,16 @@ export default function StoreAddProduct() {
         out.push({ step: 1, message: 'Upload a free sample (or save as draft)', fieldId: 'fld-sample', publishOnly: true });
     }
     // free: this form documents "Enter 0 for a free resource", so a typed 0 is the seller's explicit free choice here.
-    const priceCheck = validatePrices({ price: cur.price, compareAt: cur.compareAtPrice, currency: store?.baseCurrency, free: true });
-    if (priceCheck.price) out.push({ step: 2, message: priceCheck.price, fieldId: 'ap-price' });
-    if (priceCheck.compareAt) out.push({ step: 2, message: priceCheck.compareAt, fieldId: 'ap-compare' });
+    if (variantsOn) {
+      const vErr = variantsError(variants, { currency: store?.baseCurrency });
+      if (vErr) out.push({ step: 2, message: vErr, fieldId: 'fld-variants' });
+    } else {
+      const priceCheck = validatePrices({ price: cur.price, compareAt: cur.compareAtPrice, currency: store?.baseCurrency, free: true });
+      if (priceCheck.price) out.push({ step: 2, message: priceCheck.price, fieldId: 'ap-price' });
+      if (priceCheck.compareAt) out.push({ step: 2, message: priceCheck.compareAt, fieldId: 'ap-compare' });
+    }
     if (pType === 'physical') {
-      const sErr = stockError(phys.stock, false);
+      const sErr = variantsOn ? null : stockError(phys.stock, false);
       if (sErr) out.push({ step: 2, message: sErr, fieldId: 'ap-stock' });
       const wErr = weightTextError(phys.shippingWeight);
       if (wErr) out.push({ step: 2, message: wErr, fieldId: 'ap-weight' });
@@ -179,7 +193,7 @@ export default function StoreAddProduct() {
     const pErr = premiumPercentError(premiumPct);
     if (pErr) out.push({ step: 4, message: pErr, fieldId: 'fld-offers' });
     // Owner rule: the normal sale must stay at least the admin's gap below the Premium discount (the API enforces it too).
-    const gapErr = premiumTerms ? premiumGapMessage(Number(cur.price), Number(cur.compareAtPrice), effectiveSellerPercent(premiumPct, storePremiumPct, premiumOptOut || campaignIds.length > 0), premiumTerms.minGapPercent) : null;
+    const gapErr = premiumTerms ? premiumGapMessage(Number(effPrice), Number(effCompare), effectiveSellerPercent(premiumPct, storePremiumPct, premiumOptOut || campaignIds.length > 0), premiumTerms.minGapPercent) : null;
     if (gapErr) out.push({ step: 4, message: gapErr, fieldId: 'fld-offers' });
     if (offerFlags.premiumBlank) out.push({ step: 4, message: PREMIUM_BLANK_MESSAGE, fieldId: 'fld-offers' });
     if (offerFlags.conflict) out.push({ step: 4, message: OFFER_CONFLICT_MESSAGE, fieldId: 'fld-offers' });
@@ -196,8 +210,8 @@ export default function StoreAddProduct() {
   }, [issues]);
 
   // ── Autosave to this device (never publishes) ───────────────────────────────
-  const snapshot = useMemo<DraftSnapshot>(() => ({ pType, phys, dig, learning, delivery, campaignIds, premiumPct, premiumOptOut, attributeValues, categoryChoice }),
-    [pType, phys, dig, learning, delivery, campaignIds, premiumPct, premiumOptOut, attributeValues, categoryChoice]);
+  const snapshot = useMemo<DraftSnapshot>(() => ({ pType, phys, dig, learning, delivery, campaignIds, premiumPct, premiumOptOut, attributeValues, categoryChoice, variants }),
+    [pType, phys, dig, learning, delivery, campaignIds, premiumPct, premiumOptOut, attributeValues, categoryChoice, variants]);
   const hasContent = touched && !!(cur.name || cur.price || cur.description || cur.images.length || dig.files.length || learning.curricula.length || learning.classFrom || learning.classTo);
   // useDraftAutosave already pauses writing while `restorable` (the Continue / Start fresh banner) is unanswered, so the old draft is never overwritten.
   const draft = useDraftAutosave<DraftSnapshot>(`edudeen:add-product:${storeId}`, snapshot, hasContent, true);
@@ -206,7 +220,7 @@ export default function StoreAddProduct() {
   const restoreDraft = () => {
     const r = draft.restorable?.data;
     if (!r) return;
-    setPType(r.pType); setPhys({ ...initPhys, ...r.phys }); setDig({ ...initDig, ...r.dig });
+    setPType(r.pType); setPhys({ ...initPhys, ...r.phys }); setDig({ ...initDig, ...r.dig }); setVariants({ ...EMPTY_VARIANTS, ...(r.variants ?? {}) });
     setLearning({ ...EMPTY_LEARNING, ...r.learning }); setDelivery({ format: r.delivery?.format === 'course' ? 'course' : 'download' });
     setCampaignIds(r.campaignIds ?? []); setPremiumPct(r.premiumPct ?? ''); setPremiumOptOut(!!r.premiumOptOut);
     setAttributeValues(r.attributeValues ?? {}); setCategoryChoice(r.categoryChoice ?? null);
@@ -225,7 +239,7 @@ export default function StoreAddProduct() {
       if (found[0].fieldId === 'fld-schedule') setShowScheduleModal(true);
       return;
     }
-    if (pType === 'physical' && (!phys.name || !phys.price || !phys.stock)) { setError('Name, price, and stock are required.'); return; }
+    if (pType === 'physical' && (!phys.name || (!variantsOn && (!phys.price || !phys.stock)))) { setError('Name, price, and stock are required.'); return; }
     if (pType !== 'physical' && (!dig.name  || !dig.price))                  { setError('Name and price are required.'); return; }
     setSaving(true);
     try {
@@ -238,13 +252,15 @@ export default function StoreAddProduct() {
           scheduledAt: finalStatus === 'scheduled' ? pktWallToIso(phys.scheduledAt) : null,
           parcelType: phys.parcelType, packageCm: packageCmPayload(phys.pkgL, phys.pkgW, phys.pkgH), dispatchDaysOverride: dispatchOverridePayload(phys.dispatchDays),
           ...learningPayload(learning),
-          variants: [{
-            price: Number(phys.price),
-            compareAtPrice: phys.compareAtPrice ? Number(phys.compareAtPrice) : null,
-            options: phys.options,
-            stock: Number(phys.stock),
-            shippingWeight: `${parseWeightKg(phys.shippingWeight)} kg`,
-          }],
+          variants: variantsOn
+            ? variantsPayload(variants, `${parseWeightKg(phys.shippingWeight)} kg`)
+            : [{
+              price: Number(phys.price),
+              compareAtPrice: phys.compareAtPrice ? Number(phys.compareAtPrice) : null,
+              options: phys.options,
+              stock: Number(phys.stock),
+              shippingWeight: `${parseWeightKg(phys.shippingWeight)} kg`,
+            }],
         });
         const note = reviewNoticeText(res); if (note) toast.info(note);
         const created = res.data.defaultVariant ?? res.data.variants?.find(v => v.isDefault) ?? res.data.variants?.[0];
@@ -305,8 +321,12 @@ export default function StoreAddProduct() {
     // Same `issues` list as the missing counter and the stepper, so the three can never disagree.
     { label: 'Photos', value: cur.images.length ? `${cur.images.length} added` : issues.some(i => i.fieldId === 'fld-photos') ? 'Missing (required to publish)' : 'None yet (optional for a draft)', step: 1, ok: cur.images.length > 0 || !issues.some(i => i.fieldId === 'fld-photos') },
     ...(isDigitalFamily ? [{ label: 'Files', value: dig.files.length ? `${dig.files.length} uploaded` : delivery.format === 'download' ? 'None yet' : 'None', step: 1, ok: !(delivery.format === 'download' && cur.status !== 'draft' && dig.files.length === 0) }] : []),
-    { label: 'Price', value: cur.price === '' ? 'Missing' : `${currencySymbol} ${cur.price}${cur.compareAtPrice ? ` (was ${currencySymbol} ${cur.compareAtPrice})` : ''}`, step: 2, ok: cur.price !== '' },
-    ...(pType === 'physical' ? [{ label: 'Stock', value: phys.stock === '' ? 'Missing' : phys.stock, step: 2, ok: phys.stock !== '' }] : []),
+    ...(variantsOn
+      ? [{ label: 'Variants', value: `${variants.rows.length} variant${variants.rows.length === 1 ? '' : 's'}`, step: 2, ok: !variantsError(variants, { currency: store?.baseCurrency }) }]
+      : [
+        { label: 'Price', value: cur.price === '' ? 'Missing' : `${currencySymbol} ${cur.price}${cur.compareAtPrice ? ` (was ${currencySymbol} ${cur.compareAtPrice})` : ''}`, step: 2, ok: cur.price !== '' },
+        ...(pType === 'physical' ? [{ label: 'Stock', value: phys.stock === '' ? 'Missing' : phys.stock, step: 2, ok: phys.stock !== '' }] : []),
+      ]),
     { label: 'Category', value: [rootCategory?.name, subName].filter(Boolean).join(' › ') || 'Not chosen', step: 3 },
     ...(isDigitalFamily && (learning.classFrom || learning.classTo) ? [{ label: 'Classes', value: [learning.classFrom, learning.classTo].filter((c, i, a) => c && a.indexOf(c) === i).map(c => CLASS_LEVELS.find(l => l.value === c)?.label ?? c).join(' – '), step: 3 }] : []),
     ...(isDigitalFamily && delivery.format === 'course' ? [{ label: 'Course', value: 'Lessons are added in step 6 (Course builder) right after you save', step: COURSE_STEP_INDEX }] : []),
@@ -354,6 +374,7 @@ export default function StoreAddProduct() {
               storeId={storeId} store={store} currencySymbol={currencySymbol}
               pType={pType} setPType={setPType} supports={{ physical: supportsPhysical, digital: supportsDigital }}
               phys={phys} dig={dig} sp={sp} sd={sd}
+              variants={{ value: variants, onChange: setVariants }}
               delivery={delivery} setDelivery={setDelivery} learning={learning} setLearning={setLearning}
               offers={{ storePremiumPct, premiumPct, setPremiumPct, premiumOptOut, setPremiumOptOut, campaignIds, setCampaignIds: v => setCampaignIds(v), onFlags: setOfferFlags }}
               category={{ categories, loading: catLoading, error: catError, refetch: refetchCats, categoryId, rootName: rootCategory?.name ?? '', subcategories, change: changeCategory }}
@@ -400,7 +421,7 @@ export default function StoreAddProduct() {
 
   function previewData() {
     return {
-      name: cur.name, images: cur.images, price: cur.price, compareAtPrice: cur.compareAtPrice, currency: store?.baseCurrency,
+      name: cur.name, images: cur.images, price: effPrice, compareAtPrice: effCompare, currency: store?.baseCurrency,
       productType: pType, deliveryFormat: delivery.format,
       premiumPercent: campaignIds.length ? 0 : effectiveSellerPercent(premiumPct, storePremiumPct, premiumOptOut),
       ageMin: learning.ageMin, ageMax: learning.ageMax, classFrom: learning.classFrom, classTo: learning.classTo, coverStyle: learning.coverStyle || undefined, imageFit: learning.imageFit, storeName: store?.name,

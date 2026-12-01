@@ -20,6 +20,8 @@ import {
   Block, F, MoreOptions, Toggle, TagInput, VariantOptionsField, inp, ta, isDigitalFamilyType, packageSizeError, dispatchOverrideError,
   type DigForm, type PhysForm, type ProductStatus, type ProductType,
 } from './ProductFormKit';
+import { VariantsEditor } from './VariantsEditor';
+import type { VariantsState } from './variantUtils';
 import { COURSE_STEP_INDEX, IssueLinks, StepPanel, SummaryRows, type WizardIssue } from './ProductWizard';
 import { FieldErrorsContext } from './fieldErrorsContext';
 import { suggestCoverStyle } from '@/constants/coverStyle';
@@ -46,6 +48,8 @@ export interface ProductFormStepsProps {
   phys: PhysForm; dig: DigForm;
   sp: <K extends keyof PhysForm>(k: K, v: PhysForm[K]) => void;
   sd: <K extends keyof DigForm>(k: K, v: DigForm[K]) => void;
+  /** Optional "options / variants" block (physical only). When switched on, price and stock are set per variant. */
+  variants?: { value: VariantsState; onChange: (v: VariantsState) => void; lockAttrNames?: boolean; showToggle?: boolean };
 
   delivery: DeliveryState; setDelivery: (v: DeliveryState) => void;
   learning: LearningValue; setLearning: (v: LearningValue) => void;
@@ -87,6 +91,7 @@ export function ProductFormSteps(p: ProductFormStepsProps) {
     if (pType === 'physical') sp(k, v); else sd(k, v as unknown as DigForm[K]);
   };
   const digitalAvailable = p.supports.digital;
+  const variantsOn = pType === 'physical' && !!p.variants?.value.enabled;
   const discountPct = (() => {
     const pr = Number(cur.price), c = Number(cur.compareAtPrice);
     return pr > 0 && c > pr ? Math.round((1 - pr / c) * 100) : null;
@@ -228,6 +233,12 @@ export function ProductFormSteps(p: ProductFormStepsProps) {
       {/* ── 3. Price & stock ─────────────────────────────────────────── */}
       <StepPanel active={step === 2}>
         {banner(2)}
+        {pType === 'physical' && p.variants && (
+          <Block id="fld-variants" title="Options (optional)" need="optional" hint="Does it come in sizes, colours or formats? Add the options first, then set a photo, price and stock for each variant.">
+            <VariantsEditor value={p.variants.value} onChange={p.variants.onChange} currencySymbol={currencySymbol} currency={p.store?.baseCurrency} lockAttrNames={p.variants.lockAttrNames} showToggle={p.variants.showToggle} idPrefix="ap-var" />
+          </Block>
+        )}
+        {!variantsOn && (
         <Block title="Price" need="required" hint={`Prices are in your store's currency (${currencySymbol}). Enter 0 for a free resource.`}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <F label={`Price (${currencySymbol})`} req htmlFor="ap-price">
@@ -244,13 +255,16 @@ export function ProductFormSteps(p: ProductFormStepsProps) {
             </div>
           )}
         </Block>
+        )}
 
         {pType === 'physical' && (
-          <Block title="Stock & options" need="required" hint="How many you have, and any options buyers can choose between.">
+          <Block title={variantsOn ? 'Shipping' : 'Stock & options'} need="required" hint={variantsOn ? 'Weight and parcel details are shared by all variants.' : 'How many you have, and any options buyers can choose between.'}>
             <div className="flex flex-col gap-4">
+              {!variantsOn && (
               <F label="Stock quantity" req htmlFor="ap-stock">
                 <input id="ap-stock" type="number" min="0" inputMode="numeric" value={phys.stock} onChange={e => sp('stock', e.target.value)} placeholder="0" className={`${inp} sm:max-w-[240px]`} />
               </F>
+              )}
               <F label="Shipping weight" req htmlFor="ap-weight" hint="Required. Used to work out the delivery charge (minimum 1 g, maximum 50 kg).">
                 <WeightField id="ap-weight" value={phys.shippingWeight} onChange={v => sp('shippingWeight', v)} />
               </F>
@@ -277,9 +291,11 @@ export function ProductFormSteps(p: ProductFormStepsProps) {
                 <input id="ap-dispatch" type="number" min="1" max="7" step="1" inputMode="numeric" value={phys.dispatchDays ?? ''} onChange={e => sp('dispatchDays', e.target.value)} placeholder="Store default" className={` sm:max-w-[240px]`} />
                 {dispatchOverrideError(phys.dispatchDays) && <p role="alert" className="text-[12px] text-error mt-1.5">{dispatchOverrideError(phys.dispatchDays)}</p>}
               </F>
+              {!variantsOn && (
               <F label="Variant attributes">
                 <VariantOptionsField options={phys.options} onChange={v => sp('options', v)} />
               </F>
+              )}
             </div>
           </Block>
         )}

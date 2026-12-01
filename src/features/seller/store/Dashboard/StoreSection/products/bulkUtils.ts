@@ -10,10 +10,11 @@ import { isbnError, pagesError, tiersError, EMPTY_TIERS, BOOK_DETAIL_LIMITS, typ
 import { premiumPercentError } from './PremiumPriceField';
 import { packageSizeError, dispatchOverrideError, type ProductVideoValue, type ParcelType } from './ProductFormKit';
 import type { AttributeValuesState } from './attributeFormUtils';
+import { EMPTY_VARIANTS, variantsError, type VariantsState } from './variantUtils';
 
 /** Pure helpers + types for the seller bulk upload (kept UI-free so they are easy to test). */
 
-export const MAX_BULK_FILES = 50; // products (rows) per batch
+export const MAX_BULK_FILES = 500; // products (rows) per batch
 export const MAX_BULK_PHOTOS = 100;
 export const MAX_DOC_BYTES = 500 * 1024 * 1024; // same cap as the digital product upload endpoint
 export const MAX_PHOTO_BYTES = 10 * 1024 * 1024; // same cap as the product photo uploader
@@ -32,9 +33,9 @@ export type CreateState = 'idle' | 'creating' | 'created' | 'failed';
 export type DetailGroup =
   | 'price' | 'photos' | 'tags' | 'inventory' | 'download' | 'age' | 'series'
   | 'descImages' | 'samplePages' | 'video' | 'board' | 'book' | 'cardStyle' | 'attrs'
-  | 'offers' | 'publishing' | 'parcel' | 'license' | 'extraFiles';
+  | 'offers' | 'publishing' | 'parcel' | 'license' | 'extraFiles' | 'variants';
 /** Groups edited in BulkExtraDetailModal (the older ones keep their own modal). */
-export const EXTRA_GROUPS: DetailGroup[] = ['descImages', 'samplePages', 'video', 'board', 'book', 'cardStyle', 'attrs', 'offers', 'publishing', 'parcel', 'license', 'extraFiles'];
+export const EXTRA_GROUPS: DetailGroup[] = ['variants', 'descImages', 'samplePages', 'video', 'board', 'book', 'cardStyle', 'attrs', 'offers', 'publishing', 'parcel', 'license', 'extraFiles'];
 
 export interface BulkRow {
   id: string;
@@ -110,6 +111,12 @@ export interface BulkRow {
   extraFiles: PrivateUploadData[];
   /** Category attribute values (attributeDefinitionId -> values). */
   attrs: AttributeValuesState;
+  /** Physical only, optional: options (Size, Colour...) -> one variant per combination with its own photo, price and stock. */
+  variants: VariantsState;
+  /** From an Excel template: false = save this row as a draft even when the batch is published. undefined = follow the batch button. */
+  sheetPublish?: boolean;
+  /** Row number in the uploaded template (for messages). */
+  sheetRow?: number;
   createState: CreateState;
   createError: string;
   productId: string;
@@ -173,7 +180,7 @@ export function blankRow(file?: { name: string; size: number }, hasFile = true):
     author: '', publisher: '', edition: '', pages: '', isbn: '', binding: '', coverStyle: '', imageFit: 'cover',
     premiumPct: '', premiumOptOut: false, campaignIds: [], scheduledAt: '', listed: true,
     parcelType: 'standard', pkgL: '', pkgW: '', pkgH: '', dispatchDays: '', options: [],
-    licenseType: 'personal', tiers: EMPTY_TIERS, pdfStamping: true, previewEnabled: true, extraFiles: [], attrs: {},
+    licenseType: 'personal', tiers: EMPTY_TIERS, pdfStamping: true, previewEnabled: true, extraFiles: [], attrs: {}, variants: EMPTY_VARIANTS,
     createState: 'idle', createError: '', productId: '', createdStatus: '',
   };
 }
@@ -249,12 +256,16 @@ export function rowIssue(row: BulkRow, ctx: RowContext): string | null {
   const dErr = descriptionError(row.description);
   if (dErr) return dErr;
   const free = row.free && ctx.type !== 'physical'; // physical products have no Free option
-  const pc = validatePrices({ price: free ? '0' : row.price, compareAt: row.compareAt, currency: ctx.currency, free });
+  const useVariants = ctx.type === 'physical' && row.variants.enabled && row.variants.rows.length > 0;
+  if (ctx.type === 'physical' && row.variants.enabled) { const ve = variantsError(row.variants, { currency: ctx.currency }); if (ve) return ve; }
+  const pc = useVariants ? {} as { price?: string; compareAt?: string } : validatePrices({ price: free ? '0' : row.price, compareAt: row.compareAt, currency: ctx.currency, free });
   if (pc.price) return pc.price;
   if (ctx.type === 'physical') {
-    const sErr = stockError(row.stock, row.unlimitedStock);
-    if (sErr) return sErr;
-    if (!row.unlimitedStock && Number(row.stock) === 0 && !row.zeroStockOk) return ZERO_STOCK_MESSAGE;
+    if (!useVariants) {
+      const sErr = stockError(row.stock, row.unlimitedStock);
+      if (sErr) return sErr;
+      if (!row.unlimitedStock && Number(row.stock) === 0 && !row.zeroStockOk) return ZERO_STOCK_MESSAGE;
+    }
     const wErr = weightError(row.weight, row.weightUnit);
     if (wErr) return wErr;
   }
@@ -270,7 +281,7 @@ export function rowIssue(row: BulkRow, ctx: RowContext): string | null {
   const xErr = extraFieldsError(row, ctx.type);
   if (xErr) return xErr;
   if (row.linkExpiryDays.trim() !== '' && (!Number.isInteger(Number(row.linkExpiryDays)) || Number(row.linkExpiryDays) < 1)) return 'Link expiry must be a whole number of days';
-  const pr = rowPremiumConflict(row, ctx);
+  const pr = useVariants ? null : rowPremiumConflict(row, ctx);
   if (pr) return pr.short;
   return null;
 }
@@ -287,6 +298,7 @@ export function groupsFor(type: BulkType): GroupDef[] {
   const phys = type === 'physical';
   const g = (section: string, key: DetailGroup, label: string, hint: string): GroupDef => ({ section, key, label, hint });
   return [
+    ...(phys ? [g('Price & photos', 'variants', 'Options & variants', 'Size, colour... each with its own photo, price and stock')] : []),
     g('Price & photos', 'price', 'Compare-at price', 'The old price, shown crossed out'),
     g('Price & photos', 'photos', 'Photos', 'Cover and more photos'),
     g('Price & photos', 'video', 'Product video', 'One short video on the product page'),
@@ -313,6 +325,7 @@ export function groupsFor(type: BulkType): GroupDef[] {
 /** Optional groups the seller has filled in on this row (shown as chips). */
 export function filledGroups(r: BulkRow, type: BulkType): DetailGroup[] {
   const out: DetailGroup[] = [];
+  if (r.variants?.enabled && r.variants.rows.length > 1) out.push('variants');
   if (r.compareAt.trim()) out.push('price');
   if (r.images.length) out.push('photos');
   if (r.video) out.push('video');
