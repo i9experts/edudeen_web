@@ -11,6 +11,7 @@ import { AnalyticsErrorState } from '@/components/comman/analytics/AnalyticsErro
 import { formatDate } from '@/components/comman/analytics/format';
 import { formatMoneyCompact } from '@/utils/currency';
 import { FinanceStatusBadge } from '../../components/finance/FinanceStatusBadge';
+import { usePageSize } from '@/hooks/usePageSize';
 
 const STATUS_OPTIONS = [
   { value: '', label: 'All statuses' },
@@ -23,7 +24,8 @@ const STATUS_OPTIONS = [
 export function FinancePayoutsTab() {
   const [status, setStatus] = useUrlParam('payoutStatus');
   const [page, setPage] = useUrlPage('payoutPage');
-  const queue = useAdminPayoutQueue({ status: (status || undefined) as never, page, limit: 15 });
+  const [perPage, setPerPage] = usePageSize('admin.finance.payouts');
+  const queue = useAdminPayoutQueue({ status: (status || undefined) as never, page, limit: perPage });
   const { approvePayout, rejectPayout, retryPayout, processingId, error } = useAdminPayoutActions();
   const clearing = useAdminProcessClearing();
 
@@ -156,7 +158,7 @@ export function FinancePayoutsTab() {
             title: 'No payouts yet',
             description: 'Payout requests from sellers will appear here.',
           }}
-          pagination={{ page, total: queue.data?.total ?? 0, perPage: 15, onChange: setPage, label: 'payouts' }}
+          pagination={{ page, total: queue.data?.total ?? 0, perPage, onChange: setPage, onPerPageChange: (n: number) => { setPerPage(n); setPage(1); }, label: 'payouts' }}
         />
       )}
 

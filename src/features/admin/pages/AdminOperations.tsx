@@ -9,13 +9,14 @@ import { Select } from '@/components/comman/ui/Input';
 import { SearchInput } from '@/components/comman/ui/SearchInput';
 import { SkeletonBox } from '@/components/comman/ui/SkeletonBox';
 import { Pagination } from '@/components/comman/ui/Pagination';
+import { PageSizeSelect } from '@/components/comman/ui/PageSizeSelect';
+import { usePageSize } from '@/hooks/usePageSize';
 import {
   apiOpsManagers, apiOpsOverview, flagOf, formatMinutes,
   type OpsManager, type OpsOverview, type OpsQuery, type OpsRow, type OpsSort,
 } from '@/api/services/operations';
 import { HealthPill } from '@/features/admin/components/opsShared';
 
-const PER_PAGE = 25;
 
 /** Number that turns red (breach) or amber (attention) — a plain dash when zero. */
 function Num({ n, tone = 'error' }: { n: number; tone?: 'error' | 'warning' }) {
@@ -40,14 +41,15 @@ export function AdminOperations() {
   usePageTitle('Seller operations');
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
+  const [perPage, setPerPage] = usePageSize('admin.operations');
   const query: OpsQuery = useMemo(() => {
     const p = (k: string) => params.get(k) || undefined;
     return {
       type: p('type') as OpsQuery['type'], region: p('region') as OpsQuery['region'], manager: p('manager'),
       attention: p('attention') === '1' ? '1' : undefined, level: p('level') as OpsQuery['level'],
-      q: p('q'), sort: (p('sort') as OpsSort) ?? 'attention', page: Number(p('page')) || 1, limit: PER_PAGE,
+      q: p('q'), sort: (p('sort') as OpsSort) ?? 'attention', page: Number(p('page')) || 1, limit: perPage,
     };
-  }, [params]);
+  }, [params, perPage]);
 
   const [data, setData] = useState<OpsOverview | null>(null);
   const [managers, setManagers] = useState<OpsManager[]>([]);
@@ -213,7 +215,10 @@ export function AdminOperations() {
 
             <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-slate">
               <span>{data.total} store{data.total === 1 ? '' : 's'} · updated {updatedAt} (refreshes every few minutes)</span>
-              <Pagination page={query.page ?? 1} total={data.total} perPage={PER_PAGE} onChange={p => update({ page: String(p) }, true)} />
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <PageSizeSelect value={perPage} onChange={n => { setPerPage(n); update({}); }} />
+                <Pagination page={query.page ?? 1} total={data.total} perPage={perPage} onChange={p => update({ page: String(p) }, true)} />
+              </div>
             </div>
           </>
         )}

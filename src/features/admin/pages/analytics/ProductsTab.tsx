@@ -13,6 +13,7 @@ import type { BaseAnalyticsParams, ProductPerformanceRow, TopProductRow } from '
 import { AnalyticsErrorState } from '@/components/comman/analytics/AnalyticsErrorState';
 import { ChartCardSkeleton, TableCardSkeleton } from '@/components/comman/analytics/AnalyticsSkeletons';
 import { formatCurrency } from '@/components/comman/analytics/format';
+import { usePageSize } from '@/hooks/usePageSize';
 
 const SORT_OPTIONS = [
   { value: 'revenue', label: 'Sort by revenue' },
@@ -31,6 +32,7 @@ export function ProductsTab({ params }: { params: BaseAnalyticsParams }) {
   const [categoryId, setCategoryId] = useState('');
   const [categoryOptions, setCategoryOptions] = useState<{ value: string; label: string }[]>([]);
   const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = usePageSize('admin.analytics.products');
 
   useEffect(() => {
     apiGetCategoryTree()
@@ -40,7 +42,7 @@ export function ProductsTab({ params }: { params: BaseAnalyticsParams }) {
 
   const topProducts = useAdminAnalyticsTopProducts({ ...params, limit: 10, sort, categoryId: categoryId || undefined });
   const topCategories = useAdminAnalyticsTopCategories({ ...params, limit: 8, sort });
-  const performance = useAdminAnalyticsProductPerformance({ ...params, page, limit: 10, categoryId: categoryId || undefined });
+  const performance = useAdminAnalyticsProductPerformance({ ...params, page, limit: perPage, categoryId: categoryId || undefined });
   const inventory = useAdminAnalyticsInventoryInsights(params);
 
   const productColumns: TableColumn<TopProductRow>[] = [
@@ -121,8 +123,9 @@ export function ProductsTab({ params }: { params: BaseAnalyticsParams }) {
             pagination={{
               page,
               total: performance.data?.pagination.total ?? 0,
-              perPage: 10,
+              perPage,
               onChange: setPage,
+              onPerPageChange: (n: number) => { setPerPage(n); setPage(1); },
               label: 'products',
             }}
           />

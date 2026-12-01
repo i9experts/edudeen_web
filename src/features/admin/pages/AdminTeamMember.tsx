@@ -6,6 +6,8 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { AdminPageHeader } from '@/components/comman/ui/AdminPageHeader';
 import { SkeletonBox } from '@/components/comman/ui/SkeletonBox';
 import { Pagination } from '@/components/comman/ui/Pagination';
+import { PageSizeSelect } from '@/components/comman/ui/PageSizeSelect';
+import { usePageSize } from '@/hooks/usePageSize';
 import { apiOpsTeamMember, formatMinutes, type TeamMemberDetail } from '@/api/services/operations';
 import { HealthPill } from '@/features/admin/components/opsShared';
 import { Metric, PeriodSwitch } from '@/features/admin/components/teamShared';
@@ -17,6 +19,7 @@ export function AdminTeamMember() {
   const [params, setParams] = useSearchParams();
   const days = parsePeriod(params.get('days'));
   const page = Math.max(1, Number(params.get('page')) || 1);
+  const [perPage, setPerPage] = usePageSize('admin.teamTimeline');
   const [data, setData] = useState<TeamMemberDetail | null>(null);
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
@@ -25,11 +28,11 @@ export function AdminTeamMember() {
 
   useEffect(() => {
     let alive = true;
-    apiOpsTeamMember(adminId, days, page)
+    apiOpsTeamMember(adminId, days, page, perPage)
       .then(r => { if (alive) { setData(r.data); setError(''); } })
       .catch((e: unknown) => { if (alive) setError(e instanceof Error ? e.message : 'Could not load this team member.'); });
     return () => { alive = false; };
-  }, [adminId, days, page, reload]);
+  }, [adminId, days, page, perPage, reload]);
 
   const set = (patch: Record<string, string>) => setParams(prev => { const n = new URLSearchParams(prev); Object.entries(patch).forEach(([k, v]) => n.set(k, v)); return n; }, { replace: true });
 
@@ -107,8 +110,11 @@ export function AdminTeamMember() {
                   ))}
                 </ol>
               )}
-              {data.timeline.total > data.timeline.limit && (
-                <Pagination page={page} total={data.timeline.total} perPage={data.timeline.limit} onChange={p => set({ page: String(p) })} />
+              {data.timeline.total > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                  <PageSizeSelect value={perPage} onChange={n => { setPerPage(n); set({ page: '1' }); }} />
+                  <Pagination page={page} total={data.timeline.total} perPage={data.timeline.limit} onChange={p => set({ page: String(p) })} />
+                </div>
               )}
             </section>
           </>

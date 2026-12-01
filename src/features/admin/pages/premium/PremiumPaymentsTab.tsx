@@ -8,8 +8,8 @@ import {
 } from '@/api/services/adminPremium';
 import type { BadgeColor } from '@/types';
 import { useLoad, money, fmtDateTime } from './useLoad';
+import { usePageSize } from '@/hooks/usePageSize';
 
-const PAGE_SIZE = 20;
 const STATUS_META: Record<PremiumPaymentStatus, { label: string; color: BadgeColor }> = {
   pending: { label: 'Pending review', color: 'yellow' },
   awaiting_proof: { label: 'Awaiting proof', color: 'gray' },
@@ -97,10 +97,11 @@ function ReviewModal({ payment, onClose, onDone }: { payment: AdminPremiumPaymen
 export function PremiumPaymentsTab({ initialStatus }: { initialStatus: string }) {
   const [status, setStatus] = useState(initialStatus);
   const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = usePageSize('admin.premium.payments');
   const [viewing, setViewing] = useState<AdminPremiumPayment | null>(null);
   const { data, loading, error, refetch } = useLoad(
-    () => apiAdminPremiumPayments({ status: status || undefined, page, limit: PAGE_SIZE }).then(r => r.data),
-    [status, page],
+    () => apiAdminPremiumPayments({ status: status || undefined, page, limit: perPage }).then(r => r.data),
+    [status, page, perPage],
   );
   // The API returns oldest first; keep the queue order but float pending to the top of the page.
   const rows = [...(data?.payments ?? [])].sort((a, b) => Number(b.status === 'pending') - Number(a.status === 'pending'));
@@ -124,7 +125,7 @@ export function PremiumPaymentsTab({ initialStatus }: { initialStatus: string })
         <div className="px-4 py-6 text-center"><p className="text-[13px] text-error mb-2">{error}</p><Button variant="outline" size="sm" onClick={() => refetch()}>Try again</Button></div>
       ) : (
         <Table columns={columns} data={rows} keyExtractor={p => p._id} loading={loading} onRowClick={setViewing}
-          pagination={{ page, total: data?.total ?? 0, perPage: PAGE_SIZE, onChange: setPage, label: 'payments' }}
+          pagination={{ page, total: data?.total ?? 0, perPage, onChange: setPage, onPerPageChange: (n: number) => { setPerPage(n); setPage(1); }, label: 'payments' }}
           emptyState={{ icon: <Landmark size={28} className="text-slate" />, title: status === 'pending' ? 'No payments waiting for review' : 'No Premium payments found', description: 'Bank-transfer proofs for Premium show up here.' }} />
       )}
       {viewing && <ReviewModal payment={viewing} onClose={() => setViewing(null)} onDone={() => { setViewing(null); refetch(); }} />}

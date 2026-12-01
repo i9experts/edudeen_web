@@ -1,6 +1,7 @@
 import { type KeyboardEvent, type ReactNode } from 'react';
 import { clsx } from 'clsx';
 import { ChevronUp, ChevronDown, ArrowUpDown, Inbox } from 'lucide-react';
+import { PageSizeSelect } from './PageSizeSelect';
 import { Pagination } from './Pagination';
 import { SkeletonBox } from './SkeletonBox';
 import { EmptyState } from './EmptyState';
@@ -24,6 +25,8 @@ export interface TablePagination {
   perPage?: number;
   onChange: (page: number) => void;
   label?:   string;
+  /** Shows a "Rows per page" dropdown (25 / 50 / 100) in the footer. The caller reloads with the new size from page 1. */
+  onPerPageChange?: (perPage: number) => void;
 }
 
 export interface TableSort {
@@ -80,7 +83,8 @@ const BP = {
   lg: { table: 'lg:block', cards: 'lg:hidden' },
 } as const;
 
-/** Single-line cell text with ellipsis and a tooltip - use for IDs/names inside ender. */
+/** Single-line cell text with ellipsis and a tooltip - use for IDs/names inside 
+ender. */
 export function CellText({ children, max = 220, className }: { children: ReactNode; max?: number; className?: string }) {
   return <span className={clsx('block truncate whitespace-nowrap', className)} style={{ maxWidth: max }} title={typeof children === 'string' || typeof children === 'number' ? String(children) : undefined}>{children}</span>;
 }
@@ -340,9 +344,12 @@ export function Table<T = Record<string, unknown>>({
       {/* Pagination footer */}
       {!loading && data.length > 0 && pagination && pagination.total > 0 && (
         <div className="px-5 py-3 border-t border-bone flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-4">
-          <span className="text-[12px] text-slate whitespace-nowrap">
-            Showing {start}–{end} of {pagination.total.toLocaleString()} {label}
-          </span>
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-2">
+            <span className="text-[12px] text-slate whitespace-nowrap">
+              Showing {start}–{end} of {pagination.total.toLocaleString()} {label}
+            </span>
+            {pagination.onPerPageChange && <PageSizeSelect value={perPage} onChange={pagination.onPerPageChange} />}
+          </div>
           <Pagination
             page={pagination.page}
             total={pagination.total}

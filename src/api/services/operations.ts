@@ -159,5 +159,5 @@ export interface MyQueue {
 export interface QueueParcel { storeId: string; storeName: string; orderId: string; orderNumber: string; status: string; buyerCountry: string | null; createdAt: string; dueAt: string | null; hoursToDue: number | null; shippedBy: 'seller' | 'edudeen' }
 
 export const apiOpsTeam = (days: TeamPeriod, refresh?: boolean) => client.get<never, Res<TeamList>>('/api/admin/operations/team', { params: { days, ...(refresh ? { refresh: '1' } : {}) } });
-export const apiOpsTeamMember = (adminId: string, days: TeamPeriod, page = 1) => client.get<never, Res<TeamMemberDetail>>(`/api/admin/operations/team/${adminId}`, { params: { days, page } });
+export const apiOpsTeamMember = (adminId: string, days: TeamPeriod, page = 1, limit?: number) => client.get<never, Res<TeamMemberDetail>>(`/api/admin/operations/team/${adminId}`, { params: { days, page, limit } });
 export const apiOpsMyQueue = () => client.get<never, Res<MyQueue>>('/api/admin/operations/my-queue');

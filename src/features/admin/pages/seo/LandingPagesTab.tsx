@@ -11,10 +11,12 @@ import { Table, type TableColumn } from '@/components/comman/ui/Table';
 import { AnalyticsErrorState } from '@/components/comman/analytics/AnalyticsErrorState';
 import { useSeoLandingPages, useSeoLandingPageMutations } from '@/hooks/admin/seo/useSeoLandingPages';
 import type { LandingPageRow } from '@/api/services/seo/admin/landingPages.service';
+import { usePageSize } from '@/hooks/usePageSize';
 
 export function LandingPagesTab() {
   const [page, setPage] = useState(1);
-  const { data, loading, error, refetch } = useSeoLandingPages({ page, limit: 20 });
+  const [perPage, setPerPage] = usePageSize('admin.seo.landingPages');
+  const { data, loading, error, refetch } = useSeoLandingPages({ page, limit: perPage });
   const { createLandingPage, updateLandingPage, deleteLandingPage, submitting } = useSeoLandingPageMutations();
 
   const [editing, setEditing] = useState<LandingPageRow | 'new' | null>(null);
@@ -83,8 +85,9 @@ export function LandingPagesTab() {
             pagination={data ? {
               page: data.pagination.page,
               total: data.pagination.total,
-              perPage: data.pagination.limit,
+              perPage,
               onChange: setPage,
+              onPerPageChange: (n: number) => { setPerPage(n); setPage(1); },
               label: 'pages',
             } : undefined}
           />

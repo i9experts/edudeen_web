@@ -7,6 +7,7 @@ import { TableCardSkeleton } from '@/components/comman/analytics/AnalyticsSkelet
 import { formatDate } from '@/components/comman/analytics/format';
 import { formatMoneyCompact } from '@/utils/currency';
 import { FinanceStatusBadge } from './FinanceStatusBadge';
+import { usePageSize } from '@/hooks/usePageSize';
 
 interface SellerFinancialDetailsModalProps {
   storeId: string;
@@ -16,7 +17,8 @@ interface SellerFinancialDetailsModalProps {
 export function SellerFinancialDetailsModal({ storeId, onClose }: SellerFinancialDetailsModalProps) {
   const details = useAdminSellerFinancialDetails(storeId);
   const [page, setPage] = useState(1);
-  const transactions = useAdminSellerTransactions(storeId, { page, limit: 10 });
+  const [perPage, setPerPage] = usePageSize('admin.sellerTransactions');
+  const transactions = useAdminSellerTransactions(storeId, { page, limit: perPage });
   const { createManualPayout, submitting, error: manualError } = useAdminManualPayout();
 
   const [showManualForm, setShowManualForm] = useState(false);
@@ -120,7 +122,7 @@ export function SellerFinancialDetailsModal({ storeId, onClose }: SellerFinancia
               columns={txColumns}
               data={transactions.data?.transactions ?? []}
               keyExtractor={(t) => t._id}
-              pagination={{ page, total: transactions.data?.total ?? 0, perPage: 10, onChange: setPage, label: 'transactions' }}
+              pagination={{ page, total: transactions.data?.total ?? 0, perPage, onChange: setPage, onPerPageChange: (n: number) => { setPerPage(n); setPage(1); }, label: 'transactions' }}
             />
           )}
         </div>

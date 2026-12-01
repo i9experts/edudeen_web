@@ -11,6 +11,7 @@ import { AnalyticsErrorState } from '@/components/comman/analytics/AnalyticsErro
 import { ChartCardSkeleton } from '@/components/comman/analytics/AnalyticsSkeletons';
 import { formatCurrency, formatNumber, formatBucketLabel } from '@/components/comman/analytics/format';
 import { Store } from 'lucide-react';
+import { usePageSize } from '@/hooks/usePageSize';
 
 const RANK_OPTIONS = [
   { value: 'desc', label: 'Top performers' },
@@ -25,10 +26,11 @@ export function SellersTab({ params }: { params: BaseAnalyticsParams }) {
   const [order, setOrder] = useState<'asc' | 'desc'>('desc');
   const [sort, setSort] = useState<'revenue' | 'orders'>('revenue');
   const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = usePageSize('admin.analytics.sellers');
 
   const topSellers = useAdminAnalyticsTopSellers({ ...params, limit: 10, sort, order });
   const trends = useAdminAnalyticsSellerRegistrationTrends(params);
-  const performance = useAdminAnalyticsSellerPerformance({ ...params, page, limit: 10, sort, order });
+  const performance = useAdminAnalyticsSellerPerformance({ ...params, page, limit: perPage, sort, order });
 
   const topColumns: TableColumn<TopSellerRow>[] = [
     { key: 'name', header: 'Seller', render: r => <div><p className="font-medium">{r.name}</p><p className="text-[12px] text-slate">{r.email}</p></div> },
@@ -110,8 +112,9 @@ export function SellersTab({ params }: { params: BaseAnalyticsParams }) {
             pagination={{
               page,
               total: performance.data?.pagination.total ?? 0,
-              perPage: 10,
+              perPage,
               onChange: setPage,
+              onPerPageChange: (n: number) => { setPerPage(n); setPage(1); },
               label: 'sellers',
             }}
           />

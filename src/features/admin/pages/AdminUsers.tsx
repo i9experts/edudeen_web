@@ -16,6 +16,7 @@ import { formatDate, formatNumber } from '@/components/comman/analytics/format';
 import { Users2, Eye, Ban, CheckCircle2, Crown } from 'lucide-react';
 import { apiAdminPremiumMembers, type AdminPremiumMember } from '@/api/services/adminPremium';
 import { GrantModal, RevokeModal } from './premium/PremiumMembersTab';
+import { usePageSize } from '@/hooks/usePageSize';
 
 const ROLE_COLOR: Record<AccountRole, BadgeColor> = { seller: 'orange', buyer: 'blue' };
 const ROLE_LABEL: Record<AccountRole, string> = { seller: 'Seller', buyer: 'Buyer' };
@@ -163,6 +164,7 @@ export function AdminUsers() {
   const [roleFilter, setRoleFilter] = useState(urlParams.get('role') ?? '');
   const [statusFilter, setStatusFilter] = useState(urlParams.get('status') ?? '');
   const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = usePageSize('admin.users');
   // Stat cards (here and on the overview) link with ?role=&status= — follow the URL when it changes.
   useEffect(() => { setRoleFilter(urlParams.get('role') ?? ''); setStatusFilter(urlParams.get('status') ?? ''); setPage(1); }, [urlParams]);
 
@@ -172,9 +174,9 @@ export function AdminUsers() {
       role: (roleFilter || undefined) as AccountRole | undefined,
       status: statusFilter || undefined,
       page,
-      limit: 10,
+      limit: perPage,
     }),
-    [search, roleFilter, statusFilter, page],
+    [search, roleFilter, statusFilter, page, perPage],
   );
 
   const { data, loading, error, refetch } = useAdminUsersList(query);
@@ -302,7 +304,7 @@ export function AdminUsers() {
             keyExtractor={(p) => p.key}
             loading={loading}
             emptyState={{ icon: <Users2 size={28} className="text-slate/50" />, title: 'No accounts match your filters', description: 'Try adjusting your search or clearing filters.' }}
-            pagination={{ page, total: data?.total ?? 0, perPage: 10, onChange: setPage, label: 'accounts' }}
+            pagination={{ page, total: data?.total ?? 0, perPage, onChange: setPage, onPerPageChange: (n: number) => { setPerPage(n); setPage(1); }, label: 'accounts' }}
           />
         )}
       </div>

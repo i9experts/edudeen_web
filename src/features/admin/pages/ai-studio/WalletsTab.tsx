@@ -9,10 +9,12 @@ import { AnalyticsErrorState } from '@/components/comman/analytics/AnalyticsErro
 import { useAdminAiWallets, useAdminAiWalletLedger, useAdjustAdminAiWallet } from '@/hooks/admin/useAdminAiStudio';
 import type { AdminWalletRow } from '@/api/services/adminAiStudio';
 import { Wallet } from 'lucide-react';
+import { usePageSize } from '@/hooks/usePageSize';
 
 export function WalletsTab() {
   const [page, setPage] = useState(1);
-  const { data, loading, error, refetch } = useAdminAiWallets({ page, limit: 20 });
+  const [perPage, setPerPage] = usePageSize('admin.ai.wallets');
+  const { data, loading, error, refetch } = useAdminAiWallets({ page, limit: perPage });
   const [selected, setSelected] = useState<AdminWalletRow | null>(null);
 
   const columns: TableColumn<AdminWalletRow>[] = [
@@ -39,7 +41,7 @@ export function WalletsTab() {
             loading={loading}
             emptyState={{ icon: <Wallet size={28} className="text-slate/50" />, title: 'No AI credit wallets yet' }}
             pagination={data ? {
-              page: data.page, total: data.total, perPage: data.limit, onChange: setPage, label: 'wallets',
+              page: data.page, total: data.total, perPage, onChange: setPage, onPerPageChange: (n: number) => { setPerPage(n); setPage(1); }, label: 'wallets',
             } : undefined}
           />
         )}

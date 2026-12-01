@@ -10,10 +10,12 @@ import { Field } from '@/components/comman/ui/Field';
 import { AnalyticsErrorState } from '@/components/comman/analytics/AnalyticsErrorState';
 import { CanonicalRulesTable, type CanonicalRuleRowData } from '@/components/comman/seo';
 import { useSeoCanonicalRules, useSeoCanonicalRuleMutations } from '@/hooks/admin/seo/useSeoCanonical';
+import { usePageSize } from '@/hooks/usePageSize';
 
 export function CanonicalTab() {
   const [page, setPage] = useState(1);
-  const { data, loading, error, refetch } = useSeoCanonicalRules({ page, limit: 20 });
+  const [perPage, setPerPage] = usePageSize('admin.seo.canonical');
+  const { data, loading, error, refetch } = useSeoCanonicalRules({ page, limit: perPage });
   const { createRule, updateRule, deleteRule, submitting } = useSeoCanonicalRuleMutations();
   const [editing, setEditing] = useState<CanonicalRuleRowData | 'new' | null>(null);
   const [pathPattern, setPathPattern] = useState('');
@@ -56,8 +58,9 @@ export function CanonicalTab() {
           pagination={data ? {
             page: data.pagination.page,
             total: data.pagination.total,
-            perPage: data.pagination.limit,
+            perPage,
             onChange: setPage,
+            onPerPageChange: (n: number) => { setPerPage(n); setPage(1); },
             label: 'rules',
           } : undefined}
           onEdit={openEdit}

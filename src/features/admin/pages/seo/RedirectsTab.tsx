@@ -10,10 +10,12 @@ import { Field } from '@/components/comman/ui/Field';
 import { AnalyticsErrorState } from '@/components/comman/analytics/AnalyticsErrorState';
 import { RedirectsTable, type RedirectRowData } from '@/components/comman/seo';
 import { useSeoRedirects, useSeoRedirectMutations } from '@/hooks/admin/seo/useSeoRedirects';
+import { usePageSize } from '@/hooks/usePageSize';
 
 export function RedirectsTab() {
   const [page, setPage] = useState(1);
-  const { data, loading, error, refetch } = useSeoRedirects({ page, limit: 20 });
+  const [perPage, setPerPage] = usePageSize('admin.seo.redirects');
+  const { data, loading, error, refetch } = useSeoRedirects({ page, limit: perPage });
   const { createRedirect, updateRedirect, deleteRedirect, submitting } = useSeoRedirectMutations();
   const [editing, setEditing] = useState<RedirectRowData | 'new' | null>(null);
   const [source, setSource] = useState('');
@@ -59,8 +61,9 @@ export function RedirectsTab() {
           pagination={data ? {
             page: data.pagination.page,
             total: data.pagination.total,
-            perPage: data.pagination.limit,
+            perPage,
             onChange: setPage,
+            onPerPageChange: (n: number) => { setPerPage(n); setPage(1); },
             label: 'redirects',
           } : undefined}
           onEdit={openEdit}

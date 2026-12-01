@@ -9,6 +9,7 @@ import type { TableColumn } from '@/components/comman/ui';
 import { AnalyticsErrorState } from '@/components/comman/analytics/AnalyticsErrorState';
 import { formatDate } from '@/components/comman/analytics/format';
 import { Megaphone, Trash2, Pencil, Send, CalendarClock, ArrowDownToLine } from 'lucide-react';
+import { usePageSize } from '@/hooks/usePageSize';
 
 const AUDIENCE_LABEL: Record<AnnouncementAudience, string> = { all: 'All Users', sellers: 'Sellers Only', buyers: 'Buyers Only' };
 const AUDIENCE_OPTIONS = [
@@ -133,6 +134,7 @@ export function AdminAnnouncements() {
   const [statusFilter, setStatusFilter] = useUrlParam('status');
   const [audienceFilter, setAudienceFilter] = useUrlParam('audience');
   const [page, setPage] = useUrlPage();
+  const [perPage, setPerPage] = usePageSize('admin.announcements');
 
   const query = useMemo(
     () => ({
@@ -140,9 +142,9 @@ export function AdminAnnouncements() {
       status: (statusFilter || undefined) as AnnouncementStatus | undefined,
       audience: (audienceFilter || undefined) as AnnouncementAudience | undefined,
       page,
-      limit: 10,
+      limit: perPage,
     }),
-    [search, statusFilter, audienceFilter, page],
+    [search, statusFilter, audienceFilter, page, perPage],
   );
 
   const { data, loading, error, refetch } = useAdminAnnouncements(query);
@@ -250,7 +252,7 @@ export function AdminAnnouncements() {
             keyExtractor={(a) => a._id}
             loading={loading}
             emptyState={{ icon: <Megaphone size={28} className="text-slate/50" />, title: 'No announcements yet', description: 'Create your first announcement above to broadcast a message to users or sellers.' }}
-            pagination={{ page, total: data?.total ?? 0, perPage: 10, onChange: setPage, label: 'announcements' }}
+            pagination={{ page, total: data?.total ?? 0, perPage, onChange: setPage, onPerPageChange: (n: number) => { setPerPage(n); setPage(1); }, label: 'announcements' }}
           />
         )}
       </div>

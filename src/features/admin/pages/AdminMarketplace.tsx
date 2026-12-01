@@ -20,6 +20,7 @@ import type { TableColumn } from '@/components/comman/ui';
 import { AnalyticsErrorState } from '@/components/comman/analytics/AnalyticsErrorState';
 import { formatCurrency, formatNumber } from '@/components/comman/analytics/format';
 import { Star, StoreIcon, RefreshCw, GraduationCap, Trash2, ClipboardCheck, ShieldCheck, Truck, FlaskConical, CheckCircle2, XCircle, EyeOff, Eye, PowerOff } from 'lucide-react';
+import { usePageSize } from '@/hooks/usePageSize';
 
 const STATUS_OPTIONS = [
   { value: 'pending_review', label: 'Waiting for review' },
@@ -59,6 +60,7 @@ export function AdminMarketplace() {
   const loadPending = () => { apiGetListingReviewCount().then(r => setPendingCount(r.data?.pending ?? 0)).catch(() => {}); };
   useEffect(loadPending, []);
   const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = usePageSize('admin.marketplace');
   const [categories, setCategories] = useState<{ value: string; label: string }[]>([]);
 
   useEffect(() => {
@@ -71,9 +73,9 @@ export function AdminMarketplace() {
       categoryId: categoryId || undefined,
       status: (statusFilter || undefined) as ListingStatus | undefined,
       page,
-      limit: 10,
+      limit: perPage,
     }),
-    [search, categoryId, statusFilter, page],
+    [search, categoryId, statusFilter, page, perPage],
   );
 
   const { data, loading, error, refetch } = useMarketplaceListings(query);
@@ -91,7 +93,7 @@ export function AdminMarketplace() {
   const bulkBusy = bulk.busy;
   const [confirmRows, setConfirmRows] = useState<MarketplaceListingRow[] | null>(null);
   const [bulkMsg, setBulkMsg] = useState('');
-  useEffect(() => { setSelected(new Set()); }, [page, statusFilter, search, categoryId]);
+  useEffect(() => { setSelected(new Set()); }, [page, statusFilter, search, categoryId, perPage]);
 
   // Step 1: ask. Step 2 (publishSelected) runs only after the admin confirms.
   function approveSelected() {
@@ -379,7 +381,7 @@ export function AdminMarketplace() {
             )}
             loading={loading}
             emptyState={{ icon: <StoreIcon size={28} className="text-slate/50" />, title: 'No listings match your filters', description: 'Try adjusting your search or clearing filters.' }}
-            pagination={{ page, total: data?.total ?? 0, perPage: 10, onChange: setPage, label: 'listings' }}
+            pagination={{ page, total: data?.total ?? 0, perPage, onChange: setPage, onPerPageChange: (n: number) => { setPerPage(n); setPage(1); }, label: 'listings' }}
           />
         )}
       </div>

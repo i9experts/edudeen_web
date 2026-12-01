@@ -9,10 +9,12 @@ import {
   useSeoCrawlLogs, useSeoCrawlStats, useSeoIndexSnapshots, useSeoCwv, useSeoMonitoringActions,
 } from '@/hooks/admin/seo/useSeoMonitoring';
 import type { CrawlLogRow, IndexSnapshotRow, CoreWebVitalsRow } from '@/api/services/seo/admin/monitoring.service';
+import { usePageSize } from '@/hooks/usePageSize';
 
 export function MonitoringTab() {
   const [page, setPage] = useState(1);
-  const { data: logs, loading: logsLoading, error, refetch: refetchLogs } = useSeoCrawlLogs({ page, limit: 20 });
+  const [perPage, setPerPage] = usePageSize('admin.seo.crawlLogs');
+  const { data: logs, loading: logsLoading, error, refetch: refetchLogs } = useSeoCrawlLogs({ page, limit: perPage });
   const { data: stats, loading: statsLoading } = useSeoCrawlStats();
   const { data: indexSnapshots, loading: indexLoading, refetch: refetchIndex } = useSeoIndexSnapshots();
   const { data: cwv, loading: cwvLoading, refetch: refetchCwv } = useSeoCwv();
@@ -72,8 +74,9 @@ export function MonitoringTab() {
             pagination={logs ? {
               page: logs.pagination.page,
               total: logs.pagination.total,
-              perPage: logs.pagination.limit,
+              perPage,
               onChange: setPage,
+              onPerPageChange: (n: number) => { setPerPage(n); setPage(1); },
               label: 'crawl hits',
             } : undefined}
           />

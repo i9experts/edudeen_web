@@ -9,17 +9,19 @@ import { useAdminAiTransactions } from '@/hooks/admin/useAdminAiStudio';
 import type { AdminTransactionRow } from '@/api/services/adminAiStudio';
 import type { AiToolType } from '@/api/services/aiStudio';
 import { Receipt } from 'lucide-react';
+import { usePageSize } from '@/hooks/usePageSize';
 
 const STATUS_COLOR = { held: 'yellow', captured: 'green', refunded: 'gray' } as const;
 
 export function TransactionsTab() {
   const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = usePageSize('admin.ai.transactions');
   const [storeId, setStoreId] = useState('');
   const [toolUsed, setToolUsed] = useState<AiToolType | ''>('');
   const [status, setStatus] = useState<'held' | 'captured' | 'refunded' | ''>('');
 
   const { data, loading, error, refetch } = useAdminAiTransactions({
-    page, limit: 20,
+    page, limit: perPage,
     storeId: storeId || undefined,
     toolUsed: toolUsed || undefined,
     status: status || undefined,
@@ -78,7 +80,7 @@ export function TransactionsTab() {
               description: 'No AI credit transactions match these filters.',
             }}
             pagination={data ? {
-              page: data.page, total: data.total, perPage: data.limit, onChange: setPage, label: 'transactions',
+              page: data.page, total: data.total, perPage, onChange: setPage, onPerPageChange: (n: number) => { setPerPage(n); setPage(1); }, label: 'transactions',
             } : undefined}
           />
         )}

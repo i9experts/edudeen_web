@@ -14,6 +14,7 @@ import { useAdminAccess } from '@/hooks/admin/useAdminAccess';
 import { useManageAsSeller } from '@/hooks/admin/useManageAsSeller';
 import { CreateStoreForSellerModal } from '@/features/admin/components/CreateStoreForSellerModal';
 import type { CreatedStoreResult } from '@/api/services/adminStores';
+import { usePageSize } from '@/hooks/usePageSize';
 
 function StoreCell({ lead }: { lead: LeadRow }) {
   return (
@@ -130,14 +131,15 @@ export function AdminLeads() {
   const [urlParams] = useSearchParams();
   const [statusFilter, setStatusFilter] = useState(urlParams.get('status') ?? '');
   const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = usePageSize('admin.leads');
   useEffect(() => { setStatusFilter(urlParams.get('status') ?? ''); setPage(1); }, [urlParams]);
   const query = useMemo(
     () => ({
       search: search || undefined,
       status: (statusFilter || undefined) as LeadsQuery['status'],
-      page, limit: 10,
+      page, limit: perPage,
     }),
-    [search, statusFilter, page],
+    [search, statusFilter, page, perPage],
   );
 
   const { data, loading, error, refetch } = useLeads(query);
@@ -297,7 +299,7 @@ export function AdminLeads() {
             keyExtractor={lead => lead.id}
             loading={loading}
             emptyState={{ icon: <Store size={28} className="text-slate/50" />, title: 'No stores waiting', description: 'Every store has been reviewed.' }}
-            pagination={{ page, total: data?.total ?? 0, perPage: 10, onChange: setPage, label: 'leads' }}
+            pagination={{ page, total: data?.total ?? 0, perPage, onChange: setPage, onPerPageChange: (n: number) => { setPerPage(n); setPage(1); }, label: 'leads' }}
           />
         )}
       </div>

@@ -14,8 +14,8 @@ import { DateField } from '@/components/comman/ui/DateField';
 import { AdminStudioHeader } from '@/features/admin/components/studio';
 
 import { RefundEvidence } from '@/components/refunds/RefundEvidence';
+import { usePageSize } from '@/hooks/usePageSize';
 
-const PER_PAGE = 20;
 
 const ROLE_LABEL: Record<RefundRequestRow['requestedByRole'], string> = {
   user: 'Buyer', seller: 'Seller', admin: 'Admin',
@@ -172,13 +172,14 @@ function ReviewModal({ request, onClose, onDone }: { request: RefundRequestRow; 
 export function AdminRefunds() {
   usePageTitle('Refunds');
   const [page, setPage] = useUrlPage();
+  const [perPage, setPerPage] = usePageSize('admin.refunds');
   const [search, setSearch] = useUrlParam('q');
   const [status, setStatus] = useUrlParam('status', 'pending');
   const [storeId, setStoreId] = useUrlParam('storeId');
   const [from, setFrom] = useUrlParam('from');
   const [to, setTo] = useUrlParam('to');
   const { data, loading, error, refetch } = useAdminRefunds({
-    page, limit: PER_PAGE,
+    page, limit: perPage,
     status: (status || undefined) as RefundRequestStatus | undefined,
     storeId: storeId || undefined,
     q: search || undefined,
@@ -256,7 +257,7 @@ export function AdminRefunds() {
               keyExtractor={r => r._id}
               loading={loading}
               onRowClick={setViewing}
-              pagination={{ page, total: data?.total ?? 0, perPage: PER_PAGE, onChange: setPage, label: 'requests' }}
+              pagination={{ page, total: data?.total ?? 0, perPage, onChange: setPage, onPerPageChange: (n: number) => { setPerPage(n); setPage(1); }, label: 'requests' }}
               emptyState={{ icon: <Undo2 size={28} className="text-slate" />, title: anyFilter ? 'No refund requests match these filters' : 'No pending refund requests', description: anyFilter ? 'Try a different search or clear the filters.' : 'When a buyer or seller asks for a refund on an order, it will show up here for review.' }}
             />
           )}

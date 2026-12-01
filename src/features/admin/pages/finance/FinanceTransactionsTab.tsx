@@ -7,6 +7,7 @@ import { formatDate } from '@/components/comman/analytics/format';
 import { formatMoneyCompact } from '@/utils/currency';
 import { Receipt } from 'lucide-react';
 import { FinanceStatusBadge } from '../../components/finance/FinanceStatusBadge';
+import { usePageSize } from '@/hooks/usePageSize';
 
 const TYPE_OPTIONS = [
   { value: '', label: 'All types' },
@@ -20,7 +21,8 @@ const TYPE_OPTIONS = [
 export function FinanceTransactionsTab({ params }: { params: AdminFinanceParams }) {
   const [type, setType] = useState('');
   const [page, setPage] = useState(1);
-  const transactions = useAdminPlatformTransactions({ ...params, type: (type || undefined) as never, page, limit: 20 });
+  const [perPage, setPerPage] = usePageSize('admin.finance.transactions');
+  const transactions = useAdminPlatformTransactions({ ...params, type: (type || undefined) as never, page, limit: perPage });
 
   const columns: TableColumn<TransactionRow>[] = [
     { key: 'storeName', header: 'Store', render: (t) => t.storeName ?? t.storeId },
@@ -55,7 +57,7 @@ export function FinanceTransactionsTab({ params }: { params: AdminFinanceParams 
               title: 'No transactions yet',
               description: 'Platform transactions will show up here once activity starts.',
             }}
-            pagination={{ page, total: transactions.data?.total ?? 0, perPage: 20, onChange: setPage, label: 'transactions' }}
+            pagination={{ page, total: transactions.data?.total ?? 0, perPage, onChange: setPage, onPerPageChange: (n: number) => { setPerPage(n); setPage(1); }, label: 'transactions' }}
           />
         )}
       </div>

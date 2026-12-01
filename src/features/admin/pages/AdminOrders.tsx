@@ -25,8 +25,8 @@ import {
 import { apiMarkOrderPaid, apiAdminCancelOrder, apiUpdateOrderStatus } from '@/api/services/orders';
 import { currencySymbol } from '@/utils/currency';
 import { getStorePagePath } from '@/utils/storefrontUrl';
+import { usePageSize } from '@/hooks/usePageSize';
 
-const PER_PAGE = 20;
 
 const ORDER_STATUS: { value: AdminOrderStatus; label: string }[] = [
   { value: 'pending', label: 'Pending' },
@@ -407,6 +407,7 @@ export function AdminOrders() {
   const [from, setFrom] = useState(params.get('from') ?? '');
   const [to, setTo] = useState(params.get('to') ?? '');
   const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = usePageSize('admin.orders');
   const [rows, setRows] = useState<AdminOrderRow[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -465,8 +466,8 @@ export function AdminOrders() {
     to: to || undefined,
     storeId: storeFilter || undefined,
     page,
-    limit: PER_PAGE,
-  }), [search, status, paymentStatus, paymentType, view, from, to, storeFilter, page]);
+    limit: perPage,
+  }), [search, status, paymentStatus, paymentType, view, from, to, storeFilter, page, perPage]);
 
   const quietRef = useRef(false);
   useLiveRefresh(['orders'], () => { quietRef.current = true; setReload(r => r + 1); });
@@ -581,7 +582,7 @@ export function AdminOrders() {
                 title: anyFilter ? 'No orders match these filters' : 'No orders yet',
                 description: anyFilter ? 'Try a different search or clear the filters.' : 'Orders show up here as soon as buyers check out.',
               }}
-              pagination={{ page, total, perPage: PER_PAGE, onChange: p => { setPage(p); setSelected(new Set()); }, label: 'orders' }}
+              pagination={{ page, total, perPage, onChange: p => { setPage(p); setSelected(new Set()); }, onPerPageChange: (n: number) => { setPerPage(n); setPage(1); setSelected(new Set()); }, label: 'orders' }}
             />
           )}
         </div>

@@ -13,8 +13,8 @@ import { AdminStudioHeader } from '@/features/admin/components/studio';
 import type { BadgeColor } from '@/types';
 import { AnalyticsErrorState } from '@/components/comman/analytics/AnalyticsErrorState';
 import { formatDate } from '@/components/comman/analytics/format';
+import { usePageSize } from '@/hooks/usePageSize';
 
-const PAGE_SIZE = 20;
 
 // Cycled over a small palette — 16 categories, 6 colors, repeats by design
 // rather than needing a bespoke color per category.
@@ -61,6 +61,7 @@ export function AdminActivityLog() {
   const securityOnly = securityParam === '1';
   const setSecurityOnly = (v: boolean) => setSecurityParam(v ? '1' : '');
   const [page, setPage] = useUrlPage();
+  const [perPage, setPerPage] = usePageSize('admin.activityLog');
   // Precise filters live in the URL too, so a filtered view can be shared or bookmarked.
   const [actorId, setActorId] = useUrlParam('actor');
   const [action, setAction] = useUrlParam('action');
@@ -81,7 +82,7 @@ export function AdminActivityLog() {
   const query = useMemo(
     () => ({
       page,
-      limit: PAGE_SIZE,
+      limit: perPage,
       search: search || undefined,
       category: (category || undefined) as AdminActivityCategory | undefined,
       actorId: actorId.trim() || undefined,
@@ -91,7 +92,7 @@ export function AdminActivityLog() {
       from,
       to,
     }),
-    [page, search, category, actorId, action, targetId, securityOnly, from, to],
+    [page, search, category, actorId, action, targetId, securityOnly, from, to, perPage],
   );
   const filtersActive = !!(actorId || action || targetId || category || search || securityOnly || dateRange !== 'last30');
   function clearFilters() { setSearch(''); setCategory(''); setActorId(''); setAction(''); setTargetId(''); setFromDate(''); setToDate(''); setSecurityParam(''); setDateRange('last30'); setPage(1); }
@@ -196,7 +197,7 @@ export function AdminActivityLog() {
             keyExtractor={r => r._id}
             loading={loading}
             emptyState={{ icon: <ActivityIcon size={28} className="text-slate/50" />, title: 'No activity matches your filters', description: 'Try adjusting your search, category, or date range.' }}
-            pagination={{ page, total: data?.pagination?.total ?? 0, perPage: PAGE_SIZE, onChange: setPage, label: 'events' }}
+            pagination={{ page, total: data?.pagination?.total ?? 0, perPage, onChange: setPage, onPerPageChange: (n: number) => { setPerPage(n); setPage(1); }, label: 'events' }}
           />
         )}
       </div>

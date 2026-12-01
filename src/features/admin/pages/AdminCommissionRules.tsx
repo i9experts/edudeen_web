@@ -12,6 +12,7 @@ import { useAdminSellerBalances } from '@/hooks/admin/useAdminFinance';
 import type { CommissionRateSource, SellerOverrideRow } from '@/api/services/commissionRules';
 import { Button, Modal, Input, Textarea, ActionMenu, SkeletonBox, SearchInput, Table, type TableColumn } from '@/components/comman/ui';
 import { AdminStudioHeader } from '@/features/admin/components/studio';
+import { usePageSize } from '@/hooks/usePageSize';
 
 const SOURCE_LABEL: Record<CommissionRateSource, string> = {
   seller_override: 'Seller override',
@@ -240,7 +241,8 @@ function SellerOverrideModal({ onClose, onSaved }: { onClose: () => void; onSave
 export function AdminCommissionRules() {
   usePageTitle('Commission Rules');
   const [page, setPage] = useState(1);
-  const { data, loading, error, refetch } = useSellerCommissionOverrides(page);
+  const [perPage, setPerPage] = usePageSize('admin.commissionOverrides');
+  const { data, loading, error, refetch } = useSellerCommissionOverrides(page, perPage);
   const { remove, submitting: removing } = useRemoveSellerCommissionOverride();
   const [adding, setAdding] = useState(false);
   const [removingRow, setRemovingRow] = useState<SellerOverrideRow | null>(null);
@@ -307,7 +309,7 @@ export function AdminCommissionRules() {
             keyExtractor={r => r._id}
             loading={loading}
             emptyState={{ icon: <Percent size={28} className="text-slate" />, title: 'No seller overrides yet', description: 'Every store currently follows its platform-plan tier rate or the global default.' }}
-            pagination={data ? { page, total: data.total, perPage: data.limit, onChange: setPage, label: 'overrides' } : undefined}
+            pagination={data ? { page, total: data.total, perPage, onChange: setPage, onPerPageChange: (n: number) => { setPerPage(n); setPage(1); }, label: 'overrides' } : undefined}
           />
         )}
       </div>

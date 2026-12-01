@@ -10,6 +10,7 @@ import { useAdminAiGenerations, useAdminAiGeneration } from '@/hooks/admin/useAd
 import type { AdminGenerationRow, AiGenerationScope } from '@/api/services/adminAiStudio';
 import type { AiToolType } from '@/api/services/aiStudio';
 import { Sparkles } from 'lucide-react';
+import { usePageSize } from '@/hooks/usePageSize';
 
 const TOOL_OPTIONS: { value: AiToolType | ''; label: string }[] = [
   { value: '', label: 'All tools' },
@@ -25,6 +26,7 @@ const STATUS_COLOR = { succeeded: 'green', failed: 'red', processing: 'blue' } a
 
 export function GenerationsTab() {
   const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = usePageSize('admin.ai.generations');
   const [scope, setScope] = useState<AiGenerationScope | ''>('');
   const [toolType, setToolType] = useState<AiToolType | ''>('');
   const [status, setStatus] = useState<'processing' | 'succeeded' | 'failed' | ''>('');
@@ -32,7 +34,7 @@ export function GenerationsTab() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const { data, loading, error, refetch } = useAdminAiGenerations({
-    page, limit: 20,
+    page, limit: perPage,
     scope: scope || undefined,
     toolType: toolType || undefined,
     status: status || undefined,
@@ -94,7 +96,7 @@ export function GenerationsTab() {
               description: 'No AI Studio generations match these filters.',
             }}
             pagination={data ? {
-              page: data.page, total: data.total, perPage: data.limit, onChange: setPage, label: 'generations',
+              page: data.page, total: data.total, perPage, onChange: setPage, onPerPageChange: (n: number) => { setPerPage(n); setPage(1); }, label: 'generations',
             } : undefined}
           />
         )}

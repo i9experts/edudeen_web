@@ -6,6 +6,7 @@ import { AnalyticsErrorState } from '@/components/comman/analytics/AnalyticsErro
 import { formatMoneyCompact } from '@/utils/currency';
 import { Users } from 'lucide-react';
 import { SellerFinancialDetailsModal } from '../../components/finance/SellerFinancialDetailsModal';
+import { usePageSize } from '@/hooks/usePageSize';
 
 const SORT_OPTIONS = [
   { value: 'availableBalance', label: 'Sort by available balance' },
@@ -18,9 +19,10 @@ export function FinanceSellersTab() {
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<NonNullable<SellerBalancesParams['sort']>>('availableBalance');
   const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = usePageSize('admin.finance.sellers');
   const [selectedStoreId, setSelectedStoreId] = useState<string | null>(null);
 
-  const balances = useAdminSellerBalances({ search: search || undefined, sort, order: 'desc', page, limit: 15 });
+  const balances = useAdminSellerBalances({ search: search || undefined, sort, order: 'desc', page, limit: perPage });
 
   const columns: TableColumn<SellerBalanceRow>[] = [
     { key: 'sellerName', header: 'Seller', render: (r) => (
@@ -64,8 +66,9 @@ export function FinanceSellersTab() {
             pagination={{
               page,
               total: balances.data?.pagination.total ?? 0,
-              perPage: 15,
+              perPage,
               onChange: setPage,
+              onPerPageChange: (n: number) => { setPerPage(n); setPage(1); },
               label: 'sellers',
             }}
           />

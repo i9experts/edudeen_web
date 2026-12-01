@@ -13,6 +13,7 @@ import { formatDate } from '@/components/comman/analytics/format';
 import { AlertCircle, AlertTriangle, Info, SearchX, Eye, Check, Trash2, ShieldCheck, ClipboardCheck, Loader2 } from 'lucide-react';
 import { useToast } from '@/contexts/ToastContext';
 import type { LucideIcon } from 'lucide-react';
+import { usePageSize } from '@/hooks/usePageSize';
 
 const RISK: Record<RiskLevel, { label: string; color: BadgeColor; Icon: LucideIcon }> = {
   high:   { label: 'High',   color: 'red',    Icon: AlertCircle },
@@ -132,6 +133,7 @@ export function AdminModeration() {
   const [typeFilter, setTypeFilter] = useUrlParam('type');
   const [riskFilter, setRiskFilter] = useUrlParam('risk');
   const [page, setPage] = useUrlPage();
+  const [perPage, setPerPage] = usePageSize('admin.moderation');
 
   const query = useMemo(
     () => ({
@@ -139,9 +141,9 @@ export function AdminModeration() {
       targetType: (typeFilter || undefined) as ModerationTargetType | undefined,
       riskLevel: (riskFilter || undefined) as RiskLevel | undefined,
       page,
-      limit: 10,
+      limit: perPage,
     }),
-    [search, typeFilter, riskFilter, page],
+    [search, typeFilter, riskFilter, page, perPage],
   );
 
   const { data, loading, error, refetch } = useModerationQueue(query);
@@ -251,7 +253,7 @@ export function AdminModeration() {
             emptyState={search || typeFilter || riskFilter
               ? { icon: <SearchX size={28} className="text-slate/50" />, title: 'No flagged items match your filters', description: 'Try adjusting your search or clearing the type/priority filters.' }
               : { icon: <ShieldCheck size={28} className="text-slate/50" />, title: 'Nothing to review', description: 'Reports appear here when buyers or sellers report a listing, a seller or a review. There are no open reports right now.' }}
-            pagination={{ page, total: data?.total ?? 0, perPage: 10, onChange: setPage, label: 'reports' }}
+            pagination={{ page, total: data?.total ?? 0, perPage, onChange: setPage, onPerPageChange: (n: number) => { setPerPage(n); setPage(1); }, label: 'reports' }}
           />
         )}
       </div>

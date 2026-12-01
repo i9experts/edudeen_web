@@ -6,8 +6,8 @@ import {
   type AdminPremiumMember,
 } from '@/api/services/adminPremium';
 import { useLoad, fmtDate } from './useLoad';
+import { usePageSize } from '@/hooks/usePageSize';
 
-const PAGE_SIZE = 20;
 const STATUS_OPTIONS = [
   { value: 'active', label: 'Active' }, { value: 'expiring', label: 'Expiring in 3 days' }, { value: 'expired', label: 'Expired' },
   { value: 'cancelled', label: 'Cancelled' }, { value: 'pending', label: 'Pending' },
@@ -113,14 +113,15 @@ export function PremiumMembersTab({ initialStatus }: { initialStatus: string }) 
   const [q, setQ] = useState('');
   const [debouncedQ, setDebouncedQ] = useState('');
   const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = usePageSize('admin.premium.members');
   const [granting, setGranting] = useState(false);
   const [revoking, setRevoking] = useState<AdminPremiumMember | null>(null);
 
   useEffect(() => { const t = setTimeout(() => { setDebouncedQ(q.trim()); setPage(1); }, 350); return () => clearTimeout(t); }, [q]);
 
   const { data, loading, error, refetch } = useLoad(
-    () => apiAdminPremiumMembers({ status: status || undefined, source: source || undefined, q: debouncedQ || undefined, page, limit: PAGE_SIZE }).then(r => r.data),
-    [status, source, debouncedQ, page],
+    () => apiAdminPremiumMembers({ status: status || undefined, source: source || undefined, q: debouncedQ || undefined, page, limit: perPage }).then(r => r.data),
+    [status, source, debouncedQ, page, perPage],
   );
   const members = data?.members ?? [];
 
@@ -147,7 +148,7 @@ export function PremiumMembersTab({ initialStatus }: { initialStatus: string }) 
         <div className="px-4 py-6 text-center"><p className="text-[13px] text-error mb-2">{error}</p><Button variant="outline" size="sm" onClick={() => refetch()}>Try again</Button></div>
       ) : (
         <Table columns={columns} data={members} keyExtractor={m => m._id} loading={loading}
-          pagination={{ page, total: data?.total ?? 0, perPage: PAGE_SIZE, onChange: setPage, label: 'members' }}
+          pagination={{ page, total: data?.total ?? 0, perPage, onChange: setPage, onPerPageChange: (n: number) => { setPerPage(n); setPage(1); }, label: 'members' }}
           emptyState={{ icon: <Users size={28} className="text-slate" />, title: 'No members found', description: 'Try a different filter, or grant Premium to a buyer.' }} />
       )}
       {granting && <GrantModal onClose={() => setGranting(false)} onDone={() => { setGranting(false); refetch(); }} />}
