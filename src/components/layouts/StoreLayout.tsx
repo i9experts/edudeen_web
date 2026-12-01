@@ -10,7 +10,7 @@ import {
   Settings, Sparkles, ChevronLeft, ChevronRight,
   Megaphone, Star, Search, Wallet, Truck, Boxes, Palette,
   MessageSquare, FolderTree, Undo2, CreditCard,
-  HeartPulse, GraduationCap, ShieldCheck, Lock, MoreHorizontal, PanelLeftClose, Loader2, PanelLeftOpen, AlertTriangle, AlertCircle, XCircle, Clock, LogOut,
+  HeartPulse, GraduationCap, ShieldCheck, Lock, ArrowRightLeft, MoreHorizontal, PanelLeftClose, Loader2, PanelLeftOpen, AlertTriangle, AlertCircle, XCircle, Clock, LogOut,
 } from 'lucide-react';
 import { EdudeenIcon, EdudeenLogo } from '@/components/comman/ui/EdudeenLogo';
 import { apiGetStoreById, apiGetMyStores, type StoreData } from '@/api/services/store';
@@ -73,6 +73,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
       { id: 'products',   Icon: Package,    label: 'Products',             path: 'products', phone: true },
       { id: 'inventory',  Icon: Boxes,      label: 'Inventory',            path: 'inventory', visibleIf: 'physical' },
       { id: 'categories', Icon: FolderTree, label: 'Categories & Bundles', path: 'categories' },
+      { id: 'shopify',    Icon: ArrowRightLeft, label: 'Move from Shopify', path: 'shopify' },
     ],
   },
   {
@@ -335,7 +336,7 @@ function isNavItemActive(path: string, pathname: string, search: string, storeId
   if (path.startsWith('/')) return pathname === path || pathname.startsWith(path + '/');
   const [seg, query] = path.split('?');
   // Merged pages (e.g. Questions lives under Reviews) keep their parent entry highlighted.
-  const MERGED: Record<string, string> = { questions: 'reviews', collections: 'categories', bundles: 'categories', loyalty: 'marketing' };
+  const MERGED: Record<string, string> = { questions: 'reviews', collections: 'categories', bundles: 'categories', loyalty: 'marketing', 'customer/shopify': 'customer/list' };
   const base = `/store/${storeId}/`;
   // Multi-segment routes (e.g. 'ai/studio') compare as many segments as the nav path has.
   const cur = pathname.startsWith(base) ? pathname.slice(base.length).split('/').slice(0, seg.split('/').length).join('/') : '';

@@ -21,6 +21,7 @@ import { formatMoney, formatMoneyCompact } from '@/utils/currency';
 import { useDebouncedValue } from '@/hooks/seller/useInventorySearch';
 import { FollowersTab } from './tabs/FollowersTab';
 import { usePageSize } from '@/hooks/usePageSize';
+import { ShopifyEntryLink } from '../shopify/ShopifyEntryLink';
 
 const TABS: Tab[] = [
   { id: 'customers', label: 'Customers' },
@@ -361,6 +362,7 @@ export default function StoreCustomerList() {
         <div className="px-4 md:px-7 pt-5 pb-8"><FollowersTab /></div>
       ) : (
         <div className="px-4 md:px-7 pt-5 pb-8 flex flex-col gap-5">
+          <ShopifyEntryLink storeId={storeId} kind="contacts" />
           <div className="flex flex-wrap gap-3">
             <MetricCard label="Customers" value={total.toLocaleString()} icon={<Users size={16} />} loading={firstLoad} />
             <MetricCard label="Orders" value={summary.totalOrders.toLocaleString()} icon={<ShoppingBag size={16} />} loading={firstLoad} />

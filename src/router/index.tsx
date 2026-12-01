@@ -129,6 +129,9 @@ const StoreProductList   = lazy(() => import('@/features/seller/store/Dashboard/
 const StoreAddProduct    = lazy(() => import('@/features/seller/store/Dashboard/StoreSection/products/StoreAddProduct'));
 const StoreBulkUpload   = lazy(() => import('@/features/seller/store/Dashboard/StoreSection/products/StoreBulkUpload'));
 const StoreProductImport = lazy(() => import('@/features/seller/store/Dashboard/StoreSection/products/StoreProductImport'));
+const MoveFromShopify    = lazy(() => import('@/features/seller/store/Dashboard/StoreSection/shopify/MoveFromShopify'));
+const ShopifyContacts    = lazy(() => import('@/features/seller/store/Dashboard/StoreSection/shopify/ShopifyContacts'));
+const ShopifyOrderHistory = lazy(() => import('@/features/seller/store/Dashboard/StoreSection/shopify/ShopifyOrderHistory'));
 const StoreEditProduct   = lazy(() => import('@/features/seller/store/Dashboard/StoreSection/products/StoreEditProduct'));
 const StoreProductDetail = lazy(() => import('@/features/seller/store/Dashboard/StoreSection/products/StoreProductDetail'));
 const CourseBuilderRedirect = lazy(() => import('@/features/seller/store/Dashboard/StoreSection/products/CourseBuilderRedirect'));
@@ -462,15 +465,18 @@ const mainRouter = createBrowserRouter([
           { index: true,                              element: <Navigate to="dashboard" replace /> },
           { path: 'dashboard',                        element: <StoreDashboard /> },
           { path: 'orders',                           element: <StoreOrderList /> },
+          { path: 'orders/shopify',                   element: <ShopifyOrderHistory /> },
           { path: 'products',                         element: <StoreProductList /> },
           { path: 'products/add',                     element: <StoreAddProduct /> },
           { path: 'products/bulk',                    element: <StoreBulkUpload /> },
           { path: 'products/import',                  element: <StoreProductImport /> },
+          { path: 'shopify',                          element: <MoveFromShopify /> },
           { path: 'products/edit/:productId',         element: <StoreEditProduct /> },
           { path: 'products/detail/:productId',       element: <StoreProductDetail /> },
           { path: 'products/:productId/course',       element: <CourseBuilderRedirect /> },
           { path: 'products/:productId/course/students', element: <CourseStudents /> },
           { path: 'customer/list',                    element: <StoreCustomerList /> },
+          { path: 'customer/shopify',                 element: <ShopifyContacts /> },
           { path: 'students',                         element: <StoreStudents /> },
           { path: 'analytics',                        element: <StoreAnalytics /> },
           { path: 'settings',                         element: <StoreSettings /> },

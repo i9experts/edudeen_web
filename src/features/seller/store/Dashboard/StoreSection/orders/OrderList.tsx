@@ -41,6 +41,7 @@ import {
   OrderDetailModal, edudeenCollects, EDUDEEN_COD_NOTE, canMarkPaid, canComplete, canProcess, canShip, paymentLabel,
 } from './OrderDetailModal';
 import { usePageSize } from '@/hooks/usePageSize';
+import { ShopifyEntryLink } from '../shopify/ShopifyEntryLink';
 
 // ── Customer cell ──────────────────────────────────────────────────────────────
 function CustomerCell({ name, email }: { name: string; email: string }) {
@@ -419,6 +420,7 @@ export function StoreOrderList() {
       <div className="px-4 lg:px-7 py-5 flex flex-col gap-5">
 
         {storeId && <SellerDispatchPanel storeId={storeId} />}
+        {storeId && <ShopifyEntryLink storeId={storeId} kind="orders" />}
 
         {/* Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
