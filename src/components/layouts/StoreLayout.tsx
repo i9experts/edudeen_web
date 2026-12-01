@@ -22,6 +22,7 @@ import { useLogout } from '@/hooks/auth/useLogout';
 import { AnnouncementBanner, Modal, Button } from '@/components/comman/ui';
 import { ActAsBanner } from '@/features/seller/components/ActAsBanner';
 import { getActAsSession } from '@/utils/authCookie';
+import { storeColor } from '@/utils/storeIdentity';
 import { PlatformTopBar } from '@/components/comman/ui/PlatformTopBar';
 import { MoreSheet } from '@/components/comman/ui/MoreSheet';
 import { useLockPageScroll } from '@/hooks/useLockPageScroll';
@@ -390,6 +391,10 @@ function StoreSidebar({ open, onToggle }: StoreSidebarProps) {
       : `/store/${storeId}/${item.path}`;
 
   const initials   = store?.name?.slice(0, 2).toUpperCase() ?? '..';
+  // In a store tab opened by staff / a team member: the store's own colour on the card, matching the banner and tab icon.
+  const [actAsStore] = useState(() => getActAsSession()?.storeId ?? null);
+  const tabColor = actAsStore ? storeColor(actAsStore) : null;
+  const badgeStyle = tabColor ? { background: tabColor.solid, color: '#fff' } : undefined;
   // Real plan allowance from entitlements (monthlyAllowance: -1 = unlimited,
   // 0/unknown = no fixed max) — never a made-up ceiling.
   const [aiCredits, setAiCredits] = useState<{ monthlyAllowance: number; balance: number } | null>(null);
@@ -454,8 +459,11 @@ function StoreSidebar({ open, onToggle }: StoreSidebarProps) {
         {/* Store identity — which workspace you're in. */}
         {open ? (
           <div className="px-4 pb-4 shrink-0">
-            <div className="flex items-center gap-[10px] rounded-xl border border-bone px-3 py-[10px]">
-              <div className="size-9 rounded-[9px] shrink-0 bg-brand-pale-orange overflow-hidden flex items-center justify-center text-[13px] font-bold text-brand-orange">
+            <div
+              className="flex items-center gap-[10px] rounded-xl border border-bone px-3 py-[10px]"
+              style={tabColor ? { boxShadow: `inset 4px 0 0 ${tabColor.solid}`, borderColor: tabColor.border } : undefined}
+            >
+              <div style={badgeStyle} className="size-9 rounded-[9px] shrink-0 bg-brand-pale-orange overflow-hidden flex items-center justify-center text-[13px] font-bold text-brand-orange">
                 {loading
                   ? <div className="animate-pulse size-9 bg-bone rounded-[9px]" />
                   : store?.logo
@@ -493,6 +501,7 @@ function StoreSidebar({ open, onToggle }: StoreSidebarProps) {
           <div className="flex justify-center pb-3 shrink-0">
             <div
               title={store?.name}
+              style={tabColor ? { ...badgeStyle, boxShadow: `0 0 0 2px ${tabColor.border}` } : undefined}
               className="size-9 rounded-[9px] shrink-0 bg-brand-pale-orange overflow-hidden flex items-center justify-center text-[12px] font-bold text-brand-orange"
             >
               {loading ? '…' : store?.logo ? <img loading="lazy" decoding="async" src={store.logo} className="w-full h-full object-cover" alt="" /> : initials}
