@@ -27,7 +27,7 @@ export async function apiCreateStoreForSeller(payload: CreateStoreForSellerPaylo
   return res.data;
 }
 
-/** 30-minute, store-locked seller session for the admin. */
+/** 60-minute, store-locked seller session for the admin. */
 export async function apiStartManageSession(storeId: string): Promise<ManageSessionResult> {
   const res = await client.post<never, ApiResponse<ManageSessionResult>>(`/api/admin/stores/${storeId}/manage-session`, {});
   return res.data;

@@ -199,7 +199,7 @@ function StoreDetailModal({ id, onClose, onChanged }: { id: string; onClose: () 
 
           <section className="rounded-xl border border-bone p-4 flex flex-col gap-2">
             <h3 className="m-0 text-[14px] font-bold text-carbon">Run this store</h3>
-            <p className="m-0 text-[12px] text-slate">Opens the seller dashboard in a new tab for 30 minutes. You confirm your password first. Payouts and account settings stay locked.</p>
+            <p className="m-0 text-[12px] text-slate">Opens the seller dashboard in a new tab for 60 minutes. You confirm your password first. Payouts and account settings stay locked.</p>
             <div><Button size="sm" variant="outline" icon={<Building2 size={13} />} onClick={() => operate(d.id)} loading={busyId === d.id}>Operate store</Button></div>
             {operateError && <p role="alert" className="m-0 text-[12px] text-error">{operateError}</p>}
           </section>

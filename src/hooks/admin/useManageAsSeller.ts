@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { apiStartManageSession } from '@/api/services/adminStores';
 import { handOffActAsSession } from '@/utils/authCookie';
 
-/** Admin: opens the seller panel of one store in a NEW tab with a 30-minute, store-locked session. The admin's own tab/cookies are untouched.
+/** Admin: opens the seller panel of one store in a NEW tab with a 60-minute, store-locked session. The admin's own tab/cookies are untouched.
  *  `page` (e.g. 'messages?c=<id>', 'orders?action=overdue') opens that seller page instead of the dashboard. */
 export function useManageAsSeller() {
   const [busyId, setBusyId] = useState<string | null>(null);
