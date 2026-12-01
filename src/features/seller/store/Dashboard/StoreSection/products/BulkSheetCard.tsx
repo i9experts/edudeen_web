@@ -95,7 +95,7 @@ export function BulkSheetCard({ storeId, type, currentRows, awaitingFiles, disab
         <div className="flex-1 min-w-[220px]">
           <h2 className="m-0 text-[14px] font-bold text-carbon">Add many products with an Excel file</h2>
           <p className="m-0 mt-0.5 text-[12.5px] text-slate">
-            Download the template, fill one product per row (up to {SHEET_MAX_ROWS}), upload it here. Drop-downs and notes in the file stop mistakes before you upload.
+            Download the template, fill one product per row (up to {SHEET_MAX_ROWS}), upload it here. Drop-downs and notes in the file stop mistakes before you upload. Google Sheets: upload the Excel file to Google Drive and open it there.
             {type === 'physical' ? ' Products with options (size, colour...) use one row per variant.' : ' Digital: write the file name of each PDF, then drop all PDFs here - they match by name.'}
           </p>
         </div>
@@ -104,7 +104,7 @@ export function BulkSheetCard({ storeId, type, currentRows, awaitingFiles, disab
         <button type="button" className={btnPrimary} disabled={disabled || !!busy} onClick={() => download('xlsx')} data-testid="sheet-download-xlsx">
           {busy === 'tpl' ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />} Download template (Excel)
         </button>
-        <button type="button" className={btnGhost} disabled={disabled || !!busy} onClick={() => download('csv')}>CSV (Google Sheets)</button>
+        <button type="button" className={btnGhost} disabled={disabled || !!busy} onClick={() => download('csv')} title="Plain text file: no colours or drop-downs. Use the Excel file for the full guided template.">Plain CSV (no colours)</button>
         <button type="button" className={btnGhost} disabled={disabled || !!busy} onClick={() => fileRef.current?.click()} data-testid="sheet-upload">
           {busy === 'parse' ? <Loader2 size={14} className="animate-spin" /> : <UploadCloud size={14} />} Upload filled template
         </button>
