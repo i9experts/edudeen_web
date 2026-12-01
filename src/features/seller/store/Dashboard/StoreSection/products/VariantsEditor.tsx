@@ -164,12 +164,16 @@ export function VariantsEditor({ value, onChange, currencySymbol, currency, lock
                           <button type="button" disabled={disabled} onClick={() => { customNames.current.clear(); setAttrs(attrs.filter((_, j) => j !== i)); }} className="ms-auto inline-flex items-center gap-1 text-[12px] text-slate bg-transparent border-none cursor-pointer hover:text-error"><Trash2 size={13} /> Remove option</button>
                         )}
                       </div>
-                      <ValueChips name={a.name} values={a.values} disabled={disabled} onChange={vals => setAttrs(attrs.map((x, j) => (j === i ? { ...x, values: vals } : x)))} />
+                      {a.name.trim() ? (
+                        <ValueChips name={a.name} values={a.values} disabled={disabled} onChange={vals => setAttrs(attrs.map((x, j) => (j === i ? { ...x, values: vals } : x)))} />
+                      ) : (
+                        <p className="m-0 text-[12.5px] text-slate">Step 1: choose or type the option name. The values box opens next.</p>
+                      )}
                     </div>
                   );
                 })}
               </div>
-              {!lockAttrNames && attrs.length < MAX_VARIANT_ATTRS && (
+              {!lockAttrNames && attrs.length < MAX_VARIANT_ATTRS && (attrs[attrs.length - 1]?.values.length ?? 0) > 0 && (
                 <button type="button" disabled={disabled} onClick={() => setAttrs([...attrs, { name: '', values: [] }])}
                   className="self-start inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-bold text-brand-royal bg-white border border-brand-royal cursor-pointer disabled:opacity-50"><Plus size={14} /> Add another option</button>
               )}
