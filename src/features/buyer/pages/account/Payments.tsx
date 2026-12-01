@@ -8,6 +8,8 @@ import {
 } from '@/api/services/manualPayment';
 import { Card, EmptyState, SkeletonBox, PageHeader, Modal, Button, StatusBadge } from '@/components/comman/ui';
 import { localeDateTime } from '@/utils/localeTime';
+import { usePagedList } from '@/hooks/usePagedList';
+import { ListFooter } from '@/components/comman/ui/ListFooter';
 
 const STATUS_LABEL: Record<ManualPaymentProofStatus, string> = {
   pending: 'Pending', approved: 'Approved', rejected: 'Rejected',
@@ -83,6 +85,7 @@ function ReuploadModal({ proof, onClose, onDone }: { proof: ManualPaymentProof; 
 // ── Main page ─────────────────────────────────────────────────────────────────
 export function Payments() {
   const [proofs, setProofs] = useState<ManualPaymentProof[]>([]);
+  const { pageItems, anchor: listTop, footer: pageFooter } = usePagedList(proofs, 'account.payments');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reuploading, setReuploading] = useState<ManualPaymentProof | null>(null);
@@ -135,8 +138,8 @@ export function Payments() {
           <PageHeader eyebrow="Account" title="Bank Transfer Payments" description={`${proofs.length} submission${proofs.length !== 1 ? 's' : ''}`} />
         </div>
         {error && <p className="px-5 py-3 text-[12px] text-error">{error}</p>}
-        <div className="divide-y divide-[#f5f4ef]">
-          {proofs.map(p => (
+        <div ref={listTop} className="divide-y divide-[#f5f4ef] scroll-mt-20">
+          {pageItems.map(p => (
             <div key={p._id} className="flex flex-col sm:flex-row sm:items-center gap-3 px-5 py-[16px]">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1">
@@ -158,6 +161,7 @@ export function Payments() {
             </div>
           ))}
         </div>
+        <ListFooter {...pageFooter} label="submissions" className="px-5 py-3 border-t border-bone" />
       </Card>
 
       {reuploading && (

@@ -13,6 +13,8 @@ import { CURRICULUM_LABEL, LICENSE_LABEL } from '@/constants/learning';
 import { DigitalFileDownloads } from '@/features/buyer/components/DigitalFileDownloads';
 import { NextUpRail } from '@/features/buyer/components/NextUpRail';
 import { localeDate } from '@/utils/localeTime';
+import { usePagedList } from '@/hooks/usePagedList';
+import { ListFooter } from '@/components/comman/ui/ListFooter';
 
 // "My Library" — every digital resource the buyer owns, findable by subject,
 // grade or name, instead of a flat list buried in order history.
@@ -170,12 +172,20 @@ export function Downloads() {
       : [...list].sort((a, b) => new Date(b.purchasedAt).getTime() - new Date(a.purchasedAt).getTime());
   }, [items, q, subject, grade, type, recentOnly, sort, tab]);
 
+  // Paged first (25 / 50 / 100 per page), then grouped: the headings show each group's full size.
+  const { pageItems, anchor: listTop, footer: pageFooter } = usePagedList(filtered, 'account.downloads', JSON.stringify([q, subject, grade, type, recentOnly, sort, tab, groupBy]));
   const groups = useMemo(() => {
-    if (groupBy === 'none') return [['All resources', filtered] as const];
+    if (groupBy === 'none') return [['All resources', pageItems] as const];
     const key = groupBy === 'subject' ? subjectOf : gradeOf;
     const map = new Map<string, LibraryItem[]>();
-    for (const i of filtered) { const k = key(i); map.set(k, [...(map.get(k) ?? []), i]); }
+    for (const i of pageItems) { const k = key(i); map.set(k, [...(map.get(k) ?? []), i]); }
     return [...map.entries()].sort(([a], [b]) => a.localeCompare(b));
+  }, [pageItems, groupBy]);
+  const groupSize = useMemo(() => {
+    const key = groupBy === 'subject' ? subjectOf : gradeOf;
+    const n = new Map<string, number>();
+    if (groupBy !== 'none') for (const i of filtered) n.set(key(i), (n.get(key(i)) ?? 0) + 1);
+    return n;
   }, [filtered, groupBy]);
 
   const ready = items.filter(i => i.isPaid && !i.unavailable).length;
@@ -261,11 +271,11 @@ export function Downloads() {
         ) : filtered.length === 0 ? (
           <p className="px-5 py-10 text-center text-[13px] text-slate">Nothing matches — try a different search or clear the filters.</p>
         ) : (
-          <div className="flex flex-col">
+          <div ref={listTop} className="flex flex-col scroll-mt-20">
             {groups.map(([label, list]) => (
               <section key={label} aria-label={label}>
                 {groupBy !== 'none' && (
-                  <h2 className="px-4 md:px-5 pt-4 pb-1 text-[12px] font-bold uppercase tracking-[0.1em] text-slate">{label} · {list.length}</h2>
+                  <h2 className="px-4 md:px-5 pt-4 pb-1 text-[12px] font-bold uppercase tracking-[0.1em] text-slate">{label} · {groupSize.get(label) ?? list.length}</h2>
                 )}
                 <ul className="divide-y divide-[#f5f4ef] list-none p-0 m-0">
                   {list.map(item => (
@@ -323,6 +333,7 @@ export function Downloads() {
                 </ul>
               </section>
             ))}
+            <ListFooter {...pageFooter} label="resources" className="px-4 md:px-5 py-3 border-t border-bone" />
           </div>
         )}
       </Card>

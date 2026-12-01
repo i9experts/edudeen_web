@@ -11,6 +11,8 @@ import { formatPrice } from '@/utils/formatPrice';
 import { ShareSavedControl } from './ShareSavedControl';
 import { WishlistAlertsToggle } from './WishlistAlertsToggle';
 import { productImageFitClass } from '@/constants/imageFit';
+import { usePagedList } from '@/hooks/usePagedList';
+import { ListFooter } from '@/components/comman/ui/ListFooter';
 
 function WishlistImg({ images, name, fit }: { images?: string[]; name: string; fit?: string | null }) {
   const [err, setErr] = useState(false);
@@ -27,6 +29,7 @@ function WishlistImg({ images, name, fit }: { images?: string[]; name: string; f
 export function Wishlist() {
   const navigate = useNavigate();
   const { wishlistItems, wishlistCount, loading: wLoading, wishlisting, removeFromWishlist, clearWishlist, clearing } = useWishlistContext();
+  const { pageItems, anchor: listTop, footer: pageFooter } = usePagedList(wishlistItems, 'account.wishlist');
   const { addToCart, adding } = useCartContext();
   const { currency: displayCurrency, convert } = useCurrencyPreference();
     const [removingId, setRemovingId] = useState<string | null>(null);
@@ -114,8 +117,8 @@ export function Wishlist() {
         />
       </div>
       <WishlistAlertsToggle />
-      <div className="divide-y divide-[#f5f4ef]">
-        {wishlistItems.map(item => {
+      <div ref={listTop} className="divide-y divide-[#f5f4ef] scroll-mt-20">
+        {pageItems.map(item => {
           const p = item.product;
           const variant = item.variants?.[0];
           // Same domain-wide rule used by ProductCard/ProductDetail/SellerStorefront/etc.:
@@ -210,6 +213,7 @@ export function Wishlist() {
           );
         })}
       </div>
+      <ListFooter {...pageFooter} label="items" className="px-5 py-3 border-t border-bone" />
     </Card>
 
     {confirmingClear && (

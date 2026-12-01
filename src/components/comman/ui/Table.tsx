@@ -1,8 +1,7 @@
 import { type KeyboardEvent, type ReactNode } from 'react';
 import { clsx } from 'clsx';
 import { ChevronUp, ChevronDown, ArrowUpDown, Inbox } from 'lucide-react';
-import { PageSizeSelect } from './PageSizeSelect';
-import { Pagination } from './Pagination';
+import { ListFooter } from './ListFooter';
 import { SkeletonBox } from './SkeletonBox';
 import { EmptyState } from './EmptyState';
 
@@ -113,8 +112,6 @@ export function Table<T = Record<string, unknown>>({
   );
   const rowStyle = rowHeight ? { height: rowHeight } : undefined;
   const perPage    = pagination?.perPage ?? 10;
-  const start      = pagination ? (pagination.page - 1) * perPage + 1 : 1;
-  const end        = pagination ? Math.min(pagination.page * perPage, pagination.total) : data.length;
   const label      = pagination?.label ?? 'items';
 
   const keys        = selectedKeys ?? new Set<string | number>();
@@ -343,20 +340,15 @@ export function Table<T = Record<string, unknown>>({
 
       {/* Pagination footer */}
       {!loading && data.length > 0 && pagination && pagination.total > 0 && (
-        <div className="px-5 py-3 border-t border-bone flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-4">
-          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-2">
-            <span className="text-[12px] text-slate whitespace-nowrap">
-              Showing {start}–{end} of {pagination.total.toLocaleString()} {label}
-            </span>
-            {pagination.onPerPageChange && <PageSizeSelect value={perPage} onChange={pagination.onPerPageChange} />}
-          </div>
-          <Pagination
-            page={pagination.page}
-            total={pagination.total}
-            perPage={perPage}
-            onChange={pagination.onChange}
-          />
-        </div>
+        <ListFooter
+          className="px-5 py-3 border-t border-bone"
+          page={pagination.page}
+          total={pagination.total}
+          perPage={perPage}
+          onPageChange={pagination.onChange}
+          onPerPageChange={pagination.onPerPageChange}
+          label={label}
+        />
       )}
     </div>
   );

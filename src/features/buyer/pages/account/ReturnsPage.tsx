@@ -7,6 +7,8 @@ import { apiGetMyOrders, type OrderLineItem, type ReturnStatus } from '@/api/ser
 import { formatPrice } from '@/utils/formatPrice';
 import { AccountPageHeader } from './AccountPageHeader';
 import { localeDate } from '@/utils/localeTime';
+import { usePagedList } from '@/hooks/usePagedList';
+import { ListFooter } from '@/components/comman/ui/ListFooter';
 
 const RETURN_LABEL: Record<Exclude<ReturnStatus, 'none'>, { label: string; color: 'orange' | 'blue' | 'green' | 'red' }> = {
   requested: { label: 'Requested', color: 'orange' },
@@ -23,6 +25,7 @@ export function ReturnsPage() {
   const [rows, setRows] = useState<ReturnRow[] | null>(null);
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
+  const { pageItems, anchor: listTop, footer: pageFooter } = usePagedList(rows ?? [], 'account.returns');
 
   useEffect(() => {
     let alive = true;
@@ -72,8 +75,9 @@ export function ReturnsPage() {
         </Card>
       ) : (
         <Card padding="none" className="rounded-2xl overflow-hidden">
+          <div ref={listTop} className="scroll-mt-20" />
           <ul className="list-none p-0 m-0 divide-y divide-[#f5f4ef]">
-            {rows.map(r => {
+            {pageItems.map(r => {
               const st = RETURN_LABEL[r.status];
               return (
                 <li key={r.key} className="flex flex-wrap items-center gap-3 px-4 md:px-5 py-3">
@@ -94,6 +98,7 @@ export function ReturnsPage() {
               );
             })}
           </ul>
+          <ListFooter {...pageFooter} label="returns" className="px-4 md:px-5 py-3 border-t border-bone" />
         </Card>
       )}
     </div>

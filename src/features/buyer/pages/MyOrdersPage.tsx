@@ -1,6 +1,6 @@
 import { trackingLine, isSelfCarrier } from '@/utils/carriers';
 import { titleCaseName } from '@/utils/formatName';
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -27,6 +27,8 @@ import { useToast } from '@/contexts/ToastContext';
 import { buildOrderProgress, OrderProgressTrack, OrderNextStep, isMultiPackageCod, PackagePayBadge } from './account/orderProgress';
 import { statusLabel, orderStatusLabel, isAvailedOrder } from '@/constants/statusLabels';
 import { localeDate } from '@/utils/localeTime';
+import { usePagedList } from '@/hooks/usePagedList';
+import { ListFooter } from '@/components/comman/ui/ListFooter';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Status config
@@ -594,12 +596,25 @@ function OrderCard({ order, onChanged }: { order: OrderSummary; onChanged: () =>
 // ─────────────────────────────────────────────────────────────────────────────
 // OrdersTab  — routed at /account/orders
 // ─────────────────────────────────────────────────────────────────────────────
-const ORDERS_PAGE_SIZE = 50;
+// The whole history is loaded (newest first, in pages of 100, up to 1,000 orders) so the status tabs and their
+// counts cover every order; the list is then paged in the browser (25 / 50 / 100 per page).
+const ORDERS_FETCH_SIZE = 100;
+const ORDERS_FETCH_MAX_PAGES = 10;
+
+async function loadAllOrders(): Promise<{ orders: OrderSummary[]; total: number }> {
+  const first = await apiGetMyOrders({ page: 1, limit: ORDERS_FETCH_SIZE });
+  const total = first.data.pagination?.total ?? (first.data.orders ?? []).length;
+  const pages = Math.min(Math.ceil(total / ORDERS_FETCH_SIZE), ORDERS_FETCH_MAX_PAGES);
+  const rest = pages > 1
+    ? await Promise.all(Array.from({ length: pages - 1 }, (_, i) => apiGetMyOrders({ page: i + 2, limit: ORDERS_FETCH_SIZE })))
+    : [];
+  return { orders: [first, ...rest].flatMap(r => r.data.orders ?? []), total };
+}
 
 export function OrdersTab() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [activeFilter, setActiveFilter] = useState<OrderTab>(() => {
+  const [activeFilter, setActiveFilterRaw] = useState<OrderTab>(() => {
     const s = searchParams.get('status');
     return ORDER_TABS.some(t => t.key === s) ? (s as OrderTab) : 'all';
   });
@@ -613,13 +628,11 @@ export function OrdersTab() {
   }, [activeFilter]);
   const [orders, setOrders]   = useState<OrderSummary[]>([]);
   const [totalOrders, setTotalOrders] = useState(0);
-  const [page, setPage]       = useState(1);
   const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError]     = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
 
-  const refetch = useCallback(() => { setPage(1); setRefreshKey(k => k + 1); }, []);
+  const refetch = useCallback(() => { setRefreshKey(k => k + 1); }, []);
 
   // Order placed / paid / shipped / delivered anywhere: re-read quietly (list stays on screen, no skeleton).
   const quietRef = useRef(false);
@@ -630,34 +643,23 @@ export function OrdersTab() {
     const quiet = quietRef.current;
     quietRef.current = false;
     if (!quiet) setLoading(true);
-    apiGetMyOrders({ page: 1, limit: ORDERS_PAGE_SIZE })
+    loadAllOrders()
       .then(res => {
         if (cancelled) return;
-        setOrders(res.data.orders ?? []);
-        setTotalOrders(res.data.pagination?.total ?? (res.data.orders ?? []).length);
-        setPage(1);
+        setOrders(res.orders);
+        setTotalOrders(res.total);
       })
       .catch((err: unknown) => { if (!cancelled && !quiet) setError(err instanceof Error ? err.message : 'Failed to load orders.'); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [refreshKey]);
 
-  const loadMore = () => {
-    setLoadingMore(true);
-    apiGetMyOrders({ page: page + 1, limit: ORDERS_PAGE_SIZE })
-      .then(res => {
-        setOrders(prev => [...prev, ...(res.data.orders ?? [])]);
-        setPage(p => p + 1);
-      })
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Failed to load more orders.'))
-      .finally(() => setLoadingMore(false));
-  };
-
-  const hasMore = orders.length < totalOrders;
-
-  const filtered = activeFilter === 'all'
+  const filtered = useMemo(() => (activeFilter === 'all'
     ? orders
-    : orders.filter(o => orderTab(o) === activeFilter);
+    : orders.filter(o => orderTab(o) === activeFilter)), [orders, activeFilter]);
+  const { pageItems, anchor: listTop, footer: pageFooter, setPage: setListPage } = usePagedList(filtered, 'account.orders');
+  // A new tab starts at its first page.
+  const setActiveFilter = (t: OrderTab) => { setActiveFilterRaw(t); setListPage(1); };
 
   // Same mapping as the filter above, so every count equals its list length.
   const counts: Record<string, number> = { all: orders.length };
@@ -706,19 +708,13 @@ export function OrdersTab() {
           className="py-10"
         />
       ) : (
-        <div className="p-5 flex flex-col gap-3">
-          {filtered.map(order => (
+        <div ref={listTop} className="p-5 flex flex-col gap-3 scroll-mt-20">
+          {pageItems.map(order => (
             <OrderCard key={order.orderId} order={order} onChanged={refetch} />
           ))}
-          {hasMore && (
-            <Button
-              variant="outline" size="sm"
-              className="self-center mt-2 rounded-full!"
-              onClick={loadMore}
-              loading={loadingMore}
-            >
-              {loadingMore ? 'Loading…' : `Load more orders (${totalOrders - orders.length} remaining)`}
-            </Button>
+          <ListFooter {...pageFooter} label="orders" className="pt-2" />
+          {totalOrders > orders.length && (
+            <p className="m-0 text-center text-[12px] text-slate">Showing your newest {orders.length.toLocaleString()} orders.</p>
           )}
         </div>
       )}

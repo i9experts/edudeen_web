@@ -12,8 +12,8 @@ import { useToast } from '@/contexts/ToastContext';
 import { PendingReviews } from './account/PendingReviews';
 import { AccountPageHeader } from './account/AccountPageHeader';
 import { localeDate } from '@/utils/localeTime';
+import { usePageSize } from '@/hooks/usePageSize';
 
-const PER_PAGE = 10;
 
 export function ReviewsTab() {
   const toast = useToast();
@@ -21,6 +21,7 @@ export function ReviewsTab() {
   const [reviews, setReviews] = useState<MyReviewEntry[]>([]);
   const [total, setTotal]     = useState(0);
   const [page, setPage]       = useState(() => { const p = Number(searchParams.get('page')); return p > 0 ? p : 1; });
+  const [perPage, setPerPage] = usePageSize('account.reviews');
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
@@ -32,7 +33,7 @@ export function ReviewsTab() {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    apiGetMyReviews(page)
+    apiGetMyReviews(page, perPage)
       .then(res => {
         if (cancelled) return;
         setReviews(res.data.reviews ?? []);
@@ -41,7 +42,7 @@ export function ReviewsTab() {
       .catch(err => { if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load your reviews.'); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [page, refreshKey]);
+  }, [page, perPage, refreshKey]);
 
   useEffect(() => {
     const next = new URLSearchParams(searchParams);
@@ -160,7 +161,7 @@ export function ReviewsTab() {
           columns={columns}
           data={reviews}
           keyExtractor={r => r.reviewId}
-          pagination={{ page, total, perPage: PER_PAGE, onChange: setPage, label: 'reviews' }}
+          pagination={{ page, total, perPage, onChange: setPage, onPerPageChange: (n: number) => { setPerPage(n); setPage(1); }, label: 'reviews' }}
         />
       )}
 

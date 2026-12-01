@@ -171,9 +171,9 @@ export function apiGetMyReviewedIds() {
   return client.get<never, ApiResponse<{ productIds: string[] }>>('/api/rating/my-reviewed-ids');
 }
 
-export function apiGetMyReviews(page = 1) {
+export function apiGetMyReviews(page = 1, limit = 10) {
   return client.get<never, ApiResponse<{ pagination: Pagination; reviews: MyReviewEntry[] }>>(
-    `${ENDPOINTS.RATING.MY_REVIEWS}?page=${page}`,
+    `${ENDPOINTS.RATING.MY_REVIEWS}?page=${page}&limit=${limit}`,
   );
 }
 
