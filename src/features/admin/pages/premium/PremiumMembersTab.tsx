@@ -62,7 +62,7 @@ export function GrantModal({ onClose, onDone, initialWho = '' }: { onClose: () =
       <div className="flex flex-col gap-3">
         <Input label="Buyer email or user id" value={who} onChange={e => setWho(e.target.value)} error={touched ? errors.who : undefined} placeholder="buyer@example.com" />
         <Select label="Plan" value={planId} onChange={e => setPlanId(e.target.value)} error={touched ? errors.plan : undefined}>
-          {loading && <option value="">Loading plansâ€¦</option>}
+          {loading && <option value="">Loading plans…</option>}
           {(plans ?? []).map(p => <option key={p._id} value={p._id}>{p.name}</option>)}
         </Select>
         <div>
@@ -126,8 +126,8 @@ export function PremiumMembersTab({ initialStatus }: { initialStatus: string }) 
   const members = data?.members ?? [];
 
   const columns: TableColumn<AdminPremiumMember>[] = [
-    { key: 'member', header: 'Member', render: m => (<div className="max-w-[220px]"><p className="font-semibold truncate">{m.userName || 'â€”'}</p><p className="text-[12px] text-slate truncate">{m.userEmail || m.userId}</p></div>) },
-    { key: 'plan', header: 'Plan', render: m => <span className="whitespace-nowrap">{m.planName || 'â€”'} <span className="text-slate">Â· {m.interval}</span></span> },
+    { key: 'member', header: 'Member', render: m => (<div className="max-w-[220px]"><p className="font-semibold truncate">{m.userName || '—'}</p><p className="text-[12px] text-slate truncate">{m.userEmail || m.userId}</p></div>) },
+    { key: 'plan', header: 'Plan', render: m => <span className="whitespace-nowrap">{m.planName || '—'} <span className="text-slate">· {m.interval}</span></span> },
     { key: 'source', header: 'Source', render: m => <span className="text-graphite whitespace-nowrap">{SOURCE_LABEL[m.source] ?? m.source}</span> },
     { key: 'end', header: 'Valid until', render: m => <span className="whitespace-nowrap">{fmtDate(m.currentPeriodEnd)}{m.cancelAtPeriodEnd && m.isLive ? <span className="text-slate"> (won't renew)</span> : null}</span> },
     { key: 'status', header: 'Status', render: m => statusBadge(m) },

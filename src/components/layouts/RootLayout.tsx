@@ -43,7 +43,7 @@ function PageSpinner() {
 }
 
 // Thin top bar shown while React Router is loading a route (e.g. fetching a
-// lazy page's chunk) â€” keeps the previous page on screen instead of swapping
+// lazy page's chunk) — keeps the previous page on screen instead of swapping
 // it for a centered spinner, so navigation feels continuous rather than blocked.
 function TopProgressBar() {
   const navigation = useNavigation();
@@ -100,7 +100,7 @@ export function RootLayout() {
       <Silent resetKey={pathname}><WhenIdle><CourseResumePopup /></WhenIdle></Silent>
       <ScrollRestoration />
       <Silent resetKey={pathname}><ScrollToTopOnNavigate /></Silent>
-      {/* resetKey (not key) â€” a new path clears a caught error, but the layouts
+      {/* resetKey (not key) — a new path clears a caught error, but the layouts
          (dashboard sidebars etc.) stay mounted instead of rebuilding on every click */}
         <ErrorBoundary resetKey={pathname}>
           <Suspense fallback={<PageSpinner />}>
