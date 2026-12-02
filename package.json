@@ -19,6 +19,7 @@
     "@stripe/stripe-js": "^9.10.0",
     "axios": "^1.17.0",
     "clsx": "^2.1.1",
+    "exceljs": "^4.4.0",
     "firebase": "11.0.2",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.17.0",

@@ -9,8 +9,9 @@ import {
   SlidersHorizontal,
   ShoppingBag, Plus,
   RefreshCw,
-  Eye, Pencil, Trash2, ArrowRight, Crown, Flame, UploadCloud, Users, Copy, Power, Wrench, FileSpreadsheet,
+  Eye, Pencil, Trash2, ArrowRight, Crown, Flame, UploadCloud, Users, Copy, Power, Wrench, FileSpreadsheet, Download, FileText,
 } from 'lucide-react';
+import { fetchAllProducts, downloadProductsExcel, downloadProductsPdf } from './exportProducts';
 import { DeliveryFormatBadge } from '@/components/comman/ui/DeliveryFormatBadge';
 import { courseSummaryText } from '@/utils/deliveryFormat';
 import { useStoreWorkspace, StorePageHeader } from '@/components/layouts/StoreLayout';
@@ -447,6 +448,28 @@ export default function StoreProductList() {
     />
   );
 
+  // ── Download list (Excel / PDF): all products, or only the ticked ones ──
+  const [exporting, setExporting] = useState(false);
+  const runExport = async (scope: 'all' | 'selected', format: 'xlsx' | 'pdf') => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      let rows: InventoryProduct[];
+      if (scope === 'selected') {
+        rows = products.filter(p => selectedKeys.has(p.productId));
+        if (!rows.length) { toast.error('Tick the products you want to download first.'); return; }
+      } else {
+        rows = await fetchAllProducts(storeId);
+        if (!rows.length) { toast.error('You have no products to download yet.'); return; }
+      }
+      const name = store?.name ?? 'Store';
+      if (format === 'xlsx') await downloadProductsExcel(rows, store?.baseCurrency, name);
+      else if (!downloadProductsPdf(rows, store?.baseCurrency, name)) toast.error('Allow pop-ups for this site, then try again.');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Could not prepare the download.');
+    } finally { setExporting(false); }
+  };
+
   // ── Bulk Activate / Deactivate / Change price ──
   const [bulkBusy, setBulkBusy] = useState(false);
   const [statusReport, setStatusReport] = useState<(BulkStatusResult & { active: boolean }) | null>(null);
@@ -617,7 +640,12 @@ export default function StoreProductList() {
         subtitle={loading && !storeTotal ? 'Loading…' : anyActive
           ? `${totalProducts} of ${storeTotal} product${storeTotal !== 1 ? 's' : ''}`
           : `${storeTotal || totalProducts} product${(storeTotal || totalProducts) !== 1 ? 's' : ''}`}
-        actions={<div className="flex items-center gap-2"><Button variant="outline" onClick={() => navigate(`/store/${storeId}/products/bulk`)} icon={<UploadCloud size={15} />} aria-label="Bulk upload"><span className="max-sm:sr-only">Bulk upload</span></Button><Button variant="outline" onClick={() => navigate(`/store/${storeId}/products/import`)} icon={<FileSpreadsheet size={15} />} aria-label="Import CSV"><span className="max-sm:sr-only">Import CSV</span></Button><Button onClick={goAdd} icon={<Plus size={15} />}><span className="max-sm:hidden">Add one product</span><span className="sm:hidden">Add product</span></Button></div>}
+        actions={<div className="flex items-center gap-2"><Button variant="outline" onClick={() => navigate(`/store/${storeId}/products/bulk`)} icon={<UploadCloud size={15} />} aria-label="Bulk upload"><span className="max-sm:sr-only">Bulk upload</span></Button><ActionMenu ariaLabel="Download product list" triggerClassName="inline-flex items-center gap-1.5 px-3.5 h-10 rounded-xl border border-bone bg-white text-[14px] font-semibold text-charcoal cursor-pointer" trigger={<><Download size={15} /><span className="max-sm:sr-only">{exporting ? 'Preparing…' : 'Download'}</span></>} items={[
+          { label: 'All products - Excel', icon: <FileSpreadsheet size={14} />, disabled: exporting, onClick: () => runExport('all', 'xlsx') },
+          { label: 'All products - PDF', icon: <FileText size={14} />, disabled: exporting, onClick: () => runExport('all', 'pdf') },
+          { label: selectedKeys.size ? `Selected (${selectedKeys.size}) - Excel` : 'Selected - tick products first', icon: <FileSpreadsheet size={14} />, disabled: exporting || !selectedKeys.size, onClick: () => runExport('selected', 'xlsx') },
+          { label: selectedKeys.size ? `Selected (${selectedKeys.size}) - PDF` : 'Selected - tick products first', icon: <FileText size={14} />, disabled: exporting || !selectedKeys.size, onClick: () => runExport('selected', 'pdf') },
+        ]} /><Button onClick={goAdd} icon={<Plus size={15} />}><span className="max-sm:hidden">Add one product</span><span className="sm:hidden">Add product</span></Button></div>}
       />
 
       <div className={`px-4 md:px-8 py-6 flex flex-col gap-5 ${selectedKeys.size > 0 ? 'pb-28' : ''}`}>
@@ -727,6 +755,8 @@ export default function StoreProductList() {
         {selectedKeys.size > 0 && (
           <div role="region" data-chat-avoid aria-label="Bulk actions" className="sticky bottom-3 z-20 rounded-xl border border-bone bg-white shadow-[0_6px_24px_rgba(0,0,0,0.12)] px-4 py-3 flex items-center gap-2 flex-wrap max-sm:max-h-[38vh] max-sm:overflow-y-auto [&>*]:shrink-0 [&>*]:whitespace-nowrap">
             <span className="text-[13px] font-semibold text-carbon me-1">{selectedKeys.size} selected</span>
+            <Button variant="outline" size="xs" icon={<Download size={12} />} loading={exporting} onClick={() => runExport('selected', 'xlsx')}>Excel</Button>
+            <Button variant="outline" size="xs" icon={<FileText size={12} />} loading={exporting} onClick={() => runExport('selected', 'pdf')}>PDF</Button>
             <Button variant="outline" size="xs" icon={<Power size={12} />} loading={bulkBusy} onClick={() => runBulkStatus(true)}>Activate</Button>
             <Button variant="outline" size="xs" icon={<Power size={12} />} loading={bulkBusy} onClick={() => runBulkStatus(false)}>Deactivate</Button>
             <Button variant="outline" size="xs" onClick={() => setPriceIds(Array.from(selectedKeys).map(String))}>Change price…</Button>
