@@ -10,7 +10,7 @@ import {
   Settings, Sparkles, ChevronLeft, ChevronRight,
   Megaphone, Star, Search, Wallet, Truck, Boxes, Palette,
   MessageSquare, FolderTree, Undo2, CreditCard,
-  HeartPulse, GraduationCap, ShieldCheck, Lock, ArrowRightLeft, MoreHorizontal, PanelLeftClose, Loader2, PanelLeftOpen, AlertTriangle, AlertCircle, XCircle, Clock, LogOut,
+  HeartPulse, GraduationCap, ShieldCheck, Lock, ArrowRightLeft, ScanLine, MoreHorizontal, PanelLeftClose, Loader2, PanelLeftOpen, AlertTriangle, AlertCircle, XCircle, Clock, LogOut,
 } from 'lucide-react';
 import { EdudeenIcon, EdudeenLogo } from '@/components/comman/ui/EdudeenLogo';
 import { apiGetStoreById, apiGetMyStores, type StoreData } from '@/api/services/store';
@@ -75,6 +75,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
       { id: 'inventory',  Icon: Boxes,      label: 'Inventory',            path: 'inventory', visibleIf: 'physical' },
       { id: 'categories', Icon: FolderTree, label: 'Categories & Bundles', path: 'categories' },
       { id: 'shopify',    Icon: ArrowRightLeft, label: 'Move from Shopify', path: 'shopify' },
+      { id: 'ar',         Icon: ScanLine,   label: 'AR Studio',            path: 'ar' },
     ],
   },
   {

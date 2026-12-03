@@ -9,6 +9,24 @@
                                         { "key":  "Strict-Transport-Security", "value":  "max-age=15552000; includeSubDomains" },
                                         { "key":  "Permissions-Policy", "value":  "camera=(), microphone=(self), geolocation=(self), payment=(self)" }
                                     ]
+                    },
+                    {
+                        "source":  "/ar/(.*)",
+                        "headers":  [
+                                        { "key":  "Permissions-Policy", "value":  "camera=(self), microphone=(), geolocation=(), payment=()" }
+                                    ]
+                    },
+                    {
+                        "source":  "/ar-viewer.html",
+                        "headers":  [
+                                        { "key":  "Permissions-Policy", "value":  "camera=(self), microphone=(), geolocation=(), payment=()" }
+                                    ]
+                    },
+                    {
+                        "source":  "/ar-vendor/(.*)",
+                        "headers":  [
+                                        { "key":  "Cache-Control", "value":  "public, max-age=31536000, immutable" }
+                                    ]
                     }
                 ],
     "rewrites":  [
@@ -89,6 +107,10 @@
                                          "value":  ".*(Googlebot|Google-InspectionTool|AdsBot-Google|bingbot|BingPreview|DuckDuckBot|YandexBot|Baiduspider|Applebot|facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|WhatsApp|TelegramBot|Pinterestbot).*"
                                      }
                                  ]
+                     },
+                     {
+                         "source":  "/ar/:code",
+                         "destination":  "/ar-viewer.html"
                      },
                      {
                          "source":  "/(.*)",

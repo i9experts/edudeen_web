@@ -130,6 +130,8 @@ const StoreAddProduct    = lazy(() => import('@/features/seller/store/Dashboard/
 const StoreBulkUpload   = lazy(() => import('@/features/seller/store/Dashboard/StoreSection/products/StoreBulkUpload'));
 const StoreProductImport = lazy(() => import('@/features/seller/store/Dashboard/StoreSection/products/StoreProductImport'));
 const MoveFromShopify    = lazy(() => import('@/features/seller/store/Dashboard/StoreSection/shopify/MoveFromShopify'));
+const SellerArStudio     = lazy(() => import('@/features/seller/store/Dashboard/StoreSection/ar/ArStudio'));
+const SellerArProject    = lazy(() => import('@/features/seller/store/Dashboard/StoreSection/ar/ArProjectPage'));
 const ShopifyContacts    = lazy(() => import('@/features/seller/store/Dashboard/StoreSection/shopify/ShopifyContacts'));
 const ShopifyOrderHistory = lazy(() => import('@/features/seller/store/Dashboard/StoreSection/shopify/ShopifyOrderHistory'));
 const StoreEditProduct   = lazy(() => import('@/features/seller/store/Dashboard/StoreSection/products/StoreEditProduct'));
@@ -241,6 +243,8 @@ const AdminMarketing     = lazy(() => named(import('@/features/admin/pages/Admin
 const AdminSettings      = lazy(() => named(import('@/features/admin/pages/settings/AdminSettings'),           'AdminSettings'));
 const AdminSEO           = lazy(() => named(import('@/features/admin/pages/AdminSEO'),                          'AdminSEO'));
 const AdminAiStudio      = lazy(() => named(import('@/features/admin/pages/AdminAiStudio'),                     'AdminAiStudio'));
+const AdminArStudio      = lazy(() => named(import('@/features/admin/pages/ar/AdminArStudio'),                  'AdminArStudio'));
+const AdminArProject     = lazy(() => named(import('@/features/admin/pages/ar/AdminArProject'),                 'AdminArProject'));
 
 // ── Storefront subdomain router ────────────────────────────────────────────────
 // A store's own subdomain (`hello.edudeen.com`) serves ONLY its storefront
@@ -472,6 +476,8 @@ const mainRouter = createBrowserRouter([
           { path: 'products/bulk',                    element: <StoreBulkUpload /> },
           { path: 'products/import',                  element: <StoreProductImport /> },
           { path: 'shopify',                          element: <MoveFromShopify /> },
+          { path: 'ar',                               element: <SellerArStudio /> },
+          { path: 'ar/:projectId',                    element: <SellerArProject /> },
           { path: 'products/edit/:productId',         element: <StoreEditProduct /> },
           { path: 'products/detail/:productId',       element: <StoreProductDetail /> },
           { path: 'products/:productId/course',       element: <CourseBuilderRedirect /> },
@@ -535,6 +541,8 @@ const mainRouter = createBrowserRouter([
           { path: 'platform-plans',element: <RequirePermission nav="platform-plans"><AdminPlatformPlans /></RequirePermission> },
           { path: 'finance',      element: <RequireRole role="admin"><AdminFinance /></RequireRole> },
           { path: 'premium', element: <RequireRole role="admin"><AdminPremium /></RequireRole> },
+          { path: 'ar',      element: <RequirePermission nav="ar-studio"><RequireRole role="admin"><AdminArStudio /></RequireRole></RequirePermission> },
+          { path: 'ar/:id',  element: <RequirePermission nav="ar-studio"><RequireRole role="admin"><AdminArProject /></RequireRole></RequirePermission> },
           { path: 'manual-payments', element: <RequirePermission nav="manual-payments"><RequireRole role="admin"><AdminManualPayments /></RequireRole></RequirePermission> },
           { path: 'seller-kyc',   element: <RequirePermission nav="seller-kyc"><RequireRole role="admin"><AdminSellerKyc /></RequireRole></RequirePermission> },
           { path: 'stores',       element: <RequirePermission nav="stores"><RequireRole role="admin"><AdminStores /></RequireRole></RequirePermission> },

@@ -21,9 +21,24 @@ function html(res: Response): Response {
   return new Response(res.body, { status: res.status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' } });
 }
 
+/**
+ * Third job: `/ar-geo` tells the AR viewer the reader's city and country (Vercel's edge geo headers), so publishers
+ * see where their book is scanned. Only the place names, never the IP; the viewer sends them with the scan count.
+ */
+function arGeo(request: Request): Response {
+  const h = request.headers;
+  const city = (() => {
+    try { return decodeURIComponent(h.get('x-vercel-ip-city') ?? ''); } catch { return ''; }
+  })();
+  return new Response(JSON.stringify({ city: city.slice(0, 60), country: (h.get('x-vercel-ip-country') ?? '').slice(0, 2) }), {
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'private, no-store' },
+  });
+}
+
 export default async function middleware(request: Request): Promise<Response | undefined> {
-  if (!BOT_UA.test(request.headers.get('user-agent') ?? '')) return undefined;
   const url = new URL(request.url);
+  if (url.pathname === '/ar-geo') return arGeo(request);
+  if (!BOT_UA.test(request.headers.get('user-agent') ?? '')) return undefined;
 
   if (url.pathname !== '/') {
     const m = ROOT_SLUG.exec(url.pathname);
