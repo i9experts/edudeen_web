@@ -72,7 +72,7 @@ const fmtPct = (n: number) => String(Math.round(n * 10) / 10);
 export function effectiveSellerPercent(productValue: string, storePercent: number, optOut = false): number {
   if (optOut) return 0;
   const own = Number(productValue);
-  if (productValue.trim() && Number.isFinite(own) && own >= 1 && own <= 50) return own;
+  if (productValue.trim() && Number.isFinite(own) && own >= 1 && own <= 70) return own;
   return storePercent > 0 ? storePercent : 0;
 }
 

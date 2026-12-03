@@ -31,6 +31,7 @@ export function rowFromSheet(p: ParsedSheetRow, type: BulkType): BulkRow {
   const merged: BulkRow = {
     ...r,
     title: String(d.title ?? ''), description: String(d.description ?? ''), price: free ? '' : String(d.price ?? ''), free, compareAt: String(d.compareAt ?? ''),
+    premiumPct: String(d.premiumPct ?? ''),
     categoryId: String(d.categoryId ?? ''), subCategoryId: String(d.subCategoryId ?? ''),
     classFrom: String(d.classFrom ?? ''), classTo: String(d.classTo ?? ''), ageMin: String(d.ageMin ?? ''), ageMax: String(d.ageMax ?? ''),
     language: (d.language ?? '') as BulkRow['language'], curricula: Array.isArray(d.curricula) ? d.curricula : [], tags: Array.isArray(d.tags) ? d.tags : [],

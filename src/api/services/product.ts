@@ -199,7 +199,7 @@ export interface CreatePhysicalPayload extends LearningMetaInput {
   status:            'draft' | 'active' | 'scheduled';
   scheduledAt?:      string | null;
   /** Admin sales this product joins. Omit to leave unchanged on edit. */
-  /** Seller-funded Premium member discount, 1-50 %; null clears it (store setting applies). Omit to leave unchanged. */
+  /** Seller-funded Premium member discount, 1-70 %; null clears it (store setting applies). Omit to leave unchanged. */
   premiumDiscountPercent?: number | null;
   /** The seller turned Premium OFF for this product (also beats a store-wide default). A product has a Premium offer OR a platform sale, never both. */
   premiumOptOut?: boolean;
@@ -230,7 +230,7 @@ export interface CreateDigitalPayload extends LearningMetaInput {
   status:            'draft' | 'active' | 'scheduled';
   scheduledAt?:      string | null;
   /** Admin sales this product joins. Omit to leave unchanged on edit. */
-  /** Seller-funded Premium member discount, 1-50 %; null clears it (store setting applies). Omit to leave unchanged. */
+  /** Seller-funded Premium member discount, 1-70 %; null clears it (store setting applies). Omit to leave unchanged. */
   premiumDiscountPercent?: number | null;
   /** The seller turned Premium OFF for this product (also beats a store-wide default). A product has a Premium offer OR a platform sale, never both. */
   premiumOptOut?: boolean;
@@ -261,7 +261,7 @@ export interface EditPhysicalPayload extends LearningMetaInput {
   status:            'draft' | 'active' | 'scheduled';
   scheduledAt?:      string | null;
   /** Admin sales this product joins. Omit to leave unchanged on edit. */
-  /** Seller-funded Premium member discount, 1-50 %; null clears it (store setting applies). Omit to leave unchanged. */
+  /** Seller-funded Premium member discount, 1-70 %; null clears it (store setting applies). Omit to leave unchanged. */
   premiumDiscountPercent?: number | null;
   /** The seller turned Premium OFF for this product (also beats a store-wide default). A product has a Premium offer OR a platform sale, never both. */
   premiumOptOut?: boolean;
@@ -290,7 +290,7 @@ export interface EditDigitalPayload extends LearningMetaInput {
   status:         'draft' | 'active' | 'scheduled';
   scheduledAt?:   string | null;
   /** Admin sales this product joins. Omit to leave unchanged. */
-  /** Seller-funded Premium member discount, 1-50 %; null clears it (store setting applies). Omit to leave unchanged. */
+  /** Seller-funded Premium member discount, 1-70 %; null clears it (store setting applies). Omit to leave unchanged. */
   premiumDiscountPercent?: number | null;
   /** The seller turned Premium OFF for this product (also beats a store-wide default). A product has a Premium offer OR a platform sale, never both. */
   premiumOptOut?: boolean;

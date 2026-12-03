@@ -354,7 +354,7 @@ export default function StoreProductList() {
     if (!offerDialog) return;
     const { action, ids } = offerDialog;
     const percent = Number(offerPercent);
-    if (action === 'premium_on' && !(Number.isFinite(percent) && percent >= 1 && percent <= 50)) { setOfferError('Enter a percent from 1 to 50.'); return; }
+    if (action === 'premium_on' && !(Number.isFinite(percent) && percent >= 1 && percent <= 70)) { setOfferError('Enter a percent from 1 to 70.'); return; }
     if ((action === 'campaign_add' || action === 'campaign_remove') && !offerCampaign) { setOfferError('Choose a sale.'); return; }
     setOfferBusy(true); setOfferError('');
     try {
@@ -853,7 +853,7 @@ export default function StoreProductList() {
             <div className="flex flex-col gap-2">
               <p className="text-[13px] text-slate m-0">Premium members get this % off. These products leave any platform sale they are in (a product has one offer or the other). Products whose normal sale is too close to this % are skipped.</p>
               <label htmlFor="bulk-premium-pct" className="text-[12px] font-semibold text-charcoal">Discount for Premium members (%)</label>
-              <input id="bulk-premium-pct" type="number" min={1} max={50} step="any" inputMode="decimal" value={offerPercent} onChange={e => setOfferPercent(e.target.value)} placeholder="e.g. 10" className="w-[160px] px-3 py-[9px] rounded-lg text-[13px] border border-bone bg-bone text-charcoal outline-none" />
+              <input id="bulk-premium-pct" type="number" min={1} max={70} step="any" inputMode="decimal" value={offerPercent} onChange={e => setOfferPercent(e.target.value)} placeholder="e.g. 10" className="w-[160px] px-3 py-[9px] rounded-lg text-[13px] border border-bone bg-bone text-charcoal outline-none" />
             </div>
           )}
           {offerDialog.action === 'premium_off' && (

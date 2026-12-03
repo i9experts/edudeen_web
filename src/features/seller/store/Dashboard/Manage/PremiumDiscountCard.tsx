@@ -37,12 +37,12 @@ export function PremiumDiscountCard({ storeId, discount, refetch, currency }: {
   }, [storeId]);
 
   const n = Number(percent);
-  const percentError = enabled && (percent.trim() === '' || !Number.isInteger(n) || n < 1 || n > 50) ? 'Enter a whole number from 1 to 50.' : null;
+  const percentError = enabled && (percent.trim() === '' || !Number.isInteger(n) || n < 1 || n > 70) ? 'Enter a whole number from 1 to 70.' : null;
 
   // Turning it off keeps the percent so it can be switched back on; null clears the setting entirely.
   const bodyFor = (en: boolean, pct: string): StorePremiumDiscount | null => {
     const v = Number(pct);
-    return en ? { enabled: true, percent: v } : (v >= 1 && v <= 50 ? { enabled: false, percent: v } : null);
+    return en ? { enabled: true, percent: v } : (v >= 1 && v <= 70 ? { enabled: false, percent: v } : null);
   };
   const dirty = JSON.stringify(bodyFor(enabled, percent))
     !== JSON.stringify(bodyFor(discount?.enabled ?? false, discount?.percent ? String(discount.percent) : '10'));
@@ -76,8 +76,8 @@ export function PremiumDiscountCard({ storeId, discount, refetch, currency }: {
       </div>
       {enabled && (
         <div className="mb-4">
-          <label htmlFor="premium-store-pct" className="text-[12px] font-semibold text-charcoal block mb-1.5">Discount (% off, 1 to 50)</label>
-          <input id="premium-store-pct" type="number" min={1} max={50} step={1} value={percent} onChange={e => setPercent(e.target.value)} className={inputCls} />
+          <label htmlFor="premium-store-pct" className="text-[12px] font-semibold text-charcoal block mb-1.5">Discount (% off, 1 to 70)</label>
+          <input id="premium-store-pct" type="number" min={1} max={70} step={1} value={percent} onChange={e => setPercent(e.target.value)} className={inputCls} />
           {percentError && <p className="text-[12px] text-red-600 mt-1">{percentError}</p>}
         </div>
       )}

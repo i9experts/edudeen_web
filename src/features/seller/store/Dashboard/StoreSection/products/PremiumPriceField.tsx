@@ -1,13 +1,13 @@
-﻿import { Crown } from 'lucide-react';
+import { Crown } from 'lucide-react';
 import { Toggle } from '@/components/comman/ui';
 
 const inputCls = 'w-full px-3 py-[9px] rounded-lg text-[13px] border border-bone bg-bone text-charcoal outline-none box-border';
 
-/** '' -> null (clears / uses the store setting); otherwise a whole percent 1-50. */
+/** '' -> null (clears / uses the store setting); otherwise a percent 1-70. */
 export function premiumPercentError(value: string): string | null {
   if (!value.trim()) return null;
   const n = Number(value);
-  return Number.isFinite(n) && n >= 1 && n <= 50 ? null : 'Enter a percent from 1 to 50.';
+  return Number.isFinite(n) && n >= 1 && n <= 70 ? null : 'Enter a percent from 1 to 70.';
 }
 
 export function premiumPercentPayload(value: string): number | null {
@@ -35,7 +35,7 @@ export function PremiumPriceField({ value, onChange, disabled }: { value: string
         <div className="mt-3 max-w-[200px]">
           <label htmlFor="premium-price-pct" className="text-[12px] font-semibold text-charcoal block mb-1.5">Discount for Premium members (%)</label>
           <input
-            id="premium-price-pct" type="number" min={1} max={50} step="any" inputMode="decimal"
+            id="premium-price-pct" type="number" min={1} max={70} step="any" inputMode="decimal"
             value={value} disabled={disabled} onChange={e => onChange(e.target.value)}
             placeholder="e.g. 10" className={inputCls}
           />

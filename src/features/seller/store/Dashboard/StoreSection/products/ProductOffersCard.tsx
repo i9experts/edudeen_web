@@ -156,11 +156,11 @@ export function ProductOffersCard({
               <div className="max-w-[260px]">
                 <label htmlFor="premium-price-pct" className="text-[12px] font-semibold text-charcoal block mb-1.5">Discount for Premium members (%)</label>
                 <input
-                  id="premium-price-pct" type="number" min={1} max={50} step="any" inputMode="decimal"
+                  id="premium-price-pct" type="number" min={1} max={70} step="any" inputMode="decimal"
                   value={pct} onChange={e => setPremiumPct(e.target.value)} placeholder="e.g. 10" className={inputCls}
                 />
                 {error && <p role="alert" className="text-[12px] text-red-600 mt-1">{error}</p>}
-                {minError && !rangeError && minReq != null && Math.ceil(minReq * 10) / 10 <= 50 && (
+                {minError && !rangeError && minReq != null && Math.ceil(minReq * 10) / 10 <= 70 && (
                   <button type="button" onClick={() => setPremiumPct(String(Math.ceil(minReq * 10) / 10))} className="mt-1.5 px-3 py-1.5 rounded-lg bg-brand-royal text-white text-[12px] font-semibold border-none cursor-pointer">
                     Set to {String(Math.ceil(minReq * 10) / 10)}%
                   </button>

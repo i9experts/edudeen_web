@@ -1,7 +1,7 @@
 import type { PrivateUploadData } from '@/api/upload';
 import { classIndex } from '@/constants/classLevels';
 import { titleError, classRangeError, qualityWarnings, contactWarning } from './productQuality';
-import { descriptionError, premiumConflict, stockError, validatePrices, weightError, type PremiumConflict, type WeightUnit } from './priceRules';
+import { descriptionError, effectiveSellerPercent, premiumConflict, stockError, validatePrices, weightError, type PremiumConflict, type WeightUnit } from './priceRules';
 import type { VariantOption } from '@/api/services/product';
 import type { ProductLanguage, Binding } from '@/constants/learning';
 import type { CoverStyle } from '@/constants/coverStyle';
@@ -202,11 +202,13 @@ export interface RowContext {
 }
 
 /** The Premium conflict of a row (with the highest compare-at that works), or null. */
-export function rowPremiumConflict(row: Pick<BulkRow, 'price' | 'compareAt'>, ctx: RowContext): PremiumConflict | null {
+export function rowPremiumConflict(row: Pick<BulkRow, 'price' | 'compareAt'> & Partial<Pick<BulkRow, 'premiumPct' | 'premiumOptOut'>>, ctx: RowContext): PremiumConflict | null {
   if (!ctx.premium || row.compareAt.trim() === '') return null;
   const price = Number(row.price), compareAt = Number(row.compareAt);
   if (!Number.isFinite(price) || !Number.isFinite(compareAt)) return null;
-  return premiumConflict({ price, compareAt, sellerPct: ctx.premium.sellerPct, gap: ctx.premium.gap, currency: ctx.currency, symbol: ctx.symbol ?? '' });
+  // The row's own Premium % (e.g. from the Excel template) wins over the store-wide one; ctx.sellerPct = the store %.
+  const sellerPct = effectiveSellerPercent(row.premiumPct ?? '', ctx.premium.sellerPct, row.premiumOptOut === true);
+  return premiumConflict({ price, compareAt, sellerPct, gap: ctx.premium.gap, currency: ctx.currency, symbol: ctx.symbol ?? '' });
 }
 
 /** Problem with an optional age range (same rules as the single product form), or null. */
