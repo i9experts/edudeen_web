@@ -17,7 +17,7 @@ export interface LearningValue { curricula: string[]; ageMin: string; ageMax: st
 export const EMPTY_LEARNING: LearningValue = { curricula: [], ageMin: '', ageMax: '', classFrom: '', classTo: '', coverStyle: '', language: '', author: '', publisher: '', edition: '', pages: '', isbn: '', binding: '' };
 /** Same limits as the API (`BOOK_DETAIL_LIMITS`, `BOOK_PAGES_MAX`). */
 export const BOOK_DETAIL_LIMITS = { author: 120, publisher: 120, edition: 60 } as const;
-export const BOOK_PAGES_MAX = 5000;
+export const BOOK_PAGES_MAX = Number.MAX_SAFE_INTEGER; // no practical limit
 
 /** Same ISBN-10 / ISBN-13 checksum as the API (`isValidIsbn`). Input may have hyphens or spaces. */
 export function isbnError(raw: string | undefined): string | null {
@@ -31,7 +31,7 @@ export function isbnError(raw: string | undefined): string | null {
 /** The pages value as a number when it is valid, else null. */
 const pagesNumber = (v: string | undefined) => { const n = Number((v ?? '').trim()); return (v ?? '').trim() !== '' && Number.isInteger(n) && n >= 1 && n <= BOOK_PAGES_MAX ? n : null; };
 export function pagesError(raw: string | undefined): string | null {
-  return (raw ?? '').trim() === '' || pagesNumber(raw) != null ? null : `Pages must be a whole number from 1 to ${BOOK_PAGES_MAX}.`;
+  return (raw ?? '').trim() === '' || pagesNumber(raw) != null ? null : 'Pages must be a whole number, 1 or more.';
 }
 
 /** Required choice: how the product card looks (book cover or plain photo). Hint follows the picked category. */
@@ -236,7 +236,7 @@ export function LearningFields({ value, onChange, classRequired = false, classWa
           ))}
           <div>
             <label htmlFor="lf-pages" className="block text-[12px] font-semibold text-graphite mb-1">Pages</label>
-            <input id="lf-pages" type="number" min={1} max={BOOK_PAGES_MAX} step={1} inputMode="numeric" placeholder="e.g. 240"
+            <input id="lf-pages" type="number" min={1} step={1} inputMode="numeric" placeholder="e.g. 240"
               value={value.pages ?? ''} onChange={e => onChange({ ...value, pages: e.target.value })}
               aria-invalid={!!pagesMsg} aria-describedby={pagesMsg ? 'lf-pages-err' : undefined} className={clsx(inp, pagesMsg && 'border-error')} />
             {pagesMsg && <p id="lf-pages-err" role="alert" className="text-[12px] text-error mt-1 mb-0">{pagesMsg}</p>}

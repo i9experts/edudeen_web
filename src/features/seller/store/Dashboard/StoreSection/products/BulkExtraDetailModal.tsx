@@ -135,7 +135,7 @@ export function BulkExtraDetailModal({ row, group, type, storeId, currencySymbol
             ))}
             <div>
               <label htmlFor="bx-pages" className={lab}>Pages</label>
-              <input id="bx-pages" type="number" min={1} max={5000} inputMode="numeric" className={`${inp} ${pagesMsg ? 'border-error' : ''}`} value={d.pages} onChange={e => set('pages', e.target.value)} />
+              <input id="bx-pages" type="number" min={1} inputMode="numeric" className={`${inp} ${pagesMsg ? 'border-error' : ''}`} value={d.pages} onChange={e => set('pages', e.target.value)} />
               {pagesMsg && <p role="alert" className="m-0 mt-1 text-[12px] text-error">{pagesMsg}</p>}
             </div>
             <div>
