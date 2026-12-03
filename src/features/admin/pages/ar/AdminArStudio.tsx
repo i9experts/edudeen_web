@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus } from 'lucide-react';
+import { Plus, Tags } from 'lucide-react';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { usePageSize } from '@/hooks/usePageSize';
 import { AdminStudioHeader, ADMIN_GUTTER } from '@/features/admin/components/studio';
@@ -13,6 +13,7 @@ import { useAdminAccess } from '@/hooks/admin/useAdminAccess';
 import { localeDate } from '@/utils/localeTime';
 import { AR_STATUS_LABEL, apiAdminArCreate, apiAdminArList, money, type ArStatus, type ArSummary } from '@/api/services/ar';
 import { ArStatusBadge } from '@/features/ar/ArShared';
+import { RateCardModal } from './ArRateCard';
 
 const FILTERS: { id: string; label: string; statuses?: ArStatus[] }[] = [
   { id: 'open', label: 'Open' },
@@ -40,6 +41,7 @@ export function AdminArStudio() {
   const [data, setData] = useState<{ rows: ArSummary[]; total: number; counts: Record<string, number>; revenue: { currency: string; amount: number }[] } | null>(null);
   const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
+  const [rateCard, setRateCard] = useState(false);
 
   const load = useCallback(() => {
     apiAdminArList({ status: status === 'all' ? undefined : status, search: search || undefined, page, limit: pageSize })
@@ -57,7 +59,10 @@ export function AdminArStudio() {
         eyebrow="Edudeen team workspace · Commerce"
         title="AR Studio"
         subtitle="Augmented reality for publishers' books: requests, quotes, payments, building and scans."
-        actions={canManage ? <Button size="sm" icon={<Plus size={14} />} onClick={() => setCreating(true)}>New project</Button> : null}
+        actions={<div className="flex gap-2">
+          <Button size="sm" variant="outline" icon={<Tags size={14} />} onClick={() => setRateCard(true)}>Rate card</Button>
+          {canManage && <Button size="sm" icon={<Plus size={14} />} onClick={() => setCreating(true)}>New project</Button>}
+        </div>}
       />
       <div className={`${ADMIN_GUTTER} pt-5 pb-8 flex flex-col gap-4`}>
         <div className="grid gap-3 sm:grid-cols-4">
@@ -116,6 +121,7 @@ export function AdminArStudio() {
         {data && <ListFooter page={page} perPage={pageSize} total={data.total} label="projects" onPageChange={setPage} onPerPageChange={n => { setPageSize(n); setPage(1); }} />}
       </div>
       {creating && <CreateModal onClose={() => setCreating(false)} onCreated={id => navigate(`/admin/ar/${id}`)} />}
+      {rateCard && <RateCardModal canManage={canManage} onClose={() => setRateCard(false)} />}
     </div>
   );
 }
