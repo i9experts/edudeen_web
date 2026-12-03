@@ -9,7 +9,7 @@ import {
   SlidersHorizontal,
   ShoppingBag, Plus,
   RefreshCw,
-  Eye, Pencil, Trash2, ArrowRight, Crown, Flame, UploadCloud, Users, Copy, Power, Wrench, FileSpreadsheet, Download, FileText, Rocket,
+  Eye, Pencil, Trash2, ArrowRight, Crown, Flame, UploadCloud, Users, Copy, Power, Wrench, FileSpreadsheet, Download, FileText, Rocket, EyeOff,
 } from 'lucide-react';
 import { fetchAllProducts, downloadProductsExcel, downloadProductsPdf } from './exportProducts';
 import { DeliveryFormatBadge } from '@/components/comman/ui/DeliveryFormatBadge';
@@ -46,6 +46,7 @@ import { InlineEditCell } from './InlineEditCell';
 import { BulkPriceModal } from './BulkPriceModal';
 import { usePageSize } from '@/hooks/usePageSize';
 import { BulkPublishModal } from './BulkPublishModal';
+import { BulkUnpublishModal } from './BulkUnpublishModal';
 
 const OFFER_TITLES: Record<BulkOfferAction, string> = {
   premium_on: 'Add to Premium offer',
@@ -478,6 +479,9 @@ export default function StoreProductList() {
   // Bulk publish: the ticked products, or 'all' = every draft in the store.
   const [publishIds, setPublishIds] = useState<string[] | 'all' | null>(null);
   const draftTotal = statusCounts.draft ?? 0;
+  // Bulk unpublish (back to drafts): the ticked products, or 'all' = every live product in the store.
+  const [unpublishIds, setUnpublishIds] = useState<string[] | 'all' | null>(null);
+  const liveTotal = (statusCounts.active ?? 0) + (statusCounts.scheduled ?? 0);
   const runBulkStatus = async (active: boolean) => {
     if (bulkBusy) return;
     setBulkBusy(true);
@@ -692,6 +696,11 @@ export default function StoreProductList() {
                     Publish all drafts ({draftTotal.toLocaleString()})
                   </Button>
                 )}
+                {liveTotal > 0 && statusTab === 'active' && (
+                  <Button size="sm" variant="outline" icon={<EyeOff size={14} />} onClick={() => setUnpublishIds('all')}>
+                    Unpublish all live ({liveTotal.toLocaleString()})
+                  </Button>
+                )}
                 <SearchInput
                   value={search}
                   onChange={setSearch}
@@ -767,6 +776,7 @@ export default function StoreProductList() {
             <Button variant="outline" size="xs" icon={<Download size={12} />} loading={exporting} onClick={() => runExport('selected', 'xlsx')}>Excel</Button>
             <Button variant="outline" size="xs" icon={<FileText size={12} />} loading={exporting} onClick={() => runExport('selected', 'pdf')}>PDF</Button>
             <Button variant="outline" size="xs" icon={<Rocket size={12} />} onClick={() => setPublishIds(Array.from(selectedKeys).map(String))}>Publish</Button>
+            <Button variant="outline" size="xs" icon={<EyeOff size={12} />} onClick={() => setUnpublishIds(Array.from(selectedKeys).map(String))}>Unpublish</Button>
             <Button variant="outline" size="xs" icon={<Power size={12} />} loading={bulkBusy} onClick={() => runBulkStatus(true)}>Activate</Button>
             <Button variant="outline" size="xs" icon={<Power size={12} />} loading={bulkBusy} onClick={() => runBulkStatus(false)}>Deactivate</Button>
             <Button variant="outline" size="xs" onClick={() => setPriceIds(Array.from(selectedKeys).map(String))}>Change price…</Button>
@@ -860,6 +870,16 @@ export default function StoreProductList() {
           ids={publishIds}
           draftCount={draftTotal}
           onClose={() => setPublishIds(null)}
+          onFinished={() => { setSelectedKeys(new Set()); setRefreshKey(k => k + 1); }}
+        />
+      )}
+
+      {unpublishIds && (
+        <BulkUnpublishModal
+          storeId={storeId}
+          ids={unpublishIds}
+          liveCount={liveTotal}
+          onClose={() => setUnpublishIds(null)}
           onFinished={() => { setSelectedKeys(new Set()); setRefreshKey(k => k + 1); }}
         />
       )}

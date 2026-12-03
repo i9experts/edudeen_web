@@ -421,6 +421,20 @@ export function apiDraftIds(storeId: string) {
   return client.get<never, ApiResponse<{ ids: string[]; more: boolean }>>('/api/products/draft-ids', { params: { storeId } });
 }
 
+export interface BulkUnpublishResult {
+  unpublished: { id: string; name: string; from: string }[];
+  skipped: { id: string; name: string; reason: string }[];
+  changedMeanwhile: number;
+}
+/** PATCH /api/products/bulk-unpublish - seller only (max 100 per call). Back to drafts; Edudeen's approval is kept. */
+export function apiBulkUnpublish(ids: string[]) {
+  return client.patch<never, ApiResponse<BulkUnpublishResult>>('/api/products/bulk-unpublish', { ids });
+}
+/** GET /api/products/live-ids - every live or scheduled product of the store, newest first (for "Unpublish all live"). */
+export function apiLiveIds(storeId: string) {
+  return client.get<never, ApiResponse<{ ids: string[]; more: boolean }>>('/api/products/live-ids', { params: { storeId } });
+}
+
 export interface BulkPriceItem { id: string; name: string; from: number | null; to: number | null; ok: boolean; unchanged?: boolean; reason?: string }
 export interface BulkPriceResult { dryRun: boolean; canApply?: boolean; items: BulkPriceItem[] }
 /** PATCH /api/products/bulk-price - all-or-nothing (max 100). `dryRun` returns the old -> new preview. */
