@@ -47,6 +47,7 @@ import { BulkPriceModal } from './BulkPriceModal';
 import { usePageSize } from '@/hooks/usePageSize';
 import { BulkPublishModal } from './BulkPublishModal';
 import { BulkUnpublishModal } from './BulkUnpublishModal';
+import { BulkDeleteModal } from './BulkDeleteModal';
 
 const OFFER_TITLES: Record<BulkOfferAction, string> = {
   premium_on: 'Add to Premium offer',
@@ -172,8 +173,8 @@ export default function StoreProductList() {
   const [deleting,      setDeleting]      = useState(false);
   const [deleteError,   setDeleteError]   = useState('');
   const [selectedKeys,  setSelectedKeys]  = useState<Set<string | number>>(new Set());
-  const [bulkDeleting,  setBulkDeleting]  = useState(false);
-  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  // Bulk delete: the ticked products, or 'drafts' = every draft in the store.
+  const [deleteIds, setDeleteIds] = useState<string[] | 'drafts' | null>(null);
 
   const [refreshKey, setRefreshKey] = useState(0);
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -362,20 +363,6 @@ export default function StoreProductList() {
       setOfferError(err instanceof Error ? err.message : 'Could not update the offers.');
     } finally {
       setOfferBusy(false);
-    }
-  };
-  const handleBulkDeleteConfirm = async () => {
-    setBulkDeleting(true);
-    setDeleteError('');
-    try {
-      await Promise.all(Array.from(selectedKeys).map(id => apiDeleteProduct(String(id))));
-      setSelectedKeys(new Set());
-      setConfirmBulkDelete(false);
-      setRefreshKey(k => k + 1);
-    } catch (err: unknown) {
-      setDeleteError(err instanceof Error ? err.message : 'Failed to delete one or more products.');
-    } finally {
-      setBulkDeleting(false);
     }
   };
 
@@ -696,6 +683,11 @@ export default function StoreProductList() {
                     Publish all drafts ({draftTotal.toLocaleString()})
                   </Button>
                 )}
+                {draftTotal > 0 && statusTab === 'draft' && (
+                  <Button size="sm" variant="outline" icon={<Trash2 size={14} />} onClick={() => setDeleteIds('drafts')}>
+                    Delete all drafts
+                  </Button>
+                )}
                 {liveTotal > 0 && statusTab === 'active' && (
                   <Button size="sm" variant="outline" icon={<EyeOff size={14} />} onClick={() => setUnpublishIds('all')}>
                     Unpublish all live ({liveTotal.toLocaleString()})
@@ -785,7 +777,7 @@ export default function StoreProductList() {
             <Button variant="outline" size="xs" icon={<Flame size={12} />} onClick={() => openOffer('campaign_add', Array.from(selectedKeys).map(String))}>Add to platform sale…</Button>
             <Button variant="outline" size="xs" onClick={() => openOffer('campaign_remove', Array.from(selectedKeys).map(String))}>Remove from platform sale…</Button>
             <Button variant="ghost" size="xs" onClick={() => setSelectedKeys(new Set())}>Clear selection</Button>
-            <Button variant="danger" size="xs" className="ms-auto" onClick={() => setConfirmBulkDelete(true)} icon={<Trash2 size={12} />}>Delete</Button>
+            <Button variant="danger" size="xs" className="ms-auto" onClick={() => setDeleteIds(Array.from(selectedKeys).map(String))} icon={<Trash2 size={12} />}>Delete</Button>
           </div>
         )}
       </div>
@@ -936,20 +928,15 @@ export default function StoreProductList() {
         </Modal>
       )}
 
-      {confirmBulkDelete && (
-        <Modal title={`Delete ${selectedKeys.size} product${selectedKeys.size !== 1 ? 's' : ''}?`} onClose={() => setConfirmBulkDelete(false)} footer={
-          <>
-            <Button variant="ghost" onClick={() => setConfirmBulkDelete(false)}>Cancel</Button>
-            <Button variant="danger" onClick={handleBulkDeleteConfirm} loading={bulkDeleting}>Delete</Button>
-          </>
-        }>
-          <p className="text-[13px] text-slate">
-            These products will be removed from your store and the marketplace. This can't be undone.
-          </p>
-          {deleteError && (
-            <p className="text-[12px] text-error mt-3">{deleteError}</p>
-          )}
-        </Modal>
+      {deleteIds && (
+        <BulkDeleteModal
+          storeId={storeId}
+          ids={deleteIds}
+          draftCount={draftTotal}
+          onClose={() => setDeleteIds(null)}
+          onFinished={() => { setSelectedKeys(new Set()); setRefreshKey(k => k + 1); }}
+          onUnpublishInstead={deleteIds !== 'drafts' ? () => { setUnpublishIds(deleteIds); setDeleteIds(null); } : undefined}
+        />
       )}
     </>
   );

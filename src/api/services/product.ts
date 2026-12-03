@@ -421,6 +421,15 @@ export function apiDraftIds(storeId: string) {
   return client.get<never, ApiResponse<{ ids: string[]; more: boolean }>>('/api/products/draft-ids', { params: { storeId } });
 }
 
+export interface BulkDeleteResult {
+  deleted: { id: string; name: string; from: string }[];
+  skipped: { id: string; name: string; reason: string }[];
+}
+/** PATCH /api/products/bulk-delete - seller only (max 100 per call). Same soft delete as the single Delete. */
+export function apiBulkDelete(ids: string[]) {
+  return client.patch<never, ApiResponse<BulkDeleteResult>>('/api/products/bulk-delete', { ids });
+}
+
 export interface BulkUnpublishResult {
   unpublished: { id: string; name: string; from: string }[];
   skipped: { id: string; name: string; reason: string }[];
