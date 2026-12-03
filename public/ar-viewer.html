@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#0B1F44" />
+  <meta name="robots" content="noindex" />
+  <title>Edudeen AR</title>
+  <link rel="icon" href="/favicon.png" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/ar-vendor/three-0.160.0/three.module.min.js",
+        "three/addons/": "/ar-vendor/three-0.160.0/addons/"
+      }
+    }
+  </script>
+  <link rel="modulepreload" href="/ar-vendor/three-0.160.0/three.module.min.js" />
+  <style>
+    :root { --brand: #1E3A8A; --ink: #0B1F44; --ok: #15803D; --bad: #B91C1C; --sheet: #FFFFFF; --muted: #475569; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; height: 100%; background: #000; color: #fff; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; overflow: hidden; }
+    body[dir="rtl"] { font-family: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", system-ui, sans-serif; }
+    #stage { position: fixed; inset: 0; }
+    #stage video { object-fit: cover; }
+    .bar { position: fixed; left: 0; right: 0; z-index: 20; display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
+    .top { top: 0; padding-top: max(10px, env(safe-area-inset-top)); background: linear-gradient(#000c, #0000); }
+    .top .t { flex: 1; min-width: 0; }
+    .top .t b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .top .t span { display: block; font-size: 12px; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pill { border: 1px solid #fff6; background: #0006; color: #fff; border-radius: 999px; padding: 7px 13px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .pill.solid { background: #fff; color: var(--ink); border-color: #fff; }
+    .bottom { bottom: 0; padding-bottom: max(14px, env(safe-area-inset-bottom)); justify-content: center; flex-wrap: wrap; background: linear-gradient(#0000, #000b); }
+    .hint { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 15; width: min(78vw, 360px); aspect-ratio: 3 / 4; border-radius: 18px; pointer-events: none;
+      background:
+        linear-gradient(#fff, #fff) top left / 34px 4px no-repeat, linear-gradient(#fff, #fff) top left / 4px 34px no-repeat,
+        linear-gradient(#fff, #fff) top right / 34px 4px no-repeat, linear-gradient(#fff, #fff) top right / 4px 34px no-repeat,
+        linear-gradient(#fff, #fff) bottom left / 34px 4px no-repeat, linear-gradient(#fff, #fff) bottom left / 4px 34px no-repeat,
+        linear-gradient(#fff, #fff) bottom right / 34px 4px no-repeat, linear-gradient(#fff, #fff) bottom right / 4px 34px no-repeat; opacity: .85; }
+    .hint p { position: absolute; left: 0; right: 0; bottom: -46px; margin: 0; text-align: center; font-weight: 600; text-shadow: 0 1px 4px #000; }
+    .screen { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 28px; text-align: center; background: radial-gradient(circle at 50% 30%, #1E3A8A, #0B1F44 70%); }
+    .screen h1 { margin: 0; font-size: 22px; line-height: 1.3; }
+    .screen p { margin: 0; max-width: 420px; opacity: .9; }
+    .screen .big { appearance: none; border: 0; border-radius: 14px; background: #fff; color: var(--ink); font: inherit; font-size: 17px; font-weight: 700; padding: 15px 28px; min-width: 220px; cursor: pointer; }
+    .screen .link { appearance: none; border: 0; background: none; color: #fff; text-decoration: underline; font: inherit; cursor: pointer; opacity: .9; }
+    .logo { font-weight: 800; letter-spacing: .3px; opacity: .9; }
+    .progress { width: min(260px, 70vw); height: 6px; border-radius: 99px; background: #ffffff33; overflow: hidden; }
+    .progress i { display: block; height: 100%; width: 0; background: #fff; transition: width .2s; }
+    .badge { position: fixed; z-index: 25; left: 50%; transform: translateX(-50%); top: calc(max(10px, env(safe-area-inset-top)) + 50px); background: #F59E0B; color: #111; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 99px; }
+    .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: var(--sheet); color: var(--ink); border-radius: 18px 18px 0 0; padding: 18px 18px max(18px, env(safe-area-inset-bottom)); max-height: 80vh; overflow: auto; box-shadow: 0 -8px 30px #0006; }
+    .sheet h2 { margin: 0 0 4px; font-size: 18px; }
+    .sheet .muted { color: var(--muted); font-size: 13px; }
+    .opt { display: block; width: 100%; text-align: start; margin: 8px 0 0; padding: 12px 14px; border-radius: 12px; border: 1.5px solid #CBD5E1; background: #fff; color: var(--ink); font: inherit; font-size: 15px; cursor: pointer; }
+    .opt.right { border-color: var(--ok); background: #DCFCE7; }
+    .opt.wrong { border-color: var(--bad); background: #FEE2E2; }
+    .row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px; }
+    .btn { appearance: none; border: 0; border-radius: 10px; padding: 11px 16px; font: inherit; font-weight: 700; cursor: pointer; background: var(--brand); color: #fff; }
+    .btn.ghost { background: #E2E8F0; color: var(--ink); }
+    .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin-top: 12px; }
+    .thumbs button { border: 1.5px solid #CBD5E1; border-radius: 10px; padding: 0; overflow: hidden; background: #fff; cursor: pointer; text-align: start; color: var(--ink); font: inherit; font-size: 12px; }
+    .thumbs img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+    .thumbs span { display: block; padding: 5px 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .toast { position: fixed; z-index: 45; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 64px); transform: translateX(-50%); background: #000c; color: #fff; padding: 9px 14px; border-radius: 10px; font-size: 13px; max-width: 86vw; text-align: center; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+  <noscript><div class="screen"><h1>Edudeen AR</h1><p>Turn on JavaScript to open the AR for this book.</p></div></noscript>
+  <script type="module" src="/ar-app/viewer.js"></script>
+</body>
+</html>
