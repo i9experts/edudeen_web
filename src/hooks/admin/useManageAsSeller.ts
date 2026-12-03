@@ -12,17 +12,17 @@ export function useManageAsSeller() {
   const start = useCallback(async (storeId: string, page = 'dashboard') => {
     if (busy.current) return;
     busy.current = true; setBusyId(storeId); setError(null);
-    // Open the tab inside the click so the popup blocker allows it, then point it at the store once the session exists.
-    const tab = window.open('about:blank', '_blank');
+    // Ask for the password first (inside apiStartManageSession); the tab opens only after it is confirmed.
+    // The confirm click counts as the user gesture, so the popup blocker still allows the tab.
     try {
       const s = await apiStartManageSession(storeId);
       const ok = handOffActAsSession({ token: s.accessToken, storeId: s.store.id, storeName: s.store.name, expiresAt: Date.now() + s.expiresInSeconds * 1000 });
       if (!ok) throw new Error('This browser blocks the storage needed to open the store. Allow site data and try again.');
       const safePage = /^[a-z0-9/_-]+(\?[\w=&%.-]*)?$/i.test(page) ? page : 'dashboard';
       const url = `/store/${s.store.id}/${safePage}${safePage.includes('?') ? '&' : '?'}actas=1`;
-      if (tab) tab.location.href = url; else window.location.assign(url);
+      const tab = window.open(url, '_blank');
+      if (!tab) window.location.assign(url);
     } catch (e: any) {
-      tab?.close();
       if (e?.response?.data?.code === 'REAUTH_REQUIRED') return; // password prompt cancelled
       setError(e?.response?.data?.message ?? e?.message ?? 'Could not open the store. Try again.');
     } finally {
