@@ -1,3 +1,4 @@
+import { track } from '@/utils/growthTracker';
 import client from '../client';
 import { ENDPOINTS } from '../endpoints';
 
@@ -98,7 +99,9 @@ interface ClearResponse  { message: string; data: [] }
 // `storeId` omitted (main marketplace site) → the server files the item
 // under the product's own store.
 export function apiAddToCart(productId: string, productVariantId: string, storeId?: string, quantity = 1) {
-  return client.post<never, CartResponse>(ENDPOINTS.CART.ADD, { productId, productVariantId, ...(quantity > 1 ? { quantity } : {}), ...(storeId ? { storeId } : {}) });
+  const req = client.post<never, CartResponse>(ENDPOINTS.CART.ADD, { productId, productVariantId, ...(quantity > 1 ? { quantity } : {}), ...(storeId ? { storeId } : {}) });
+  req.then(() => track('add_to_cart', { productId, storeId })).catch(() => undefined);
+  return req;
 }
 
 export function apiGetCart(storeId: string) {

@@ -35,6 +35,7 @@ interface AdminNavItem {
 export const ADMIN_NAV: AdminNavItem[] = [
   { id: 'overview',      Icon: LayoutDashboard, label: 'Overview',        path: '/admin'               },
   { id: 'analytics',     Icon: BarChart3,       label: 'Analytics',       path: '/admin/analytics'     },
+  { id: 'growth',        Icon: TrendingUp,      label: 'Growth',          path: '/admin/growth'        },
   { id: 'users',         Icon: Users,           label: 'Users & Sellers', path: '/admin/users'         },
   { id: 'moderation',    Icon: Shield,          label: 'Moderation',      path: '/admin/moderation'    },
   { id: 'activity-log',  Icon: Activity,        label: 'Activity Log',    path: '/admin/activity-log'  },
@@ -123,7 +124,7 @@ export const ADMIN_MODULES: AdminModule[] = [
   { id: 'accounting', label: 'Accounting',          Icon: Calculator,     ids: ['accounting', 'acct-journals', 'acct-reports', 'acct-stripe', 'acct-cod', 'acct-courier', 'acct-opening', 'acct-accounts', 'acct-assets', 'acct-periods', 'acct-posting'] },
   { id: 'payroll',   label: 'Payroll',               Icon: Wallet,         ids: ['my-pay', 'payroll', 'pay-profiles', 'pay-claims', 'pay-advances', 'pay-tax', 'pay-statutory', 'pay-reports'] },
   { id: 'content',   label: 'Content',               Icon: ImageIcon,      ids: ['banners', 'home-cards', 'faqs', 'testimonials', 'announcements', 'academy', 'app-slides'] },
-  { id: 'analytics', label: 'Analytics',             Icon: BarChart3,       ids: ['analytics'] },
+  { id: 'analytics', label: 'Analytics',             Icon: BarChart3,       ids: ['analytics', 'growth'] },
   { id: 'system',    label: 'System',                Icon: Settings,       ids: ['activity-log', 'config'] },
 ];
 

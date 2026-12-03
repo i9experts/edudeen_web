@@ -1,3 +1,4 @@
+import { track } from '@/utils/growthTracker';
 import client from '../client';
 import { ENDPOINTS } from '../endpoints';
 import { setAuthCookie, getAuthCookie, deleteAuthCookie } from '@/utils/authCookie';
@@ -209,7 +210,9 @@ export interface ResetPayload   { email: string; role: AppRole; otp: string; new
 
 /** POST /auth/register — sends OTP to email */
 export function apiRegister(payload: RegisterPayload) {
-  return client.post<never, ApiResponse<RegisterData>>(ENDPOINTS.AUTH.REGISTER, payload);
+  const req = client.post<never, ApiResponse<RegisterData>>(ENDPOINTS.AUTH.REGISTER, payload);
+  req.then(() => track('signup')).catch(() => undefined);
+  return req;
 }
 
 /** POST /auth/login — returns user + tokens */

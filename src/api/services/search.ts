@@ -1,3 +1,4 @@
+import { track } from '@/utils/growthTracker';
 import client from '../client';
 import { ENDPOINTS } from '../endpoints';
 import type { PublicStoresListData } from './store';
@@ -23,9 +24,14 @@ export function apiSearchProducts(q: string, page = 1, limit = 20, opts: { sugge
   const query = new URLSearchParams({ q, page: String(page), limit: String(limit) });
   // Search-as-you-type previews aren't saved to the buyer's search history.
   if (opts.suggest) query.set('suggest', '1');
-  return client.get<never, ProductsByCategoryResponse>(
+  const req = client.get<never, ProductsByCategoryResponse>(
     `${ENDPOINTS.SEARCH.PRODUCTS}?${query.toString()}`,
   );
+  // Growth funnel: a real search (not a type-ahead preview), first page, with how many results it found.
+  if (!opts.suggest && page === 1 && q.trim()) {
+    req.then(res => track('search', { term: q.trim(), results: Number((res as { data?: { total?: number } }).data?.total ?? 0) })).catch(() => undefined);
+  }
+  return req;
 }
 
 export interface RecentSearchEntry { searchId: string; query: string }

@@ -65,7 +65,7 @@ if (typeof window !== 'undefined') {
 /** Which sidebar page needs which permission (the server enforces the same rules; this only hides what would be refused). */
 // An array = any one of them is enough.
 const NAV_PERMISSION: Record<string, string | string[] | null> = {
-  overview: null, settings: null, collaboration: 'staff.view', analytics: 'analytics.view', 'activity-log': 'activity.view',
+  overview: null, settings: null, collaboration: 'staff.view', analytics: 'analytics.view', growth: 'analytics.view', 'activity-log': 'activity.view',
   users: 'users.view', leads: 'marketplace.view', stores: 'managed.manage', 'my-stores': 'stores.operate',
   // Everyone with operations.view sees all stores; a store operator sees the stores assigned to them.
   operations: ['operations.view', 'stores.operate'],

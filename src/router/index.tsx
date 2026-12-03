@@ -243,6 +243,7 @@ const AdminMarketing     = lazy(() => named(import('@/features/admin/pages/Admin
 const AdminSettings      = lazy(() => named(import('@/features/admin/pages/settings/AdminSettings'),           'AdminSettings'));
 const AdminSEO           = lazy(() => named(import('@/features/admin/pages/AdminSEO'),                          'AdminSEO'));
 const AdminAiStudio      = lazy(() => named(import('@/features/admin/pages/AdminAiStudio'),                     'AdminAiStudio'));
+const AdminGrowth        = lazy(() => named(import('@/features/admin/pages/growth/AdminGrowth'),             'AdminGrowth'));
 const AdminArStudio      = lazy(() => named(import('@/features/admin/pages/ar/AdminArStudio'),                  'AdminArStudio'));
 const AdminArProject     = lazy(() => named(import('@/features/admin/pages/ar/AdminArProject'),                 'AdminArProject'));
 
@@ -525,6 +526,7 @@ const mainRouter = createBrowserRouter([
         children: [
           { index: true,          element: <AdminOverview /> },
           { path: 'analytics',    element: <RequireRole role="admin"><AdminAnalytics /></RequireRole> },
+          { path: 'growth',       element: <RequirePermission nav="growth"><RequireRole role="admin"><AdminGrowth /></RequireRole></RequirePermission> },
           { path: 'users',        element: <RequirePermission nav="users"><RequireRole role="admin"><AdminUsers /></RequireRole></RequirePermission> },
           { path: 'moderation',   element: <RequirePermission nav="moderation"><RequireRole role="admin"><AdminModeration /></RequireRole></RequirePermission> },
           { path: 'activity-log', element: <RequirePermission nav="activity-log"><RequireRole role="admin"><AdminActivityLog /></RequireRole></RequirePermission> },

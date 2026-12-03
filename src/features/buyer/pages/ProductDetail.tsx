@@ -6,6 +6,7 @@ import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type Ref }
 import { useInView } from '@/hooks/useInView';
 import { lazyWithRetry } from '@/utils/lazyWithRetry';
 import { useTrackView } from '@/utils/visitTracking';
+import { track } from '@/utils/growthTracker';
 import { AwayText, holidayBlocksType, holidayLabel } from '@/utils/storeHoliday';
 import { getScrollTop } from '@/utils/scrollRoot';
 import { clsx } from 'clsx';
@@ -678,6 +679,10 @@ export function ProductDetail() {
 
   const product = detail?.product ?? null;
   useTrackView('product', product?._id);
+  const productIdForGrowth = product?._id, storeIdForGrowth = product?.storeId, categoryIdForGrowth = product?.categoryId;
+  useEffect(() => {
+    if (productIdForGrowth) track('product_view', { productId: productIdForGrowth, storeId: storeIdForGrowth, categoryId: categoryIdForGrowth });
+  }, [productIdForGrowth, storeIdForGrowth, categoryIdForGrowth]);
   // Reviews and the "More for this level" / related rails sit below the fold: load them when the reviews block is near the screen.
   const [belowFold, belowRef] = useInView('700px');
   const isDesktop = useIsDesktop();

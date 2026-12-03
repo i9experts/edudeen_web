@@ -1,3 +1,4 @@
+import { track } from '@/utils/growthTracker';
 import client from '../client';
 import { ENDPOINTS } from '../endpoints';
 import { getCheckoutAttributionFields } from '@/utils/promotionAttribution';
@@ -248,6 +249,7 @@ export function apiCreateCheckout(payload: CreateCheckoutPayload): Promise<Creat
   const hit = checkoutCalls.get(key);
   if (hit) { checkoutCalls.delete(key); return hit.promise; }
   const promise = client.post<never, CreateCheckoutResponse>(ENDPOINTS.CHECKOUT.CREATE, body);
+  promise.then(() => track('checkout_start')).catch(() => undefined);
   checkoutCalls.set(key, { promise, at: now });
   promise.catch(() => { if (checkoutCalls.get(key)?.promise === promise) checkoutCalls.delete(key); });
   return promise;

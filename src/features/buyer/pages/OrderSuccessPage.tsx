@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { track } from '@/utils/growthTracker';
 import { addressLines } from '@/utils/address';
 import { titleCaseName } from '@/utils/formatName';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -443,6 +444,13 @@ export function OrderSuccessPage() {
   useEffect(() => {
     if (stateOrders && stateOrders.length > 0) storeOrders(stateOrders, checkoutId);
   }, [stateOrders, checkoutId]);
+
+  // Growth funnel: each placed order once (the server ignores repeats and checks the order is real).
+  const orderIdsKey = orders.map(o => o.orderId).join(',');
+  useEffect(() => {
+    if (!orderIdsKey) return;
+    for (const id of orderIdsKey.split(',')) track('purchase', { orderId: id });
+  }, [orderIdsKey]);
 
   useEffect(() => {
     if (orders.length === 0 && !fetching) navigate('/', { replace: true });
