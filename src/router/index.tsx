@@ -245,6 +245,7 @@ const AdminSEO           = lazy(() => named(import('@/features/admin/pages/Admin
 const AdminAiStudio      = lazy(() => named(import('@/features/admin/pages/AdminAiStudio'),                     'AdminAiStudio'));
 const AdminGrowth        = lazy(() => named(import('@/features/admin/pages/growth/AdminGrowth'),             'AdminGrowth'));
 const AdminArStudio      = lazy(() => named(import('@/features/admin/pages/ar/AdminArStudio'),                  'AdminArStudio'));
+const AdminTrust         = lazy(() => named(import('@/features/admin/pages/trust/AdminTrust'),                  'AdminTrust'));
 const AdminArProject     = lazy(() => named(import('@/features/admin/pages/ar/AdminArProject'),                 'AdminArProject'));
 
 // ── Storefront subdomain router ────────────────────────────────────────────────
@@ -544,6 +545,7 @@ const mainRouter = createBrowserRouter([
           { path: 'finance',      element: <RequireRole role="admin"><AdminFinance /></RequireRole> },
           { path: 'premium', element: <RequireRole role="admin"><AdminPremium /></RequireRole> },
           { path: 'ar',      element: <RequirePermission nav="ar-studio"><RequireRole role="admin"><AdminArStudio /></RequireRole></RequirePermission> },
+          { path: 'trust',   element: <RequirePermission nav="trust"><RequireRole role="admin"><AdminTrust /></RequireRole></RequirePermission> },
           { path: 'ar/:id',  element: <RequirePermission nav="ar-studio"><RequireRole role="admin"><AdminArProject /></RequireRole></RequirePermission> },
           { path: 'manual-payments', element: <RequirePermission nav="manual-payments"><RequireRole role="admin"><AdminManualPayments /></RequireRole></RequirePermission> },
           { path: 'seller-kyc',   element: <RequirePermission nav="seller-kyc"><RequireRole role="admin"><AdminSellerKyc /></RequireRole></RequirePermission> },

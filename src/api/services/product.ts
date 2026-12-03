@@ -1,4 +1,5 @@
 import client from '../client';
+import type { OrderTrust } from './trust';
 import { ENDPOINTS } from '../endpoints';
 import type { PublicStoreProduct } from './store';
 
@@ -675,6 +676,8 @@ export interface SellerOrder {
   possibleDuplicate?: { orderId: string; orderNumber: string } | null;
   /** Edudeen has put the order on hold: don't ship until it is released (shipping is refused meanwhile). */
   hold?: SellerOrderHold | null;
+  /** Trust & Safety's cash-on-delivery risk when the order was placed. */
+  trust?: OrderTrust | null;
 }
 
 export interface SellerOrderHold { since: string; note: string | null }

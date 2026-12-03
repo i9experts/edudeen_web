@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { SellerDispatchPanel } from '@/features/dispatch/SellerDispatchPanel';
 import { BulkShipModal } from './BulkShipModal';
 import { OrderHoldBanner } from './OrderHoldBanner';
+import { OrderTrustChip } from './OrderTrustChip';
 import { useSearchParams } from 'react-router-dom';
 import { formatPrice } from '@/utils/formatPrice';
 import {
@@ -292,6 +293,7 @@ export function StoreOrderList() {
           <OrderIdCopy orderNumber={o.orderNumber} />
           <DuplicateChip other={o.possibleDuplicate} />
           <OrderHoldBanner hold={o.hold} compact />
+          <OrderTrustChip trust={o.trust} />
         </div>
       ),
     },
@@ -370,6 +372,7 @@ export function StoreOrderList() {
         </div>
         {o.possibleDuplicate && <DuplicateChip other={o.possibleDuplicate} />}
         {o.hold && <OrderHoldBanner hold={o.hold} compact />}
+        <OrderTrustChip trust={o.trust} />
         <div className="flex items-center gap-2.5 min-w-0">
           <Avatar name={o.customer.name} size={30} />
           <p className="m-0 text-[14px] font-semibold text-charcoal truncate">{o.customer.name}</p>

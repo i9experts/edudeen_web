@@ -20,7 +20,7 @@ import { Modal, Button, CopyIconButton } from '@/components/comman/ui';
 import { EdudeenLogo, EdudeenIcon } from '@/components/comman/ui/EdudeenLogo';
 import { PlatformTopBar } from '@/components/comman/ui/PlatformTopBar';
 import { MoreSheet } from '@/components/comman/ui/MoreSheet';
-import { MoreHorizontal, LayoutGrid, GraduationCap, ShieldCheck, Building2, Briefcase, Gauge, Award, Calculator, BookOpen, FileBarChart, ListTree, HardDrive, Workflow, Wallet, Receipt, HandCoins, Percent, CreditCard, Gift, Package, ScanLine } from 'lucide-react';
+import { MoreHorizontal, LayoutGrid, GraduationCap, ShieldCheck, Building2, Briefcase, Gauge, Award, Calculator, BookOpen, FileBarChart, ListTree, HardDrive, Workflow, Wallet, Receipt, HandCoins, Percent, CreditCard, Gift, Package, ScanLine, ShieldAlert } from 'lucide-react';
 import { ReauthProvider } from '@/contexts/ReauthProvider';
 import { useLockPageScroll } from '@/hooks/useLockPageScroll';
 
@@ -58,6 +58,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { id: 'learning-paths', Icon: BookMarked,     label: 'Learning Paths',  path: '/admin/learning-paths' },
   { id: 'premium',       Icon: Crown,          label: 'Premium',         path: '/admin/premium'       },
   { id: 'ar-studio',     Icon: ScanLine,       label: 'AR Studio',       path: '/admin/ar'            },
+  { id: 'trust',         Icon: ShieldAlert,    label: 'Trust & Safety',  path: '/admin/trust'         },
   { id: 'platform-plans',Icon: Layers,          label: 'Platform Plans',  path: '/admin/platform-plans' },
   { id: 'finance',       Icon: DollarSign,      label: 'Finance',         path: '/admin/finance'       },
   { id: 'monthly-payouts', Icon: CalendarCheck, label: 'Monthly Payouts', path: '/admin/finance?tab=monthly-payouts' },
@@ -117,7 +118,7 @@ interface AdminModule {
 export const ADMIN_MODULES: AdminModule[] = [
   { id: 'overview',  label: 'Overview',             Icon: LayoutDashboard, ids: ['overview'] },
   { id: 'sellers',   label: 'Sellers',              Icon: Building2,       ids: ['dispatch', 'riders', 'seller-credit', 'operations', 'stores', 'my-stores', 'team-performance'] },
-  { id: 'commerce',  label: 'Commerce',             Icon: Store,           ids: ['orders', 'marketplace', 'categories', 'refunds', 'shipping-zones', 'platform-plans', 'premium', 'ar-studio'] },
+  { id: 'commerce',  label: 'Commerce',             Icon: Store,           ids: ['orders', 'trust', 'marketplace', 'categories', 'refunds', 'shipping-zones', 'platform-plans', 'premium', 'ar-studio'] },
   { id: 'people',    label: 'Users & Communication', Icon: Users,          ids: ['users', 'leads', 'moderation', 'messages', 'collaboration'] },
   { id: 'growth',    label: 'Growth',                Icon: TrendingUp,     ids: ['marketing', 'email-alerts', 'picks', 'learning-paths', 'seo', 'ai-studio'] },
   { id: 'finance',   label: 'Finance',               Icon: DollarSign,     ids: ['finance', 'monthly-payouts', 'manual-payments', 'seller-kyc', 'fx-settings'] },

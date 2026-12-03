@@ -34,6 +34,7 @@ import { Button } from '@/components/comman/ui/Button';
 import { SkeletonBox, BuyerNavbar, Breadcrumb } from '@/components/comman/ui';
 import { StripeCardPayment, isStripeConfigured } from '@/features/buyer/components/StripeCardPayment';
 import { HostedPayButton } from '@/features/buyer/components/HostedPayButton';
+import { CodPhoneConfirm } from '@/features/buyer/components/CodPhoneConfirm';
 import { GiftOptions } from '@/features/buyer/components/GiftOptions';
 import { isHostedProvider } from '@/api/services/payment';
 import { AddressForm, EMPTY_ADDRESS_FORM, addressFromProfile, saveNewAddress } from '@/features/buyer/components/AddressForm';
@@ -569,6 +570,8 @@ export function CheckoutPage() {
   const [selectedMethod, setSelectedMethod] = useState<string | null>(null);
   const [placing,     setPlacing]     = useState(false);
   const [placeError,  setPlaceError]  = useState('');
+  // Checkout id whose delivery phone the buyer confirmed with a code (Trust & Safety, risky COD orders).
+  const [codOtpFor, setCodOtpFor] = useState<string | null>(null);
 
   // Manual bank transfer — set once the buyer submits their proof; short-
   // circuits the whole page to a confirmation screen instead of reusing
@@ -630,6 +633,8 @@ export function CheckoutPage() {
   const physicalItemCount = sumQuantity(cartItems, 'physical');
   // A courier needs a number to call: a physical order can't be placed without one (digital-only orders never reach this step).
   const phoneMissing = !isDigital && !!selectedAddr && !selectedAddr.phoneNumber?.trim();
+  const needCodOtp = !!checkout && !!codInfo?.otpRequired && codOtpFor !== checkout._id
+    && (selectedMethod === 'cash_on_delivery' || selectedMethod === 'split');
 
   // With only one real choice (a pure-digital cart only ever gets 'stripe'),
   // select it automatically instead of making the buyer pick a "radio group"
@@ -723,6 +728,8 @@ export function CheckoutPage() {
       selectedMethod === 'split' ? 'split' : selectedMethod === 'stripe' ? 'full' : null;
     if (!mode || !checkout || !isStripeConfigured()) return;
     if (!isDigital && step !== 4) return;
+    // Split pays its physical part on delivery: the phone code comes first.
+    if (needCodOtp) return;
     // Re-initiate when the checkout total changed since the secret was made (coupon, gift card, gift wrap).
     if (clientSecret && clientSecretMode === mode && secretTotalRef.current === `${checkout._id}:${checkout.totalAmount}`) return;
     let cancelled = false;
@@ -741,7 +748,7 @@ export function CheckoutPage() {
       })
       .finally(() => { if (!cancelled) setInitiatingPayment(false); });
     return () => { cancelled = true; };
-  }, [selectedMethod, checkout, clientSecret, clientSecretMode, isDigital, step]);
+  }, [selectedMethod, checkout, clientSecret, clientSecretMode, isDigital, step, needCodOtp]);
 
   // After an order is placed: a physical-only checkout must NOT wipe the
   // store's cart (its digital items are still waiting there) — the backend
@@ -1101,7 +1108,13 @@ export function CheckoutPage() {
       await finishCheckoutCart();
       navigate(`/order-success?checkout=${checkout._id}`, { state: { orders: res.data.orders } });
     } catch (err) {
-      setPlaceError(err instanceof Error ? err.message : 'Failed to place order. Please try again.');
+      if ((err as { code?: string })?.code === 'COD_OTP_REQUIRED') {
+        // The server asked for the phone code (risk changed since the checkout was made): show the code step.
+        setCodInfo(ci => (ci ? { ...ci, otpRequired: true } : ci));
+        setCodOtpFor(null);
+      } else {
+        setPlaceError(err instanceof Error ? err.message : 'Failed to place order. Please try again.');
+      }
     } finally {
       placeInFlight.current = false;
       setPlacing(false);
@@ -1908,7 +1921,11 @@ export function CheckoutPage() {
                     <Link to="/returns" className="underline text-brand-royal">Refund policy</Link>
                   </p>
 
-                  {phoneMissing ? null : selectedMethod === 'stripe' || selectedMethod === 'split' ? (
+                  {needCodOtp && checkout && (
+                    <CodPhoneConfirm checkoutId={checkout._id} phone={codInfo?.otpPhone ?? null} onVerified={() => setCodOtpFor(checkout._id)} />
+                  )}
+
+                  {phoneMissing || needCodOtp ? null : selectedMethod === 'stripe' || selectedMethod === 'split' ? (
                     <CardPaymentSlot
                       checkoutReady={!!checkout}
                       clientSecret={clientSecret}
