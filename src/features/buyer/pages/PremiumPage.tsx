@@ -15,7 +15,7 @@ import { PremiumCheckoutModal } from '@/features/buyer/components/PremiumCheckou
 
 const SERIF = "Georgia, 'Times New Roman', serif";
 const NAVY = '#174771';
-const GOLD = '#F4DC4C';
+const GOLD = '#CCB000';
 
 /** "10%" / "$5" — value comes from the plan, never hard-coded. */
 const couponText = (b: PremiumBenefits) => (b.monthlyCouponType === 'fixed' ? formatPrice(b.monthlyCouponValue, 'USD') : `${b.monthlyCouponValue}%`);
@@ -282,7 +282,7 @@ export function PremiumPage() {
                           <button key={iv} type="button" role="radio" aria-checked={selected} onClick={() => setInterval(iv)}
                             className={'relative text-start rounded-xl border-2 px-3.5 py-3 cursor-pointer transition-colors bg-white ' + (selected ? 'border-brand-orange shadow-[0_6px_16px_-10px_rgba(23,71,113,0.6)]' : 'border-bone hover:border-brand-orange/40')}>
                             {iv === 'yearly' && p.yearlySavingsPercent > 0 && (
-                              <span className="absolute -top-2.5 end-2 text-[12px] font-bold bg-[#F4DC4C] text-[#152D43] px-2 py-[1px] rounded-full">{`Save ${p.yearlySavingsPercent}%`}</span>
+                              <span className="absolute -top-2.5 end-2 text-[12px] font-bold bg-[#CCB000] text-[#152D43] px-2 py-[1px] rounded-full">{`Save ${p.yearlySavingsPercent}%`}</span>
                             )}
                             <span className="block text-[12px] font-bold uppercase tracking-[0.06em] text-slate mb-1">{iv === 'monthly' ? 'Monthly' : 'Yearly'}</span>
                             <span className="block text-[22px] font-extrabold text-carbon leading-tight" style={{ fontFamily: SERIF }}>{m}</span>
