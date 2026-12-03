@@ -54,6 +54,7 @@ export const ENDPOINTS = {
     ORDERS:   '/api/admin/exports/orders',
     LISTINGS: '/api/admin/exports/listings',
     PROOFS:   '/api/admin/exports/payment-proofs',
+    NEWSLETTER: '/api/admin/newsletter/export',
   },
   ADMIN_PENDING_COUNTS: '/api/admin/pending-counts',
 

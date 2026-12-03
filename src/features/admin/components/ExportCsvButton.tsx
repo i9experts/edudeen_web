@@ -9,6 +9,7 @@ const RIGHT: Record<AdminExportKind, string> = {
   orders: 'orders.export',
   listings: 'marketplace.export',
   proofs: 'payments.export',
+  newsletter: 'newsletter.export',
 };
 
 /** "Export CSV" for an admin list. Hidden for staff without the matching export right; shows the server's error otherwise. */

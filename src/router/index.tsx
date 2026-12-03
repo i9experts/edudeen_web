@@ -230,6 +230,7 @@ const AdminAcademy       = lazy(() => named(import('@/features/admin/pages/Admin
 const AdminHomeCards      = lazy(() => named(import('@/features/admin/pages/AdminHomeCards'),                     'AdminHomeCards'));
 const AdminBanners       = lazy(() => named(import('@/features/admin/pages/AdminBanners'),                       'AdminBanners'));
 const AdminFaqs          = lazy(() => named(import('@/features/admin/pages/AdminFaqs'),                          'AdminFaqs'));
+const AdminEmailAlerts   = lazy(() => named(import('@/features/admin/pages/AdminEmailAlerts'),                   'AdminEmailAlerts'));
 const AdminTestimonials  = lazy(() => named(import('@/features/admin/pages/AdminTestimonials'),                  'AdminTestimonials'));
 const AdminPremium = lazy(() => named(import('@/features/admin/pages/AdminPremium'), 'AdminPremium'));
 const AdminManualPayments = lazy(() => named(import('@/features/admin/pages/AdminManualPayments'),               'AdminManualPayments'));
@@ -583,6 +584,7 @@ const mainRouter = createBrowserRouter([
           { path: 'contact',      element: <Navigate to="/admin/messages?tab=contact" replace /> },
           { path: 'chat',         element: <Navigate to="/admin/messages?tab=chat" replace /> },
           { path: 'testimonials', element: <RequirePermission nav="testimonials"><AdminTestimonials /></RequirePermission> },
+          { path: 'email-alerts', element: <RequirePermission nav="email-alerts"><AdminEmailAlerts /></RequirePermission> },
           { path: 'config',       element: <RequirePermission nav="config"><RequireRole role="admin"><AdminConfig /></RequireRole></RequirePermission> },
           { path: 'marketing',    element: <RequireRole role="admin"><AdminMarketing /></RequireRole> },
           { path: 'settings',     element: <AdminSettings /> },

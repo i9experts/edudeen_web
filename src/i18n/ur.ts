@@ -646,6 +646,8 @@ export const UR: Record<string, string> = {
   'Direct Messages': 'براہِ راست پیغامات',
   'Alerts when a seller or the Edudeen team sends a new message.': 'جب کوئی سیلر یا ایجوڈین ٹیم نیا پیغام بھیجے تو اطلاع۔',
   'Promotions & Offers': 'پروموشنز اور آفرز',
+  'Search alerts & weekly e-mails': 'سرچ الرٹس اور ہفتہ وار ای میلز',
+  'E-mails when something new matches what you searched for, and the weekly deals e-mail if you subscribed to it.': 'جب آپ کی سرچ سے ملتی کوئی نئی چیز آئے تو ای میل، اور اگر آپ نے سبسکرائب کیا ہو تو ہفتہ وار ڈیلز کی ای میل۔',
   'Sales, price drops on saved items, cart reminders and personal coupons.': 'سیلز، محفوظ اشیاء کی قیمت میں کمی، کارٹ کی یاد دہانیاں اور ذاتی کوپن۔',
   'Turn on WhatsApp or SMS first': 'پہلے واٹس ایپ یا ایس ایم ایس آن کریں',
   'Preferences saved': 'ترجیحات محفوظ ہو گئیں',

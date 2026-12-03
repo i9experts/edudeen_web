@@ -329,6 +329,24 @@ export function NotificationsPanel() {
 
                 <div className="flex justify-between items-center gap-4">
                   <div className="flex items-center gap-3">
+                    <div className="size-7 rounded bg-[#eaf2f8] flex items-center justify-center shrink-0">
+                      <Mail size={13} className="text-brand-royal" />
+                    </div>
+                    <div>
+                      <p className="text-[12.5px] font-medium text-charcoal">{isSeller ? 'Weekly summary e-mails' : 'Search alerts & weekly e-mails'}</p>
+                      <p className="text-[12px] text-slate leading-normal">{isSeller ? 'A weekly e-mail with your store activity and what buyers are searching for.' : 'E-mails when something new matches what you searched for, and the weekly deals e-mail if you subscribed to it.'}</p>
+                    </div>
+                  </div>
+                  <Toggle
+                    size="sm"
+                    label="Search alerts and weekly e-mails"
+                    checked={preferences?.prefs?.emailAlerts ?? true}
+                    onChange={(v) => handleTogglePref('emailAlerts', v)}
+                  />
+                </div>
+
+                <div className="flex justify-between items-center gap-4">
+                  <div className="flex items-center gap-3">
                     <div className="size-7 rounded bg-[#f5f0ff] flex items-center justify-center shrink-0">
                       <Sparkles size={13} className="text-[#7c3aed]" />
                     </div>

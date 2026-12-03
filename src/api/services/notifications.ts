@@ -40,6 +40,8 @@ export interface NotificationPreferenceFlags {
   subscriptions: boolean;
   /** Payouts and money movement (sellers). */
   finance?:      boolean;
+  /** Search / new-arrival / weekly-digest e-mails (default on). */
+  emailAlerts?:  boolean;
 }
 
 export interface NotificationPreferenceData {

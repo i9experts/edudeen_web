@@ -1,13 +1,14 @@
 import client from '../client';
 import { ENDPOINTS } from '../endpoints';
 
-export type AdminExportKind = 'users' | 'orders' | 'listings' | 'proofs';
+export type AdminExportKind = 'users' | 'orders' | 'listings' | 'proofs' | 'newsletter';
 
 const URLS: Record<AdminExportKind, string> = {
   users: ENDPOINTS.ADMIN_EXPORTS.USERS,
   orders: ENDPOINTS.ADMIN_EXPORTS.ORDERS,
   listings: ENDPOINTS.ADMIN_EXPORTS.LISTINGS,
   proofs: ENDPOINTS.ADMIN_EXPORTS.PROOFS,
+  newsletter: ENDPOINTS.ADMIN_EXPORTS.NEWSLETTER,
 };
 
 /** Drops empty filter values so the URL only carries real filters. */
