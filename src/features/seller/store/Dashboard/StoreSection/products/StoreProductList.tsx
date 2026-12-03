@@ -9,7 +9,7 @@ import {
   SlidersHorizontal,
   ShoppingBag, Plus,
   RefreshCw,
-  Eye, Pencil, Trash2, ArrowRight, Crown, Flame, UploadCloud, Users, Copy, Power, Wrench, FileSpreadsheet, Download, FileText,
+  Eye, Pencil, Trash2, ArrowRight, Crown, Flame, UploadCloud, Users, Copy, Power, Wrench, FileSpreadsheet, Download, FileText, Rocket,
 } from 'lucide-react';
 import { fetchAllProducts, downloadProductsExcel, downloadProductsPdf } from './exportProducts';
 import { DeliveryFormatBadge } from '@/components/comman/ui/DeliveryFormatBadge';
@@ -45,6 +45,7 @@ import { useToast } from '@/contexts/ToastContext';
 import { InlineEditCell } from './InlineEditCell';
 import { BulkPriceModal } from './BulkPriceModal';
 import { usePageSize } from '@/hooks/usePageSize';
+import { BulkPublishModal } from './BulkPublishModal';
 
 const OFFER_TITLES: Record<BulkOfferAction, string> = {
   premium_on: 'Add to Premium offer',
@@ -474,6 +475,9 @@ export default function StoreProductList() {
   const [bulkBusy, setBulkBusy] = useState(false);
   const [statusReport, setStatusReport] = useState<(BulkStatusResult & { active: boolean }) | null>(null);
   const [priceIds, setPriceIds] = useState<string[] | null>(null);
+  // Bulk publish: the ticked products, or 'all' = every draft in the store.
+  const [publishIds, setPublishIds] = useState<string[] | 'all' | null>(null);
+  const draftTotal = statusCounts.draft ?? 0;
   const runBulkStatus = async (active: boolean) => {
     if (bulkBusy) return;
     setBulkBusy(true);
@@ -683,6 +687,11 @@ export default function StoreProductList() {
                 })}
               </div>
               <div className="flex items-center gap-2 ml-auto flex-wrap">
+                {draftTotal > 0 && (statusTab === 'draft' || statusTab === 'all') && (
+                  <Button size="sm" icon={<Rocket size={14} />} onClick={() => setPublishIds('all')}>
+                    Publish all drafts ({draftTotal.toLocaleString()})
+                  </Button>
+                )}
                 <SearchInput
                   value={search}
                   onChange={setSearch}
@@ -757,6 +766,7 @@ export default function StoreProductList() {
             <span className="text-[13px] font-semibold text-carbon me-1">{selectedKeys.size} selected</span>
             <Button variant="outline" size="xs" icon={<Download size={12} />} loading={exporting} onClick={() => runExport('selected', 'xlsx')}>Excel</Button>
             <Button variant="outline" size="xs" icon={<FileText size={12} />} loading={exporting} onClick={() => runExport('selected', 'pdf')}>PDF</Button>
+            <Button variant="outline" size="xs" icon={<Rocket size={12} />} onClick={() => setPublishIds(Array.from(selectedKeys).map(String))}>Publish</Button>
             <Button variant="outline" size="xs" icon={<Power size={12} />} loading={bulkBusy} onClick={() => runBulkStatus(true)}>Activate</Button>
             <Button variant="outline" size="xs" icon={<Power size={12} />} loading={bulkBusy} onClick={() => runBulkStatus(false)}>Deactivate</Button>
             <Button variant="outline" size="xs" onClick={() => setPriceIds(Array.from(selectedKeys).map(String))}>Change price…</Button>
@@ -841,6 +851,16 @@ export default function StoreProductList() {
           currency={store?.baseCurrency}
           onClose={() => setPriceIds(null)}
           onApplied={msg => { setPriceIds(null); setSelectedKeys(new Set()); setRefreshKey(k => k + 1); toast.success(msg); }}
+        />
+      )}
+
+      {publishIds && (
+        <BulkPublishModal
+          storeId={storeId}
+          ids={publishIds}
+          draftCount={draftTotal}
+          onClose={() => setPublishIds(null)}
+          onFinished={() => { setSelectedKeys(new Set()); setRefreshKey(k => k + 1); }}
         />
       )}
 

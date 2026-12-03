@@ -406,6 +406,21 @@ export function apiBulkStatus(ids: string[], active: boolean) {
   return client.patch<never, ApiResponse<BulkStatusResult>>('/api/products/bulk-status', { ids, active });
 }
 
+export interface BulkPublishResult {
+  live: { id: string; name: string; status: string }[];
+  review: { id: string; name: string }[];
+  failed: { id: string; name: string; reason: string }[];
+  skipped: { id: string; name: string; reason: string }[];
+}
+/** PATCH /api/products/bulk-publish - seller only, drafts only (max 25 per call). Each runs the product page's own publish checks. */
+export function apiBulkPublish(ids: string[]) {
+  return client.patch<never, ApiResponse<BulkPublishResult>>('/api/products/bulk-publish', { ids });
+}
+/** GET /api/products/draft-ids - every draft of the store, newest first (for "Publish all drafts"). */
+export function apiDraftIds(storeId: string) {
+  return client.get<never, ApiResponse<{ ids: string[]; more: boolean }>>('/api/products/draft-ids', { params: { storeId } });
+}
+
 export interface BulkPriceItem { id: string; name: string; from: number | null; to: number | null; ok: boolean; unchanged?: boolean; reason?: string }
 export interface BulkPriceResult { dryRun: boolean; canApply?: boolean; items: BulkPriceItem[] }
 /** PATCH /api/products/bulk-price - all-or-nothing (max 100). `dryRun` returns the old -> new preview. */
