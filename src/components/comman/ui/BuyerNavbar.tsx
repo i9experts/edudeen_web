@@ -495,26 +495,44 @@ export function SearchBox({
 
   // Typing state — grouped, deliberately capped small (this is a preview,
   // not a results page; "View all results" is what a shopper wants for more).
-  const matchingProducts = isTyping ? productMatches.slice(0, 4) : [];
-  // Hints from the seller's own product tags: a tag that contains what the buyer typed, with the product that carries
-  // it (one hint per tag, max 4). Clicking a hint opens that product.
-  const tagHints = (() => {
-    if (!isTyping) return [] as { tag: string; slug: string; name: string }[];
+  // Products whose name OR seller tags match what the buyer typed. Best spelling match first (exact > starts with >
+  // contains > close spelling), the rest below. No tag text is shown - the tag only helps the product match.
+  const matchingProducts = (() => {
+    if (!isTyping) return [] as MarketplaceProduct[];
     const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9؀-ۿ]/g, '');
     const q = norm(value);
-    if (q.length < 2) return [];
-    const seenTags = new Set<string>();
-    const out: { tag: string; slug: string; name: string }[] = [];
-    for (const p of productMatches) {
-      for (const t of p.tags ?? []) {
-        const k = norm(t);
-        if (!k || seenTags.has(k) || !k.includes(q)) continue;
-        seenTags.add(k);
-        out.push({ tag: t.trim(), slug: p.slug, name: p.name });
-        if (out.length >= 4) return out;
+    if (q.length < 2) return productMatches.slice(0, 6);
+    const dist = (a: string, b: string) => {
+      if (Math.abs(a.length - b.length) > 2) return 9;
+      let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+      for (let i = 1; i <= a.length; i++) {
+        const cur = [i];
+        for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        prev = cur;
       }
-    }
-    return out;
+      return prev[b.length];
+    };
+    const scoreText = (raw: string) => {
+      const t = norm(raw);
+      if (!t) return 0;
+      if (t === q) return 100;
+      if (t.startsWith(q)) return 80;
+      if (t.includes(q)) return 60;
+      const words = raw.toLowerCase().split(/[^a-z0-9؀-ۿ]+/).filter(Boolean);
+      let best = 0;
+      for (const w of words) {
+        if (w.startsWith(q)) best = Math.max(best, 70);
+        else if (q.length >= 4 && dist(w.slice(0, q.length), q) <= 1) best = Math.max(best, 40);
+      }
+      return best;
+    };
+    const scored = productMatches.map((p, i) => {
+      const nameScore = scoreText(p.name ?? '');
+      const tagScore = Math.max(0, ...(p.tags ?? []).map(t => scoreText(t)));
+      return { p, i, s: Math.max(nameScore, tagScore - 5) };
+    });
+    scored.sort((a, b) => b.s - a.s || a.i - b.i);
+    return scored.slice(0, 6).map(x => x.p);
   })();
   const matchingCategories = isTyping ? (categories ?? []).filter(c => c.name.toLowerCase().includes(query)).slice(0, 5) : [];
 
@@ -795,22 +813,6 @@ export function SearchBox({
             ) : (
               <>
                 {/* ── Typing state: grouped Products / Stores / Categories, then "View all results" ── */}
-                {tagHints.length > 0 && (
-                  <div className="px-3 py-3 border-b border-bone">
-                    <div className="px-1"><SearchSectionLabel icon={<Tag size={10} />}>Suggested tags</SearchSectionLabel></div>
-                    <div className="flex flex-col gap-[2px]">
-                      {tagHints.map(h => (
-                        <button key={h.tag} type="button" onClick={() => goToProduct(h.slug)}
-                          className="flex items-center gap-2 w-full px-2 py-2 rounded-lg text-start bg-transparent border-none cursor-pointer hover:bg-cream">
-                          <Tag size={13} className="text-brand-royal shrink-0" aria-hidden />
-                          <span className="text-[13px] font-semibold text-carbon shrink-0" translate="no">{h.tag}</span>
-                          <span className="text-[12px] text-slate truncate min-w-0">· {h.name}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
                 {(matchingProducts.length > 0 || poolLoading) && (
                   <div className="px-3 py-3 border-b border-bone">
                     <div className="px-1"><SearchSectionLabel icon={<Sparkles size={10} />}>Products</SearchSectionLabel></div>
