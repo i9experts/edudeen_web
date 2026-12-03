@@ -376,6 +376,9 @@ export interface InventoryProduct {
   /** Seller's "running low" line (default 10) and whether they set their own. */
   lowStockThreshold?: number;
   hasCustomThreshold?: boolean;
+  /** Out-of-stock tab: 'out' (0 left, red) / 'low' (1-3 left) / null. stockHidden = hidden from buyers because stock ran out. */
+  stockTab?:    'out' | 'low' | null;
+  stockHidden?: boolean;
 }
 
 export interface StockHistoryItem { id: string; old: number; new: number; source: 'manual' | 'bulk'; createdAt: string }
@@ -474,6 +477,9 @@ export interface InventoryStats {
   lowStock:      number;
   outOfStock:    number;
   unlimited?:    number;
+  /** Products tab "Out of stock": live-or-hidden physical products with 0 stock (red) / 1-3 units left. */
+  tabOut?:       number;
+  tabLow?:       number;
   /** Store-wide product count per status (draft, pending_review, active, scheduled, inactive, rejected). */
   statusCounts?: Record<string, number>;
 }
@@ -596,7 +602,7 @@ export function apiGetStoreInventory(
     /** 'low' = only listings with a quality score under 60. */
     quality?: 'low';
     /** Inventory page: only products in this stock bucket (same buckets as the stat cards). */
-    stockState?: 'low' | 'out' | 'in' | 'unlimited';
+    stockState?: 'low' | 'out' | 'in' | 'unlimited' | 'attention';
     /** Inventory page: store-wide sort (all pages). */
     sortBy?: 'name' | 'price' | 'stock' | 'status';
     order?: 'asc' | 'desc';

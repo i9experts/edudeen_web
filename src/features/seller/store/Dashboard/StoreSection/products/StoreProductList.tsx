@@ -57,18 +57,21 @@ const OFFER_TITLES: Record<BulkOfferAction, string> = {
 };
 
 // Status tabs. `api` = what the inventory API gets; `counts` = statuses summed for the tab badge.
-const STATUS_TABS: { key: string; label: string; api?: 'active,scheduled' | 'pending_review' | 'rejected' | 'draft' | 'inactive'; counts: string[] }[] = [
-  { key: 'all',      label: 'All',           counts: ['draft', 'pending_review', 'active', 'scheduled', 'inactive', 'rejected'] },
+const STATUS_TABS: { key: string; label: string; api?: 'active,scheduled' | 'pending_review' | 'rejected' | 'draft' | 'inactive'; counts: string[] }[] = [  { key: 'all',      label: 'All',           counts: ['draft', 'pending_review', 'active', 'scheduled', 'inactive', 'rejected'] },
   { key: 'active',   label: 'Active',        api: 'active,scheduled', counts: ['active', 'scheduled'] },
   { key: 'review',   label: 'In review',     api: 'pending_review',   counts: ['pending_review'] },
   { key: 'changes',  label: 'Needs changes', api: 'rejected',         counts: ['rejected'] },
   { key: 'draft',    label: 'Draft',         api: 'draft',            counts: ['draft'] },
   { key: 'inactive', label: 'Inactive',      api: 'inactive',         counts: ['inactive'] },
+  // A stock filter, not a status: physical products with 0 stock (red, hidden from buyers) or 1-3 left. Its number comes from stats.tabOut/tabLow.
+  { key: 'outofstock', label: 'Out of stock', counts: [] },
 ];
+const OUT_OF_STOCK_TAB = 'outofstock';
 // URL value -> tab (old dashboard links use the raw status names). Anything else = All.
 const STATUS_ALIASES: Record<string, string> = {
   active: 'active', review: 'review', changes: 'changes', draft: 'draft', inactive: 'inactive',
   pending_review: 'review', rejected: 'changes',
+  out_of_stock: OUT_OF_STOCK_TAB, outofstock: OUT_OF_STOCK_TAB,
 };
 const TYPE_FILTERS = [
   { value: 'physical', label: 'Physical' },
@@ -196,6 +199,8 @@ export default function StoreProductList() {
   const typeF = TYPE_FILTERS.some(t => t.value === rawType) ? rawType : '';
   const categoryF = /^[a-f0-9]{24}$/i.test(rawCategory) ? rawCategory : '';
   const [statusCounts, setStatusCounts] = useState<Record<string, number>>({});
+  // Out-of-stock tab numbers: out = 0 units (red tab), low = 1-3 units (listed, tab stays normal).
+  const [stockTabCounts, setStockTabCounts] = useState({ out: 0, low: 0 });
   const [storeTotal, setStoreTotal] = useState(0);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const { categories, loading: catsLoading, error: catsError, refetch: refetchCats } = useSellerCategories();
@@ -210,6 +215,8 @@ export default function StoreProductList() {
       noSubcategory: noSub || undefined,
       sort: serverSort,
       quality: lowQuality ? 'low' as const : undefined,
+      // Out-of-stock tab: server-side stock filter, emptiest first (0 units before 1, 2, 3).
+      ...(statusTab === OUT_OF_STOCK_TAB ? { stockState: 'attention' as const, sortBy: 'stock' as const, order: 'asc' as const } : {}),
     };
   })();
   const filtersActive = !!(debouncedSearch || typeF || categoryF || lowQuality || noSub);
@@ -252,6 +259,7 @@ export default function StoreProductList() {
         setTotalProducts(res.data.pagination.totalProducts);
         setStoreTotal(res.data.stats?.totalProducts ?? 0);
         setStatusCounts(res.data.stats?.statusCounts ?? {});
+        setStockTabCounts({ out: res.data.stats?.tabOut ?? 0, low: res.data.stats?.tabLow ?? 0 });
       })
       .catch((err: unknown) => {
         if (!cancelled && !quiet) setError(err instanceof Error ? err.message : 'Failed to load products.');
@@ -429,7 +437,11 @@ export default function StoreProductList() {
   const stockCell = (p: InventoryProduct) => (
     <InlineEditCell
       kind="stock" label="Stock" value={typeof p.stock === 'number' ? p.stock : 0}
-      display={<span className="text-[13px] text-carbon">{stockText(p)}</span>}
+      display={p.stockTab === 'out'
+        ? <span className="text-[13px] font-semibold text-red-700">Out of stock</span>
+        : p.stockTab === 'low'
+          ? <span className="text-[13px] font-semibold text-amber-700">{stockText(p)} left</span>
+          : <span className="text-[13px] text-carbon">{stockText(p)}</span>}
       editable={p.type === 'physical' && typeof p.stock === 'number' && singleVariant(p)}
       lockedHint={p.deliveryFormat === 'course' ? undefined : p.type === 'physical' && (p.variantCount ?? 0) > 1 ? `${p.variantCount} variants - change stock in Inventory` : undefined}
       onLockedClick={p.type === 'physical' && (p.variantCount ?? 0) > 1 ? () => goEdit(p) : undefined}
@@ -497,6 +509,10 @@ export default function StoreProductList() {
     <span title="Hidden from buyers because your plan ended. Choose a plan and it goes live again automatically.">
       <Badge color="yellow">Paused - plan ended</Badge>
     </span>
+  ) : p.stockHidden ? (
+    <span title="Hidden from buyers because it ran out of stock. Add stock and it goes live again automatically.">
+      <Badge color="red">Hidden - out of stock</Badge>
+    </span>
   ) : p.status === 'pending_review' ? (
     <span title="Edudeen checks new listings before they go live — usually within a day.">
       <Badge color="blue">In review</Badge>
@@ -524,7 +540,8 @@ export default function StoreProductList() {
     const hasPremium = !p.premiumOptOut && (p.premiumDiscountPercent ?? storePremiumPct) > 0;
     const hasSale = (p.campaignIds ?? []).length > 0;
     const isLive = p.status === 'active' || p.status === 'scheduled';
-    const canActivate = p.status === 'inactive' && !p.pausedByPlan;
+    const canActivate = p.status === 'inactive' && !p.pausedByPlan && !p.stockHidden;
+    const needsStock = p.type === 'physical' && (p.stockTab === 'out' || p.stockTab === 'low');
     const fix = p.status === 'rejected';
     return (
     <div className={big ? 'flex items-center justify-end gap-2' : 'flex items-center justify-center gap-1'}>
@@ -533,6 +550,7 @@ export default function StoreProductList() {
         align="right"
         items={[
           ...(p.status === 'active' && p.slug ? [{ label: 'View on store', onClick: () => viewOnStore(p), icon: <Eye size={13} /> }] : []),
+          ...(needsStock ? [{ label: 'Add stock', onClick: () => navigate(`/store/${storeId}/inventory?q=${encodeURIComponent(p.name)}`), icon: <Plus size={13} /> }] : []),
           { label: 'Product details', onClick: () => goDetail(p), icon: <Eye size={13} /> },
           ...(p.deliveryFormat === 'course' ? [
             { label: 'Edit / build course', onClick: () => navigate(`/store/${storeId}/products/${p.productId}/course`), icon: <Pencil size={13} /> },
@@ -664,19 +682,32 @@ export default function StoreProductList() {
               <h2 className="font-serif font-normal text-[21px] text-carbon shrink-0">Your product shelf</h2>
               <div role="tablist" aria-label="Product status" className="basis-full order-last flex gap-1 overflow-x-auto [scrollbar-width:none] -mx-1 px-1">
                 {STATUS_TABS.map(t => {
-                  const n = t.counts.reduce((s, k) => s + (statusCounts[k] ?? 0), 0);
+                  const isStockTab = t.key === OUT_OF_STOCK_TAB;
+                  const n = isStockTab ? stockTabCounts.out + stockTabCounts.low : t.counts.reduce((s, k) => s + (statusCounts[k] ?? 0), 0);
                   const on = statusTab === t.key;
+                  // The Out of stock tab turns red only while a product has 0 units; with only 1-3 units left it stays normal (number still shown).
+                  const red = isStockTab && stockTabCounts.out > 0;
+                  const look = red
+                    ? (on ? 'bg-red-600 text-white border-red-600' : 'bg-red-50 text-red-700 border-red-300 hover:bg-red-100')
+                    : (on ? 'bg-carbon text-white border-carbon' : 'bg-white text-charcoal border-bone hover:bg-cream');
                   return (
                     <button
                       key={t.key} type="button" role="tab" aria-selected={on}
+                      title={isStockTab ? 'Products with no stock (hidden from buyers) or 3 or fewer left' : undefined}
                       onClick={() => setStatusTab(t.key)}
-                      className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[13px] font-semibold cursor-pointer ${on ? 'bg-carbon text-white border-carbon' : 'bg-white text-charcoal border-bone hover:bg-cream'}`}
+                      className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[13px] font-semibold cursor-pointer ${look}`}
                     >
-                      {t.label} <span className={on ? 'opacity-80' : 'text-slate'}>{n}</span>
+                      {t.label} <span className={on ? 'opacity-80' : red ? 'text-red-700' : 'text-slate'}>{n}</span>
                     </button>
                   );
                 })}
               </div>
+              {statusTab === OUT_OF_STOCK_TAB && (
+                <p className="basis-full order-last m-0 text-[12.5px] text-slate">
+                  <span className="font-semibold text-red-700">Red = no stock</span> — these products are hidden from buyers and come back by themselves when you add stock.{' '}
+                  <span className="font-semibold text-amber-700">Amber = 1 to 3 left</span> — still on sale. Use the Stock column, or the row menu, to add stock or delete a product.
+                </p>
+              )}
               <div className="flex items-center gap-2 ml-auto flex-wrap">
                 {draftTotal > 0 && (statusTab === 'draft' || statusTab === 'all') && (
                   <Button size="sm" icon={<Rocket size={14} />} onClick={() => setPublishIds('all')}>
