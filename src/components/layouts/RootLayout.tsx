@@ -4,7 +4,6 @@ import { ErrorBoundary } from '@/components/comman/ErrorBoundary';
 import { AuthGateModal } from '@/components/comman/ui/AuthGateModal';
 import { ToastContainer } from '@/components/comman/ui/ToastContainer';
 import { LanguageRouteSync } from '@/contexts/LanguageContext';
-import { ChatWidgetGate } from '@/components/chat/ChatWidgetGate';
 import { useGlobalEdgeHoverScroll } from '@/hooks/useGlobalEdgeHoverScroll';
 import { useReferralCapture } from '@/hooks/useReferralCapture';
 import { AdminEditProvider } from '@/contexts/AdminEditContext';
@@ -96,7 +95,6 @@ export function RootLayout() {
       <Silent resetKey={pathname}><WhenIdle><GoogleOneTapPrompt /></WhenIdle></Silent>
       <Silent resetKey={pathname}><LanguageRouteSync /></Silent>
       <Silent resetKey={pathname}><WhenIdle><AiAssistantWidget /></WhenIdle></Silent>
-      <Silent resetKey={pathname}><ChatWidgetGate /></Silent>
       <Silent resetKey={pathname}><WhenIdle><CourseResumePopup /></WhenIdle></Silent>
       <ScrollRestoration />
       <Silent resetKey={pathname}><ScrollToTopOnNavigate /></Silent>

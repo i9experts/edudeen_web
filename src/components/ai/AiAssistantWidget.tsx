@@ -59,7 +59,7 @@ function AssistantInner() {
       {!open && (
         <button
           type="button" onClick={() => setOpen(true)} aria-label="Open shopping assistant"
-          className={`fixed z-40 ${/^\/(product\/|cart|checkout)/.test(pathname) ? 'bottom-[calc(var(--fab-stack-bottom,228px)+env(safe-area-inset-bottom,0px))]' : 'bottom-[calc(var(--fab-stack-bottom,144px)+env(safe-area-inset-bottom,0px))]'} md:bottom-[calc(var(--fab-stack-bottom,88px)+env(safe-area-inset-bottom,0px))] end-4 flex items-center justify-center gap-2 rounded-full bg-brand-royal text-white shadow-lg size-11 md:size-auto md:px-4 md:py-3 text-[13px] font-semibold hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/60`}
+          className={`fixed z-40 ${/^\/(product\/|cart|checkout)/.test(pathname) ? 'bottom-[calc(var(--fab-stack-bottom,156px)+env(safe-area-inset-bottom,0px))]' : 'bottom-[calc(var(--fab-stack-bottom,72px)+env(safe-area-inset-bottom,0px))]'} md:bottom-[calc(var(--fab-stack-bottom,16px)+env(safe-area-inset-bottom,0px))] end-4 flex items-center justify-center gap-2 rounded-full bg-brand-royal text-white shadow-lg size-11 md:size-auto md:px-4 md:py-3 text-[13px] font-semibold hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/60`}
         >
           <Sparkles size={18} /> <span className="hidden md:inline">Ask Edudeen</span>
         </button>

@@ -284,8 +284,10 @@ export function QuickAccessRail() {
     <>
       {/* Desktop rail */}
       <div ref={rootRef} className="hidden xl:flex fixed end-1 min-[1500px]:end-3 top-[calc(50%+40px)] -translate-y-1/2 [@media(max-height:620px)]:top-auto [@media(max-height:620px)]:translate-y-0 [@media(max-height:620px)]:bottom-[calc(var(--fab-stack-bottom,88px)+var(--fab-ai-h,0px)+12px)] z-[60] items-center gap-2 print:hidden" onMouseLeave={scheduleClose}>
+        {/* Panel is positioned against the rail (not laid out beside it) so a taller/shorter panel never changes the rail's height and shifts the buttons away from the cursor. */}
+        <div className="relative">
         {open && (
-          <div className="order-first" onMouseEnter={() => show(open)} role="dialog" aria-label={buttons.find(b => b.id === open)?.label}>
+          <div className="absolute end-full top-1/2 -translate-y-1/2 pe-2" onMouseEnter={() => show(open)} role="dialog" aria-label={buttons.find(b => b.id === open)?.label}>
             {open === 'deals' && <DealsPanel close={close} />}
             {open === 'categories' && <CategoriesPanel close={close} />}
             {open === 'recent' && <RecentPanel items={recent} onClear={clearRecent} close={close} />}
@@ -331,6 +333,7 @@ export function QuickAccessRail() {
             </button>
           ))}
         </nav>
+        </div>
       </div>
 
       {/* Phones: just back-to-top, above the bottom nav */}
