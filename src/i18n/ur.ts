@@ -1679,6 +1679,8 @@ export const UR: Record<string, string> = {
   'Undo': 'واپس کریں',
   'Removed from cart': 'کارٹ سے ہٹا دیا گیا',
   'Added to cart': 'کارٹ میں شامل کر دیا گیا',
+  "You're offline. Showing saved items, prices may be out of date.": 'آپ آف لائن ہیں۔ محفوظ شدہ آئٹمز دکھائے جا رہے ہیں، قیمتیں پرانی ہو سکتی ہیں۔',
+  'You are offline. Connect to the internet to add items to your cart.': 'آپ آف لائن ہیں۔ کارٹ میں شامل کرنے کے لیے انٹرنیٹ سے جڑیں۔',
   'Nothing could be added — these items may be unavailable.': 'کچھ شامل نہیں ہو سکا — یہ اشیاء دستیاب نہیں ہو سکتیں۔',
   "Child's name": 'بچے کا نام',
   'e.g. Ayesha': 'مثلاً عائشہ',
