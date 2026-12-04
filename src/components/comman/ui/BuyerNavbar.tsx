@@ -1,4 +1,5 @@
 import { useT } from '@/contexts/languageCtx';
+import { FreeDeliveryStrip } from './FreeDeliveryStrip';
 import { useState, useEffect, useRef, useCallback, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
@@ -1212,7 +1213,8 @@ export function BuyerNavbar({ variant = 'full', contextLabel, search, accentColo
       // wrapper without a logo on phones, so the home route keeps the logo row pinned.
       hidden && !isHome ? '-translate-y-full md:translate-y-0' : 'translate-y-0',
     )}>
-      {variant === 'full' && <div ref={topBarRef}><PlatformTopBar /></div>}
+      {/* Free delivery strip + platform top bar: both slide away together once the page scrolls. */}
+      <div ref={topBarRef}><FreeDeliveryStrip />{variant === 'full' && <PlatformTopBar />}</div>
       {/* Fixed height — shrinking it on scroll shifted the page under the
          sticky header and made it jitter near the top. */}
       <div className="flex items-center gap-3 md:gap-6 px-[5%] md:px-[4%] h-[56px] md:h-[64px]">

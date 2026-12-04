@@ -649,7 +649,7 @@ export function CheckoutPage() {
         if (!live) return;
         const d = res.data ?? null;
         setDeliveryOffer(d);
-        if (d?.eligible && !d.choice && offerAskedFor.current !== offerCheckoutId) {
+        if (d?.eligible && !d.choice && d.saving > 0 && offerAskedFor.current !== offerCheckoutId) {
           offerAskedFor.current = offerCheckoutId;
           setOfferError('');
           setOfferModal(true);
