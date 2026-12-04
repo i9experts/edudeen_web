@@ -499,7 +499,7 @@ export default function StoreBulkUpload() {
         ...learningPayload({
           curricula: r.curricula, ageMin: r.ageMin.trim(), ageMax: r.ageMax.trim(),
           series: r.series.trim(), seriesOrder: r.series.trim() ? r.seriesOrder.trim() : '', classFrom: r.classFrom, classTo: r.classTo,
-          language: r.language, author: r.author, publisher: r.publisher, edition: r.edition, pages: r.pages, isbn: r.isbn, binding: r.binding,
+          language: r.language, author: r.author, publisher: r.publisher, edition: r.edition, pages: r.pages, isbn: r.isbn, binding: r.binding, bookType: r.bookType, originalTitle: r.originalTitle, originalAuthor: r.originalAuthor, translator: r.translator, commentator: r.commentator,
           imageFit: r.imageFit,
           // Chosen by the seller, else: files are printed-material style; physical items follow their category (toys etc. = flat), default flat.
           coverStyle: r.coverStyle || (type === 'physical'

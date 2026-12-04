@@ -6,7 +6,7 @@ import type { VariantOption } from '@/api/services/product';
 import type { ProductLanguage, Binding } from '@/constants/learning';
 import type { CoverStyle } from '@/constants/coverStyle';
 import type { ImageFit } from '@/constants/imageFit';
-import { isbnError, pagesError, tiersError, EMPTY_TIERS, BOOK_DETAIL_LIMITS, type LicenseTierValue } from '@/features/seller/components/products/LearningFields';
+import { isbnError, pagesError, tiersError, EMPTY_TIERS, BOOK_DETAIL_LIMITS, bookVersionError, type BookType, type LicenseTierValue } from '@/features/seller/components/products/LearningFields';
 import { premiumPercentError } from './PremiumPriceField';
 import { packageSizeError, dispatchOverrideError, type ProductVideoValue, type ParcelType } from './ProductFormKit';
 import type { AttributeValuesState } from './attributeFormUtils';
@@ -88,6 +88,7 @@ export interface BulkRow {
   curricula: string[];
   language: '' | ProductLanguage;
   author: string; publisher: string; edition: string; pages: string; isbn: string; binding: '' | Binding;
+  bookType: '' | BookType; originalTitle: string; originalAuthor: string; translator: string; commentator: string;
   /** '' = chosen automatically from the category (as before). */
   coverStyle: '' | CoverStyle;
   imageFit: ImageFit;
@@ -177,7 +178,7 @@ export function blankRow(file?: { name: string; size: number }, hasFile = true):
     stock: '', unlimitedStock: false, sku: '', weight: '', weightUnit: 'kg', zeroStockOk: false,
     downloadLimit: 'unlimited', linkExpiryDays: '', buyerMessage: '', tags: [],
     descriptionImages: [], samplePages: [], video: null, curricula: [], language: '',
-    author: '', publisher: '', edition: '', pages: '', isbn: '', binding: '', coverStyle: '', imageFit: 'cover',
+    author: '', publisher: '', edition: '', pages: '', isbn: '', binding: '', bookType: '', originalTitle: '', originalAuthor: '', translator: '', commentator: '', coverStyle: '', imageFit: 'cover',
     premiumPct: '', premiumOptOut: false, campaignIds: [], scheduledAt: '', listed: true,
     parcelType: 'standard', pkgL: '', pkgW: '', pkgH: '', dispatchDays: '', options: [],
     licenseType: 'personal', tiers: EMPTY_TIERS, pdfStamping: true, previewEnabled: true, extraFiles: [], attrs: {}, variants: EMPTY_VARIANTS,
@@ -232,7 +233,7 @@ export function extraFieldsError(row: BulkRow, type: BulkType): string | null {
   for (const k of ['author', 'publisher', 'edition'] as const) {
     if (row[k].trim().length > BOOK_DETAIL_LIMITS[k]) return `${k[0].toUpperCase()}${k.slice(1)} can be at most ${BOOK_DETAIL_LIMITS[k]} characters`;
   }
-  const bErr = pagesError(row.pages) ?? isbnError(row.isbn);
+  const bErr = pagesError(row.pages) ?? isbnError(row.isbn) ?? bookVersionError(row);
   if (bErr) return bErr;
   const pErr = premiumPercentError(row.premiumPct);
   if (pErr) return pErr;
@@ -310,7 +311,7 @@ export function groupsFor(type: BulkType): GroupDef[] {
     g('Description', 'tags', 'Tags', 'Words buyers might search for'),
     g('Who it is for', 'age', 'Suitable ages', 'Youngest and oldest age in years'),
     g('Who it is for', 'board', 'Exam board & language', 'Boards, syllabus and language'),
-    g('Who it is for', 'book', 'Book details', 'Author, publisher, pages, ISBN, binding'),
+    g('Who it is for', 'book', 'Book details', 'Author, publisher, pages, ISBN, original book, translator, sharh'),
     g('Who it is for', 'series', 'Series', 'Pick one of your series from Store settings'),
     g('Who it is for', 'attrs', 'Category details', 'Extra details of the chosen category'),
     ...(phys
@@ -337,7 +338,7 @@ export function filledGroups(r: BulkRow, type: BulkType): DetailGroup[] {
   if (r.tags.length) out.push('tags');
   if (r.ageMin.trim() || r.ageMax.trim()) out.push('age');
   if (r.curricula.length || r.language) out.push('board');
-  if (r.author.trim() || r.publisher.trim() || r.edition.trim() || r.pages.trim() || r.isbn.trim() || r.binding) out.push('book');
+  if (r.author.trim() || r.publisher.trim() || r.edition.trim() || r.pages.trim() || r.isbn.trim() || r.binding || r.bookType || r.originalTitle.trim() || r.originalAuthor.trim() || r.translator.trim() || r.commentator.trim()) out.push('book');
   if (r.series.trim()) out.push('series');
   if (Object.values(r.attrs ?? {}).some(v => v.length)) out.push('attrs');
   if (type === 'physical') {

@@ -41,6 +41,7 @@ import { ProductDescription } from '@/features/buyer/components/ProductDescripti
 import { classRangeLabel } from '@/constants/classLevels';
 import { ProductFacts } from '@/features/buyer/components/ProductFacts';
 import { SeriesTable } from '@/features/buyer/components/SeriesTable';
+import { VersionsTable } from '@/features/buyer/components/VersionsTable';
 import { EducatorCard, hasEducatorProfile } from '@/components/comman/marketplace/EducatorCard';
 import { Button } from '@/components/comman/ui/Button';
 import { NotFoundPage } from '@/features/buyer/pages/NotFoundPage';
@@ -1039,6 +1040,9 @@ export function ProductDetail() {
     ...(gradeLabel ? [{ label: 'Grade / level', value: gradeLabel }] : []),
     // Optional book details: a row exists only when the seller filled it in.
     ...(product.author?.trim() ? [{ label: 'Author', value: product.author.trim() }] : []),
+    ...(product.originalAuthor?.trim() && product.originalAuthor.trim() !== product.author?.trim() ? [{ label: 'Original author', value: product.originalAuthor.trim() }] : []),
+    ...(product.commentator?.trim() ? [{ label: 'Sharh by', value: product.commentator.trim() }] : []),
+    ...(product.translator?.trim() ? [{ label: 'Translator', value: product.translator.trim() }] : []),
     ...(product.publisher?.trim() ? [{ label: 'Publisher', value: product.publisher.trim() }] : []),
     ...(product.edition?.trim() ? [{ label: 'Edition', value: product.edition.trim() }] : []),
     ...(product.pages && product.pages > 0 ? [{ label: 'Pages', value: String(product.pages) }] : []),
@@ -1264,6 +1268,7 @@ export function ProductDetail() {
               <div className="hidden lg:block">
                 <ProductFacts product={product} subject={subCategory?.name ?? category?.name ?? null} className="" />
               </div>
+              {isDesktop && product.bookType && product.originalTitle && product.originalAuthor && <VersionsTable productId={product._id} />}
               {isDesktop && product.series && <SeriesTable productId={product._id} currentId={product._id} />}
               {isDesktop && (
                 <ReviewsCard innerRef={belowRef} show={belowFold} productId={product._id} storeName={storeData?.name ?? product.storeName ?? product.sellerName} canReview={product.canReview} />
@@ -1605,6 +1610,7 @@ export function ProductDetail() {
 
           {/* ── Reviews ────────────────────────────────────────────────────────── */}
           {/* Desktop: the reviews card lives under the gallery (above). Phones/tablets: here, after the tabs. */}
+          {!isDesktop && product.bookType && product.originalTitle && product.originalAuthor && <div className="mb-6"><VersionsTable productId={product._id} /></div>}
           {!isDesktop && product.series && <div className="mb-6"><SeriesTable productId={product._id} currentId={product._id} /></div>}
           {!isDesktop && (
             <ReviewsCard innerRef={belowRef} show={belowFold} productId={product._id} storeName={storeData?.name ?? product.storeName ?? product.sellerName} canReview={product.canReview} className="mb-6" />

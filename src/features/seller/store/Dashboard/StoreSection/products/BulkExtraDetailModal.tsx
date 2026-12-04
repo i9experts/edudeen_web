@@ -3,7 +3,7 @@ import { Modal, DateTimePickerModal } from '@/components/comman/ui';
 import { CalendarClock } from 'lucide-react';
 import { CURRICULA, PRODUCT_LANGUAGES, BINDINGS, type Binding, type ProductLanguage } from '@/constants/learning';
 import {
-  CoverStyleField, ImageFitField, LicenseTiersField, DeliverableFilesField, BOOK_DETAIL_LIMITS, isbnError, pagesError, tiersError,
+  CoverStyleField, ImageFitField, LicenseTiersField, DeliverableFilesField, BOOK_DETAIL_LIMITS, BOOK_VERSION_LIMITS, BOOK_TYPES, bookVersionError, type BookType, isbnError, pagesError, tiersError,
 } from '@/features/seller/components/products/LearningFields';
 import { useCategoryAttributes } from '@/hooks/marketplace/useCategoryAttributes';
 import { pktWallLabel } from '@/utils/pkTime';
@@ -24,7 +24,7 @@ const hintCls = 'm-0 mt-1.5 text-[12px] text-slate';
 /** Which row fields each group edits (only these are written back when the seller presses Save). */
 const KEYS: Partial<Record<DetailGroup, (keyof BulkRow)[]>> = {
   variants: ['variants'], descImages: ['descriptionImages'], samplePages: ['samplePages'], video: ['video'],
-  board: ['curricula', 'language'], book: ['author', 'publisher', 'edition', 'pages', 'isbn', 'binding'],
+  board: ['curricula', 'language'], book: ['author', 'publisher', 'edition', 'pages', 'isbn', 'binding', 'bookType', 'originalTitle', 'originalAuthor', 'translator', 'commentator'],
   cardStyle: ['coverStyle', 'imageFit'], attrs: ['attrs'],
   offers: ['premiumPct', 'premiumOptOut', 'campaignIds'], publishing: ['listed', 'scheduledAt'],
   parcel: ['parcelType', 'pkgL', 'pkgW', 'pkgH', 'dispatchDays', 'options'],
@@ -50,7 +50,8 @@ export function BulkExtraDetailModal({ row, group, type, storeId, currencySymbol
   const err = (() => {
     if (group === 'book') {
       for (const k of ['author', 'publisher', 'edition'] as const) if (d[k].trim().length > BOOK_DETAIL_LIMITS[k]) return `${k[0].toUpperCase()}${k.slice(1)} can be at most ${BOOK_DETAIL_LIMITS[k]} characters.`;
-      return pagesError(d.pages) ?? isbnError(d.isbn) ?? '';
+      for (const k of ['originalTitle', 'originalAuthor', 'translator', 'commentator'] as const) if (d[k].trim().length > BOOK_VERSION_LIMITS[k]) return `That name can be at most ${BOOK_VERSION_LIMITS[k]} characters.`;
+      return bookVersionError(d) ?? pagesError(d.pages) ?? isbnError(d.isbn) ?? '';
     }
     if (group === 'variants') return variantsError(d.variants, { currency: currencyCode }) ?? '';
     if (group === 'parcel') return packageSizeError(d.pkgL, d.pkgW, d.pkgH) ?? dispatchOverrideError(d.dispatchDays) ?? '';
@@ -149,6 +150,26 @@ export function BulkExtraDetailModal({ row, group, type, storeId, currencySymbol
                 <option value="">Not stated</option>
                 {BINDINGS.map(b => <option key={b.value} value={b.value}>{b.label}</option>)}
               </select>
+            </div>
+            <div className="sm:col-span-2 mt-1 rounded-xl border border-bone bg-cream/40 p-3">
+              <span className="block text-[12.5px] font-semibold text-charcoal">Original book, translation or commentary (Sharh)</span>
+              <p className={hintCls}>Optional. Leave the type on Not stated for an ordinary book. If you pick a type, the original title and author are required (plus the translator for a translation, or the commentator for a sharh). Write them the same way on every version.</p>
+              <div className="grid gap-3 sm:grid-cols-2 mt-2">
+                <div>
+                  <label htmlFor="bx-booktype" className={lab}>This listing is</label>
+                  <select id="bx-booktype" className={inp} value={d.bookType} onChange={e => set('bookType', e.target.value as '' | BookType)}>
+                    <option value="">Not stated</option>
+                    {BOOK_TYPES.map(b => <option key={b.value} value={b.value}>{b.label}</option>)}
+                  </select>
+                </div>
+                <div />
+                {([['originalTitle', 'Original book title', 'e.g. Seerat Abu Bakr As-Siddiq'], ['originalAuthor', 'Original author', 'Who wrote the original'], ['commentator', 'Commentary (Sharh) written by', 'If this is a sharh'], ['translator', 'Translator', 'If this is a translation']] as const).map(([k, l, ph]) => (
+                  <div key={k}>
+                    <label htmlFor={`bx-${k}`} className={lab}>{l}</label>
+                    <input id={`bx-${k}`} className={inp} maxLength={BOOK_VERSION_LIMITS[k]} placeholder={ph} value={d[k]} onChange={e => set(k, e.target.value)} />
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         );

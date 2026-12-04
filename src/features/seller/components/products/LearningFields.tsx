@@ -13,7 +13,16 @@ import { IMAGE_FITS, type ImageFit } from '@/constants/imageFit';
 const inp = 'w-full px-3 py-[9px] text-[13px] border border-bone rounded-lg outline-none text-charcoal bg-white focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/10';
 const lbl = 'block text-[12.5px] font-semibold text-charcoal mb-1.5';
 
-export interface LearningValue { curricula: string[]; ageMin: string; ageMax: string; classFrom: string; classTo: string; coverStyle?: '' | CoverStyle; imageFit?: ImageFit; language?: '' | ProductLanguage; author?: string; publisher?: string; edition?: string; pages?: string; isbn?: string; binding?: '' | Binding; series?: string; seriesOrder?: string }
+export interface LearningValue { curricula: string[]; ageMin: string; ageMax: string; classFrom: string; classTo: string; coverStyle?: '' | CoverStyle; imageFit?: ImageFit; language?: '' | ProductLanguage; author?: string; publisher?: string; edition?: string; pages?: string; isbn?: string; binding?: '' | Binding; series?: string; seriesOrder?: string; bookType?: '' | BookType; originalTitle?: string; originalAuthor?: string; translator?: string; commentator?: string }
+export type BookType = 'original' | 'translation' | 'commentary' | 'summary';
+export const BOOK_TYPES: { value: BookType; label: string }[] = [
+  { value: 'original', label: 'Original book' },
+  { value: 'translation', label: 'Translation (Urdu / English ...)' },
+  { value: 'commentary', label: 'Commentary (Sharh / Tashreeh)' },
+  { value: 'summary', label: 'Summary' },
+];
+/** Same limits as the API (`BOOK_VERSION_LIMITS`). */
+export const BOOK_VERSION_LIMITS = { originalTitle: 150, originalAuthor: 120, translator: 120, commentator: 120 } as const;
 export const EMPTY_LEARNING: LearningValue = { curricula: [], ageMin: '', ageMax: '', classFrom: '', classTo: '', coverStyle: '', language: '', author: '', publisher: '', edition: '', pages: '', isbn: '', binding: '' };
 /** Same limits as the API (`BOOK_DETAIL_LIMITS`, `BOOK_PAGES_MAX`). */
 export const BOOK_DETAIL_LIMITS = { author: 120, publisher: 120, edition: 60 } as const;
@@ -102,6 +111,11 @@ export function learningPayload(v: LearningValue) {
     pages: pagesNumber(v.pages),
     isbn: (v.isbn ?? '').trim() || null, // the API strips hyphens and stores digits
     binding: v.binding || null,
+    bookType: v.bookType || null,
+    originalTitle: (v.originalTitle ?? '').trim() || null,
+    originalAuthor: (v.originalAuthor ?? '').trim() || null,
+    translator: (v.translator ?? '').trim() || null,
+    commentator: (v.commentator ?? '').trim() || null,
     series: (v.series ?? '').trim() || null,
     seriesOrder: (v.seriesOrder ?? '').trim() === '' ? null : Number(v.seriesOrder),
     curricula: v.curricula,
@@ -111,6 +125,16 @@ export function learningPayload(v: LearningValue) {
     classFrom: v.classFrom || v.classTo || null,
     classTo: v.classTo || v.classFrom || null,
   };
+}
+
+/** When a listing type is picked, the names that make it a real version are required (picking none is fine). */
+export function bookVersionError(v: { bookType?: string; originalTitle?: string; originalAuthor?: string; translator?: string; commentator?: string }): string | null {
+  if (!v.bookType) return null;
+  if (!(v.originalTitle ?? '').trim()) return 'Add the original book title (needed when a listing type is chosen).';
+  if (!(v.originalAuthor ?? '').trim()) return 'Add the original author (needed when a listing type is chosen).';
+  if (v.bookType === 'translation' && !(v.translator ?? '').trim()) return 'Add the translator name for a translation.';
+  if (v.bookType === 'commentary' && !(v.commentator ?? '').trim()) return 'Add who wrote the commentary (Sharh).';
+  return null;
 }
 
 /** Problem with the age range, or null. */
@@ -125,6 +149,10 @@ export function learningError(v: LearningValue): string | null {
   for (const k of ['author', 'publisher', 'edition'] as const) {
     if ((v[k] ?? '').trim().length > BOOK_DETAIL_LIMITS[k]) return `${k[0].toUpperCase()}${k.slice(1)} can be at most ${BOOK_DETAIL_LIMITS[k]} characters.`;
   }
+  for (const k of ['originalTitle', 'originalAuthor', 'translator', 'commentator'] as const) {
+    if ((v[k] ?? '').trim().length > BOOK_VERSION_LIMITS[k]) return `${VERSION_LABEL[k]} can be at most ${BOOK_VERSION_LIMITS[k]} characters.`;
+  }
+  const versionMsg = bookVersionError(v); if (versionMsg) return versionMsg;
   if ((v.series ?? '').trim().length > 80) return 'Series name can be at most 80 characters.';
   const so = (v.seriesOrder ?? '').trim();
   if (so !== '' && (!Number.isInteger(Number(so)) || Number(so) < 1 || Number(so) > 999)) return 'Series position must be a whole number from 1 to 999.';
@@ -132,7 +160,8 @@ export function learningError(v: LearningValue): string | null {
 }
 
 /** True when any book detail already has a value (so an old listing never hides what it has). */
-const hasBookDetails = (v: LearningValue) => !!(v.author || v.publisher || v.edition || v.pages || v.isbn || v.binding);
+const hasBookDetails = (v: LearningValue) => !!(v.author || v.publisher || v.edition || v.pages || v.isbn || v.binding || v.bookType || v.originalTitle || v.originalAuthor || v.translator || v.commentator);
+const VERSION_LABEL = { originalTitle: 'Original book title', originalAuthor: 'Original author', translator: 'Translator', commentator: 'Commentator' } as const;
 
 /**
  * Series dropdown fed by the store's own list (Store settings -> Product series). A series already saved on the product
@@ -161,6 +190,7 @@ export function LearningFields({ value, onChange, classRequired = false, classWa
   const showSeriesBlock = showSeries || showBook || !!(value.series ?? '').trim();
   const isbnMsg = isbnError(value.isbn);
   const pagesMsg = pagesError(value.pages);
+  const versionMsg = bookVersionError(value);
   const toggle = (c: string) => onChange({
     ...value,
     curricula: value.curricula.includes(c) ? value.curricula.filter(x => x !== c) : [...value.curricula, c],
@@ -255,6 +285,43 @@ export function LearningFields({ value, onChange, classRequired = false, classWa
               {BINDINGS.map(b => <option key={b.value} value={b.value}>{b.label}</option>)}
             </select>
           </div>
+        </div>
+        <div className="mt-4 rounded-xl border border-bone bg-cream/40 p-3">
+          <span className="block text-[12.5px] font-semibold text-charcoal">Original book, translation or commentary (Sharh)</span>
+          <span className="block text-[12.5px] font-semibold text-charcoal">Original book, translation or commentary (Sharh)</span>
+          <p className="text-[12px] text-slate mt-0.5 mb-2">
+            Optional. Leave “This listing is” on <b>Not stated</b> if this is an ordinary book. If you choose a type, the <b>original title</b> and <b>original author</b> are required
+            (plus the translator for a translation, or the commentator for a sharh). Write them the same way on every version so buyers see all versions of the book together, even from other sellers.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="lf-booktype" className="block text-[12px] font-semibold text-graphite mb-1">This listing is</label>
+              <select id="lf-booktype" value={value.bookType ?? ''} onChange={e => onChange({ ...value, bookType: e.target.value as '' | BookType })} className={inp}>
+                <option value="">Not stated</option>
+                {BOOK_TYPES.map(b => <option key={b.value} value={b.value}>{b.label}</option>)}
+              </select>
+            </div>
+            <div />
+            {([
+              ['originalTitle', 'Original book title', 'e.g. Seerat Abu Bakr As-Siddiq', !!value.bookType],
+              ['originalAuthor', 'Original author', 'Who wrote the original book', !!value.bookType],
+              ['commentator', 'Commentary (Sharh) written by', 'If this is a sharh / tashreeh', value.bookType === 'commentary'],
+              ['translator', 'Translator', 'If this is a translation', value.bookType === 'translation'],
+            ] as const).map(([k, label, ph, req]) => {
+              const empty = !(value[k] ?? '').trim();
+              return (
+                <div key={k}>
+                  <label htmlFor={`lf-${k}`} className="block text-[12px] font-semibold text-graphite mb-1">{label}{req && <span className="text-error"> *</span>}</label>
+                  <input id={`lf-${k}`} type="text" maxLength={BOOK_VERSION_LIMITS[k]} placeholder={ph} aria-required={req || undefined} aria-invalid={req && empty ? true : undefined}
+                    value={value[k] ?? ''} onChange={e => onChange({ ...value, [k]: e.target.value })} className={clsx(inp, req && empty && 'border-error')} />
+                </div>
+              );
+            })}
+          </div>
+          {versionMsg && <p role="alert" id="lf-version-err" className="text-[12px] text-error mt-2 mb-0">{versionMsg}</p>}
+          {!value.bookType && !!((value.originalTitle ?? '') + (value.originalAuthor ?? '') + (value.translator ?? '') + (value.commentator ?? '')).trim() && (
+            <p className="text-[12px] text-amber-700 mt-2 mb-0">Choose what this listing is (Original, Translation, Sharh or Summary), otherwise it is not linked to the other versions.</p>
+          )}
         </div>
       </div>}
       {showSeriesBlock && <div>

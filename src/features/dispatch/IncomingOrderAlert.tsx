@@ -97,8 +97,28 @@ export function IncomingOrderAlert() {
     }
   };
 
+  // Sit above any sticky Save / bulk-action bar (they mark themselves `data-chat-avoid`) so this card never covers a button.
+  const [avoid, setAvoid] = useState(0);
+  useEffect(() => {
+    const measure = () => {
+      let need = 0;
+      document.querySelectorAll<HTMLElement>('[data-chat-avoid]').forEach(el => {
+        const r = el.getBoundingClientRect(); const cs = getComputedStyle(el);
+        if (r.height < 8 || cs.display === 'none' || cs.visibility === 'hidden') return;
+        if (r.top >= window.innerHeight || r.bottom < window.innerHeight - 320) return;
+        need = Math.max(need, window.innerHeight - r.top + 12);
+      });
+      setAvoid(prev => (Math.abs(prev - need) < 2 ? prev : Math.round(need)));
+    };
+    const id = window.setInterval(measure, 500);
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', measure, { passive: true, capture: true });
+    measure();
+    return () => { window.clearInterval(id); window.removeEventListener('resize', measure); window.removeEventListener('scroll', measure, true); };
+  }, []);
+
   const bar = !hideBar && (!enabled || !soundOn) && (
-    <div className="fixed z-[60] bottom-20 lg:bottom-5 right-4 left-4 sm:left-auto sm:w-[380px] rounded-xl border border-bone bg-white shadow-[0_12px_40px_-12px_rgba(21,45,67,0.35)] p-3.5 flex items-start gap-3" role="region" aria-label="Order alerts">
+    <div style={avoid ? { bottom: avoid } : undefined} className="fixed z-[60] bottom-20 lg:bottom-5 right-4 left-4 sm:left-auto sm:w-[380px] rounded-xl border border-bone bg-white shadow-[0_12px_40px_-12px_rgba(21,45,67,0.35)] p-3.5 flex items-start gap-3" role="region" aria-label="Order alerts">
       <span className="size-9 shrink-0 rounded-full bg-brand-pale-orange text-brand-orange flex items-center justify-center"><BellRing size={17} /></span>
       <div className="flex-1 min-w-0">
         <p className="m-0 text-[13.5px] font-semibold text-carbon">{enabled ? 'Tap to turn the order alarm back on' : 'Turn on order alerts'}</p>

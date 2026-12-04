@@ -57,6 +57,11 @@ export interface LearningMetaInput {
   pages?:     number | null;
   isbn?:      string | null;
   binding?:   'paperback' | 'hardcover' | 'spiral' | null;
+  bookType?: 'original' | 'translation' | 'commentary' | 'summary' | null;
+  originalTitle?: string | null;
+  originalAuthor?: string | null;
+  translator?: string | null;
+  commentator?: string | null;
   series?:    string | null;
   seriesOrder?: number | null;
   classFrom?: string | null;
@@ -145,6 +150,11 @@ export interface StoreProduct {
   pages?:            number | null;
   isbn?:             string | null;
   binding?:          'paperback' | 'hardcover' | 'spiral' | null;
+  bookType?: 'original' | 'translation' | 'commentary' | 'summary' | null;
+  originalTitle?: string | null;
+  originalAuthor?: string | null;
+  translator?: string | null;
+  commentator?: string | null;
   series?:           string | null;
   seriesOrder?:      number | null;
   coverStyle?:       'book' | 'flat' | null;

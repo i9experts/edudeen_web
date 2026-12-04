@@ -139,6 +139,11 @@ export interface MarketplaceProduct {
   pages?:            number | null;
   isbn?:             string | null;
   binding?:          'paperback' | 'hardcover' | 'spiral' | null;
+  bookType?: 'original' | 'translation' | 'commentary' | 'summary' | null;
+  originalTitle?: string | null;
+  originalAuthor?: string | null;
+  translator?: string | null;
+  commentator?: string | null;
   /** Optional series name + position (same store); the product page lists the series in a table. */
   series?:           string | null;
   seriesOrder?:      number | null;
@@ -357,6 +362,15 @@ export function apiGetAlsoBought(idOrSlug: string, limit = 8) {
 /** Other books of this product's series (same store, max 8). `products` is empty when the product has no series. */
 export function apiGetSeries(idOrSlug: string) {
   return client.get<never, { success: boolean; data: { series: string | null; products: MarketplaceProduct[] } }>(`/api/products/series/${idOrSlug}`);
+}
+
+export type BookVersion = MarketplaceProduct & {
+  bookType: 'original' | 'translation' | 'commentary' | 'summary';
+  translator?: string | null; commentator?: string | null; bookAuthor?: string | null; bookLanguage?: string | null; isCurrent?: boolean;
+};
+/** Other versions (original / translation / sharh / summary) of the same book, from any store (max 8). Empty when not linked. */
+export function apiGetBookVersions(idOrSlug: string) {
+  return client.get<never, { success: boolean; data: { versions: BookVersion[] } }>(`/api/products/versions/${idOrSlug}`);
 }
 
 /** "Students also viewed" — other products opened by buyers who opened this one. Empty list when there isn't enough data. */

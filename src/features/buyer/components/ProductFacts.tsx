@@ -17,7 +17,7 @@ function durationText(totalMinutes: number): string {
   return h ? `${h}h` : `${m}m`;
 }
 
-export function ProductFacts({ product, subject, className = 'mb-6' }: { product: Pick<MarketplaceProduct, 'classFrom' | 'classTo' | 'language' | 'author' | 'publisher' | 'edition' | 'pages' | 'isbn' | 'binding' | 'digital' | 'courseSummary' | 'deliveryFormat' | 'type'>; subject?: string | null; className?: string }) {
+export function ProductFacts({ product, subject, className = 'mb-6' }: { product: Pick<MarketplaceProduct, 'classFrom' | 'classTo' | 'language' | 'author' | 'originalAuthor' | 'commentator' | 'translator' | 'publisher' | 'edition' | 'pages' | 'isbn' | 'binding' | 'digital' | 'courseSummary' | 'deliveryFormat' | 'type'>; subject?: string | null; className?: string }) {
   const t = useT();
   const isDigital = product.type === 'digital';
   const isCourse = isDigital && product.deliveryFormat === 'course';
@@ -44,6 +44,9 @@ export function ProductFacts({ product, subject, className = 'mb-6' }: { product
   if (lang) facts.push({ label: t('Language'), value: t(lang.label) });
   // Optional book details: shown only when the seller filled them in.
   if (product.author?.trim()) facts.push({ label: t('Author'), value: product.author.trim() });
+  if (product.originalAuthor?.trim() && product.originalAuthor.trim() !== product.author?.trim()) facts.push({ label: t('Original author'), value: product.originalAuthor.trim() });
+  if (product.commentator?.trim()) facts.push({ label: t('Sharh by'), value: product.commentator.trim() });
+  if (product.translator?.trim()) facts.push({ label: t('Translator'), value: product.translator.trim() });
   if (product.publisher?.trim()) facts.push({ label: t('Publisher'), value: product.publisher.trim() });
   if (product.edition?.trim()) facts.push({ label: t('Edition'), value: product.edition.trim() });
   if (product.pages && product.pages > 0 && !facts.some(f => f.label === t('Pages'))) facts.push({ label: t('Pages'), value: String(product.pages) });
