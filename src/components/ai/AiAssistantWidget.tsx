@@ -71,7 +71,7 @@ function AssistantInner() {
         </button>
       )}
       {open && (
-        <div role="dialog" aria-label="Shopping assistant" className="fixed z-[60] inset-x-3 bottom-[calc(4rem+env(safe-area-inset-bottom,0px)+8px)] lg:bottom-6 md:inset-x-auto md:end-6 md:w-[380px] max-h-[min(80dvh,calc(100dvh-9rem))] lg:max-h-[80dvh] flex flex-col rounded-2xl border border-bone bg-white shadow-2xl overflow-hidden">
+        <div role="dialog" aria-label="Shopping assistant" className="fixed z-[70] inset-x-3 bottom-[calc(4rem+env(safe-area-inset-bottom,0px)+8px)] lg:bottom-6 md:inset-x-auto md:end-6 xl:end-20 md:w-[380px] max-h-[min(80dvh,calc(100dvh-9rem))] lg:max-h-[80dvh] flex flex-col rounded-2xl border border-bone bg-white shadow-2xl overflow-hidden">
           <div className="flex shrink-0 items-center justify-between gap-2 ps-4 pe-1.5 py-1.5 border-b border-bone">
             <p className="text-[14px] font-semibold text-carbon flex items-center gap-2 min-w-0"><Sparkles size={15} className="text-brand-royal shrink-0" /> <span className="truncate">Edudeen assistant</span></p>
             <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="shrink-0 size-11 flex items-center justify-center rounded-full text-slate hover:text-carbon hover:bg-cream"><X size={20} /></button>
