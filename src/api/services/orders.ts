@@ -1,4 +1,5 @@
 import client from '../client';
+import type { CodAdvanceSummary } from './trust';
 import { ENDPOINTS } from '../endpoints';
 import { API_BASE_URL } from '@/api/apiBase';
 
@@ -56,6 +57,8 @@ export interface OrderStoreGroup {
   deliveredAt?:    string | null;
   /** Multi-seller Cash on Delivery: each seller package is paid in cash separately. Absent on legacy orders. */
   packageIsPaid?:  boolean;
+  /** Part of this package's cash-on-delivery the buyer already paid online (Trust & Safety advance). */
+  advancePaid?:    number;
   packagePaidAt?:  string | null;
   codAmount?:      number;
   /** 'platform' = Edudeen's courier collects the cash; 'seller' = the seller's rider. */
@@ -69,6 +72,8 @@ export interface OrderSummary {
   paymentType:      string;
   paymentStatus:    string;
   isPaid:           boolean;
+  /** Risky cash-on-delivery orders: an advance to pay online before the order is released. */
+  codAdvance?:      CodAdvanceSummary | null;
   /** Free product the buyer "availed" (no payment involved). */
   isFreeClaim?:     boolean;
   subtotal:         number;
@@ -100,6 +105,7 @@ export interface OrderDetail {
   orderStatus:     OrderStatus;
   paymentType:     string;
   paymentStatus:   string;
+  codAdvance?:     CodAdvanceSummary | null;
   isPaid:          boolean;
   isFreeClaim?:    boolean;
   subtotal:        number;

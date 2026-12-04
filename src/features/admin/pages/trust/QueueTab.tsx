@@ -11,6 +11,7 @@ import {
 import { Card, ErrorLine, Loading } from '../growth/shared';
 import { useLoad } from '../growth/growthKit';
 import { Chips, LevelBadge } from './parts';
+import { AdvanceBlock } from './AdvanceBlock';
 
 const ago = (iso: string) => {
   const h = (Date.now() - new Date(iso).getTime()) / 3600_000;
@@ -61,7 +62,10 @@ export function QueueTab({ canManage, openId, onOpen }: { canManage: boolean; op
                   <td className="px-4 py-2.5 font-semibold text-carbon">{c.kind === 'order' ? `Order #${c.orderNumber}` : 'Payout'}</td>
                   <td className="px-4 py-2.5">{c.kind === 'order' ? <>{c.buyerName ?? 'Buyer'}<span className="text-slate">{c.city ? ` · ${c.city}` : ''}</span></> : c.storeName ?? 'Store'}</td>
                   <td className="px-4 py-2.5 text-end tabular-nums whitespace-nowrap">{c.currency} {c.amount.toLocaleString('en-US')}</td>
-                  <td className="px-4 py-2.5">{c.kind === 'order' ? <LevelBadge level={c.level} score={c.score} /> : <span className="text-[12px] font-semibold text-error">Payout check</span>}</td>
+                  <td className="px-4 py-2.5">
+                    {c.kind === 'order' ? <LevelBadge level={c.level} score={c.score} /> : <span className="text-[12px] font-semibold text-error">Payout check</span>}
+                    {c.waitingFor === 'advance' && c.status === 'open' && <span className="block mt-0.5 text-[11.5px] font-semibold text-warning-text">Waiting for advance</span>}
+                  </td>
                   <td className="px-4 py-2.5 text-charcoal max-w-[320px] truncate" title={c.reasons.map(r => r.text).join(' · ')}>{c.reasons[0]?.text ?? '—'}</td>
                 </tr>
               ))}
@@ -76,7 +80,7 @@ export function QueueTab({ canManage, openId, onOpen }: { canManage: boolean; op
 
 function CaseModal({ id, canManage, onClose, onChanged }: { id: string; canManage: boolean; onClose: () => void; onChanged: () => void }) {
   const toast = useToast();
-  const { data: c, error, setData } = useLoad(() => apiTrustCase(id), [id]);
+  const { data: c, error, setData, reload } = useLoad(() => apiTrustCase(id), [id]);
   const [outcome, setOutcome] = useState('');
   const [note, setNote] = useState('');
   const [decision, setDecision] = useState<'' | 'approve' | 'reject'>('');
@@ -104,6 +108,8 @@ function CaseModal({ id, canManage, onClose, onChanged }: { id: string; canManag
             <span className="text-[12px] text-slate">· {localeDateTime(new Date(c.createdAt))}</span>
             {!open && <span className="ms-auto text-[12px] font-semibold">{c.status === 'approved' ? 'Approved' : isOrder ? 'Cancelled' : 'Kept blocked'}{c.decidedByName ? ` by ${c.decidedByName}` : ''}</span>}
           </div>
+
+          {c.advance && <AdvanceBlock adv={c.advance} canManage={canManage} onChanged={() => { reload(); onChanged(); }} />}
 
           <Card title="Why it was stopped">
             <ul className="m-0 ps-4 text-[13px] text-charcoal flex flex-col gap-1">

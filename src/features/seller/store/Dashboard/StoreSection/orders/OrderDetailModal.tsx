@@ -240,7 +240,10 @@ export function OrderDetailModal({ order, storeId, onClose, onUpdated, onOpenOrd
               : <span className="font-semibold text-[#b36200]">Unpaid</span>}
           </Row>
           {!order.isPaid && order.paymentType === 'cash_on_delivery' && !edudeenCollects(order) && (detail?.codAmount ?? order.codAmount ?? 0) > 0 && (
-            <Row label="Cash to collect"><span className="font-bold">{money((detail?.codAmount ?? order.codAmount) as number)}</span></Row>
+            <Row label="Cash to collect">
+              <span className="font-bold">{money(Math.max(0, ((detail?.codAmount ?? order.codAmount) as number) - (detail?.advancePaid ?? order.advancePaid ?? 0)))}</span>
+              {(detail?.advancePaid ?? order.advancePaid ?? 0) > 0 && <span className="text-slate text-[12px]"> · {money((detail?.advancePaid ?? order.advancePaid) as number)} paid online in advance</span>}
+            </Row>
           )}
           {!order.isPaid && order.paymentType === 'cash_on_delivery' && edudeenCollects(order) && (
             <p className="text-[12px] text-slate mt-2">{EDUDEEN_COD_NOTE}</p>

@@ -78,6 +78,7 @@ const named = <T extends Record<string, unknown>>(
 
 // ── Public / Buyer ────────────────────────────────────────────────────────────
 const PkPaymentReturnPage = lazy(() => named(import('@/features/buyer/pages/PkPaymentReturnPage'), 'PkPaymentReturnPage'));
+const PayAdvancePage = lazy(() => named(import('@/features/buyer/pages/PayAdvancePage'), 'PayAdvancePage'));
 const OrderSuccessPage     = lazy(() => named(import('@/features/buyer/pages/OrderSuccessPage'),                'OrderSuccessPage'));
 const SellerStorefront     = lazy(() => named(import('@/features/buyer/pages/SellerStorefront'),                'SellerStorefront'));
 const StorefrontLayout     = lazy(() => named(import('@/features/storefront/StorefrontLayout'),                  'StorefrontLayout'));
@@ -378,6 +379,7 @@ const mainRouter = createBrowserRouter([
           { path: 'checkout',        element: <CheckoutPage /> },
           { path: 'order-success',   element: <OrderSuccessPage /> },
           { path: 'payment/pk-return', element: <PkPaymentReturnPage /> },
+          { path: 'pay-advance/:orderId', element: <PayAdvancePage /> },
           { path: 'product/:slug',   loader: ({ params }) => { prefetchProduct(params.slug); return null; }, element:<FeatureMaintenance feature="product_page" variant="page"><ProductDetail /></FeatureMaintenance> },
           { path: 'search',          element: <SearchRedirect /> },
           { path: 'compare',         element: <FeatureMaintenance feature="product_page" variant="page"><ComparePage /></FeatureMaintenance> },

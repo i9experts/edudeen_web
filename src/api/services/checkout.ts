@@ -186,6 +186,8 @@ export interface CheckoutCodInfo {
   otpRequired?:  boolean;
   /** Masked delivery phone the code goes to. */
   otpPhone?:     string | null;
+  /** Trust & Safety: risky orders pay this much online after placing; the rest is cash on delivery. */
+  advance?:      { amount: number; currency: string; payWithinHours: number } | null;
 }
 
 interface CreateCheckoutResponse {

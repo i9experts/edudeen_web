@@ -244,7 +244,9 @@ export function StoreOrderList() {
   const codInfo = (o: SellerOrder) => {
     if (o.isPaid || o.paymentType !== 'cash_on_delivery') return null;
     if (edudeenCollects(o)) return EDUDEEN_COD_NOTE;
-    return (o.codAmount ?? 0) > 0 ? `Cash to collect: ${money(o, o.codAmount!)}` : null;
+    // Less any advance the buyer already paid online (Trust & Safety).
+    const due = Math.max(0, (o.codAmount ?? 0) - (o.advancePaid ?? 0));
+    return due > 0 ? `Cash to collect: ${money(o, due)}${(o.advancePaid ?? 0) > 0 ? ' (advance paid online)' : ''}` : null;
   };
 
   // ── Print selection (kept across pages, max 50) ─────────────────────────────

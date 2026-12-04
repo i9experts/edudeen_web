@@ -666,6 +666,8 @@ export interface SellerOrder {
   paymentType: string;
   /** Cash to collect for THIS store's package (Cash on Delivery, incl. its own shipping); 0 otherwise. */
   codAmount?:  number;
+  /** Paid online in advance by the buyer (Trust & Safety): not collected at the door. */
+  advancePaid?: number;
   /** Who collects this COD package's cash: 'platform' = Edudeen's courier, 'seller' = the seller's own rider. Absent on old orders. */
   codCollector?: 'seller' | 'platform' | null;
   /** Who ships it (admin per-store setting); old orders without codCollector fall back to this for the cash side. */
@@ -784,6 +786,7 @@ export interface SellerOrderDetail {
   isPaid:          boolean;
   paymentType:     string;
   codAmount?:      number;
+  advancePaid?:    number;
   codCollector?:   'seller' | 'platform' | null;
   customer:        SellerOrderCustomer & { phone: string | null };
   shippingAddress: SellerOrderShippingAddress | null;

@@ -15,6 +15,7 @@ export interface ProgressStoreInput {
   items?:       { type?: string }[];
   packageIsPaid?: boolean;
   codAmount?:   number;
+  advancePaid?: number;
   shippedAt?:   string | null;
   deliveredAt?: string | null;
 }
@@ -153,7 +154,7 @@ export function PackagePayBadge({ store, currency }: { store: ProgressStoreInput
   return store.packageIsPaid
     ? <span className="inline-flex px-2 py-[3px] rounded-full text-[12px] font-bold bg-[#e3f4ea] text-[#1a6b35] border border-[#a3d9b5]">Paid</span>
     : <span className="inline-flex px-2 py-[3px] rounded-full text-[12px] font-bold bg-[#fff4dc] text-[#b36200] border border-[#f1d9a3]">
-        {store.codAmount && store.codAmount > 0 ? `Pay ${formatPrice(store.codAmount, currency)} on delivery` : 'Pay on delivery'}
+        {store.codAmount && store.codAmount > 0 ? `Pay ${formatPrice(Math.max(0, store.codAmount - (store.advancePaid ?? 0)), currency)} on delivery` : 'Pay on delivery'}
       </span>;
 }
 function fmt(d: string | null) {

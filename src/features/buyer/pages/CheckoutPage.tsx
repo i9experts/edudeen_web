@@ -1757,6 +1757,12 @@ export function CheckoutPage() {
                       <span>{codInfo.reason}</span>
                     </div>
                   )}
+                  {(selectedMethod === 'cash_on_delivery' || selectedMethod === 'split') && codInfo?.advance && (
+                    <div className="text-[12.5px] text-charcoal bg-[#fff8ea] border border-[#f1d9a3] rounded-[8px] px-3 py-2.5 mb-3" role="status">
+                      <p className="m-0 font-semibold text-carbon">{`This order needs an advance of ${formatPrice(codInfo.advance.amount, codInfo.advance.currency)}`}</p>
+                      <p className="m-0 mt-0.5">{`After you place it, pay the advance online (card, JazzCash, Easypaisa or bank transfer) within ${codInfo.advance.payWithinHours} hours to confirm it. You pay the rest in cash on delivery.`}</p>
+                    </div>
+                  )}
                   {selectedMethod === 'cash_on_delivery' && codInfo && codInfo.feePerPackage > 0 && codInfo.feeTotal > 0 && (
                     <div className="text-[12px] text-slate bg-cream border border-bone rounded-[8px] px-3 py-2.5 mb-3 flex flex-col gap-1">
                       <p>

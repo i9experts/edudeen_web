@@ -71,6 +71,36 @@ export function SettingsTab({ canManage }: { canManage: boolean }) {
         </div>
       </Card>
 
+      <Card title="Advance payment" subtitle="Risky cash-on-delivery buyers pay part online after placing the order; the rider or courier collects the rest. Paid → the order is released by itself.">
+        <div className="flex items-center justify-between gap-3 mb-3">
+          <p className="m-0 text-[13px] text-charcoal">Ask for an advance</p>
+          <Toggle label="Ask for an advance" checked={s.advance.enabled} disabled={d} onChange={v => set({ advance: { ...s.advance, enabled: v } })} />
+        </div>
+        <div className="flex flex-wrap gap-4 mb-3 text-[13px]">
+          <span className="text-slate">For:</span>
+          {(['medium', 'high'] as const).map(l => (
+            <label key={l} className="flex items-center gap-1.5">
+              <input type="checkbox" disabled={d} checked={s.advance.levels.includes(l)}
+                onChange={e => set({ advance: { ...s.advance, levels: e.target.checked ? [...new Set([...s.advance.levels, l])] : s.advance.levels.filter(x => x !== l) } })} />
+              {l === 'medium' ? 'Medium-risk orders' : 'High-risk orders'}
+            </label>
+          ))}
+        </div>
+        <div className="grid gap-2 sm:grid-cols-3">
+          <Input label="Advance (% of the order, 5–50)" type="number" min={5} max={50} disabled={d} value={String(s.advance.percent)} onChange={e => set({ advance: { ...s.advance, percent: num(e.target.value) } })} />
+          <Input label="At least (PKR)" type="number" min={0} disabled={d} value={String(s.advance.minPKR)} onChange={e => set({ advance: { ...s.advance, minPKR: num(e.target.value) } })} />
+          <Input label="Pay within (hours), then cancelled" type="number" min={1} max={168} disabled={d} value={String(s.advance.payWithinHours)} onChange={e => set({ advance: { ...s.advance, payWithinHours: num(e.target.value) } })} />
+        </div>
+        <div className="flex items-center justify-between gap-3 mt-3">
+          <div>
+            <p className="m-0 text-[13px] text-charcoal">Keep the advance when the buyer refuses the parcel</p>
+            <p className="m-0 text-[12px] text-slate">It covers the delivery and return: Edudeen keeps it when Edudeen ships, the seller gets it when the seller ships. Off = refunded.</p>
+          </div>
+          <Toggle label="Keep the advance on refusal" checked={s.advance.keepOnRefusal} disabled={d} onChange={v => set({ advance: { ...s.advance, keepOnRefusal: v } })} />
+        </div>
+        <p className="m-0 mt-2 text-[12px] text-slate">Buyers pay by card, JazzCash, Easypaisa (when set up) or bank transfer with a receipt your team checks. With no way to pay online, high-risk orders are held for a call instead.</p>
+      </Card>
+
       <Card title="Payout checks" subtitle="A flagged payout cannot be marked paid until Trust & Safety clears it in the review queue.">
         <div className="grid gap-2 sm:grid-cols-2">
           <Input label="Bank details changed within (days)" type="number" min={0} disabled={d} value={String(s.payout.bankChangeDays)} onChange={e => set({ payout: { ...s.payout, bankChangeDays: num(e.target.value) } })} />
