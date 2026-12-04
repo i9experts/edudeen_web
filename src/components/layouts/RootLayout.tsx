@@ -3,6 +3,7 @@ import { Outlet, ScrollRestoration, useLocation, useNavigation, useNavigationTyp
 import { ErrorBoundary } from '@/components/comman/ErrorBoundary';
 import { AuthGateModal } from '@/components/comman/ui/AuthGateModal';
 import { ToastContainer } from '@/components/comman/ui/ToastContainer';
+import { OfflineBanner } from '@/components/comman/ui/OfflineBanner';
 import { LanguageRouteSync } from '@/contexts/LanguageContext';
 import { useGlobalEdgeHoverScroll } from '@/hooks/useGlobalEdgeHoverScroll';
 import { useReferralCapture } from '@/hooks/useReferralCapture';
@@ -36,7 +37,7 @@ function WhenIdle({ children }: { children: ReactNode }) {
 
 function PageSpinner() {
   return (
-    <div className="flex items-center justify-center min-h-[55vh]">
+    <div className="flex items-center justify-center min-h-[55dvh]">
       <div className="w-5 h-5 rounded-full border-2 border-brand-orange border-t-transparent animate-spin" />
     </div>
   );
@@ -90,6 +91,7 @@ export function RootLayout() {
          white-screening the whole page, and the others keep working. */}
       <Silent resetKey={pathname}><RouteMeta /></Silent><Silent resetKey={pathname}><VisitNavTracker /></Silent><Silent resetKey={pathname}><GrowthPageTracker /></Silent>
       <Silent resetKey={pathname}><TopProgressBar /></Silent>
+      <Silent resetKey={pathname}><OfflineBanner /></Silent>
       <Silent resetKey={pathname}><WhenIdle><MaintenanceNotice /></WhenIdle></Silent>
       <Silent resetKey={pathname}><AuthGateModal /></Silent>
       <Silent resetKey={pathname}><ToastContainer /></Silent>

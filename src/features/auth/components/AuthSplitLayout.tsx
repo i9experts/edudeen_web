@@ -34,7 +34,7 @@ interface AuthSplitLayoutProps {
 // if a form's content is ever taller than the viewport, only the form panel
 // scrolls internally — the branding panel never causes page-level scroll either.
 //
-// `fixed inset-0` (not `h-full`/`h-screen`/a `calc(100vh - …)` height) so this
+// `fixed inset-0` (not `h-full`/`h-dvh`/a `calc(100vh - …)` height) so this
 // shell is pinned directly to the viewport, independent of any ancestor's
 // computed height. A height-based
 // approach (even one meant to be pixel-exact) can still drift by a pixel at some

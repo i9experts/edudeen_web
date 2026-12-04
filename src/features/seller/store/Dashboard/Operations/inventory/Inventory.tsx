@@ -680,7 +680,7 @@ export function StoreInventory() {
         )}
 
         {selected.size > 0 && (
-          <div role="region" data-chat-avoid aria-label="Bulk actions" className="sticky bottom-3 z-20 rounded-xl border border-bone bg-white shadow-[0_6px_24px_rgba(0,0,0,0.12)] px-4 py-3 flex items-center gap-2 flex-wrap max-sm:max-h-[38vh] max-sm:overflow-y-auto [&>*]:shrink-0 [&>*]:whitespace-nowrap">
+          <div role="region" data-chat-avoid aria-label="Bulk actions" className="sticky bottom-3 z-20 rounded-xl border border-bone bg-white shadow-[0_6px_24px_rgba(0,0,0,0.12)] px-4 py-3 flex items-center gap-2 flex-wrap max-sm:max-h-[38dvh] max-sm:overflow-y-auto [&>*]:shrink-0 [&>*]:whitespace-nowrap">
             <span role="status" className="text-[13px] font-semibold text-carbon me-1">{selected.size} selected</span>
             <Button variant="outline" size="xs" onClick={() => setStockModal('set')}>Set stock…</Button>
             <Button variant="outline" size="xs" onClick={() => setStockModal('add')}>Add / subtract…</Button>

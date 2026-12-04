@@ -90,7 +90,7 @@ export function CommandPalette({ items, open, onClose }: CommandPaletteProps) {
       align="top"
       ariaLabel="Command palette"
       onKeyDown={onKeyDown}
-      className="max-w-[560px] max-h-[70vh]"
+      className="max-w-[560px] max-h-[70dvh]"
     >
         <div className="flex items-center gap-[10px] px-4 py-3 border-b border-bone shrink-0">
           <Search size={16} className="text-slate shrink-0" />

@@ -118,7 +118,7 @@ function AccountSidebar({ open, onToggle }: SidebarProps) {
 
   return (
     <aside className={clsx(
-      'hidden lg:flex bg-[#f3f7fa] border-e border-[#d5dfe6] flex-col shrink-0 h-screen',
+      'hidden lg:flex bg-[#f3f7fa] border-e border-[#d5dfe6] flex-col shrink-0 h-dvh',
       'transition-[width] duration-300 ease-in-out',
       open ? 'w-[220px]' : 'w-[60px]',
     )}>
@@ -291,7 +291,7 @@ export function AccountLayout() {
         'bg-cream flex overflow-hidden',
         // 64px = BuyerLayout's fixed bottom tab bar (mobile-only); nothing is
         // subtracted on desktop, where that bar is hidden.
-        'h-[calc(100vh-64px)] md:h-screen',
+        'h-[calc(100vh-64px)] md:h-dvh',
       )}
       {...swipeHandlers}
     >

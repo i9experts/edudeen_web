@@ -148,7 +148,7 @@ export default function AdminEditSidebar({ onCollapse }: { onCollapse: () => voi
       aria-label="Site editor"
       className={clsx(
         'fixed z-[900] flex flex-col bg-white text-carbon shadow-2xl border-bone',
-        'max-md:inset-x-0 max-md:bottom-0 max-md:max-h-[70vh] max-md:rounded-t-2xl max-md:border-t',
+        'max-md:inset-x-0 max-md:bottom-0 max-md:max-h-[70dvh] max-md:rounded-t-2xl max-md:border-t',
         'md:inset-y-0 md:end-0 md:border-s',
       )}
       style={isMobile ? undefined : { width: PANEL_WIDTH }}

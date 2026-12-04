@@ -305,6 +305,10 @@ export function CartProvider({ storeId, children }: { storeId?: string; children
     opts?: { silent?: boolean },
   ): Promise<boolean> => {
     if (addingRef.current.has(productVariantId)) return false;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      if (!opts?.silent) toast.error('You are offline. Connect to the internet to add items to your cart.');
+      return false;
+    }
     addingRef.current.add(productVariantId);
     if (type) storeType(productVariantId, type);
     setError(null);

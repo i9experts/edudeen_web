@@ -794,7 +794,7 @@ export default function StoreProductList() {
 
         {/* Sticky bulk bar: Premium offer / platform sale for the selected products (current page / filter) */}
         {selectedKeys.size > 0 && (
-          <div role="region" data-chat-avoid aria-label="Bulk actions" className="sticky bottom-3 z-20 rounded-xl border border-bone bg-white shadow-[0_6px_24px_rgba(0,0,0,0.12)] px-4 py-3 flex items-center gap-2 flex-wrap max-sm:max-h-[38vh] max-sm:overflow-y-auto [&>*]:shrink-0 [&>*]:whitespace-nowrap">
+          <div role="region" data-chat-avoid aria-label="Bulk actions" className="sticky bottom-3 z-20 rounded-xl border border-bone bg-white shadow-[0_6px_24px_rgba(0,0,0,0.12)] px-4 py-3 flex items-center gap-2 flex-wrap max-sm:max-h-[38dvh] max-sm:overflow-y-auto [&>*]:shrink-0 [&>*]:whitespace-nowrap">
             <span className="text-[13px] font-semibold text-carbon me-1">{selectedKeys.size} selected</span>
             <Button variant="outline" size="xs" icon={<Download size={12} />} loading={exporting} onClick={() => runExport('selected', 'xlsx')}>Excel</Button>
             <Button variant="outline" size="xs" icon={<FileText size={12} />} loading={exporting} onClick={() => runExport('selected', 'pdf')}>PDF</Button>

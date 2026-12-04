@@ -263,7 +263,7 @@ export function CoursePlayerPage() {
               )}
               {lesson.type === 'pdf' && lesson.file && (
                 <div className="flex flex-col gap-2">
-                  <iframe key={lesson._id} src={lesson.file.url} title={lesson.title} className="w-full h-[70vh] rounded-xl border border-bone" />
+                  <iframe key={lesson._id} src={lesson.file.url} title={lesson.title} className="w-full h-[70dvh] rounded-xl border border-bone" />
                   <a href={lesson.file.url} target="_blank" rel="noreferrer" className="text-[12.5px] text-brand-orange self-start">Open the PDF in a new tab</a>
                 </div>
               )}

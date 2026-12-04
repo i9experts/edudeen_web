@@ -27,7 +27,7 @@ export default function RootStoreRedirect() {
 
   if (state === 'store' && slug) return <Navigate to={`/shop/${slug}${search}${hash}`} replace />;
   if (state === 'checking') {
-    return <div className="min-h-[50vh] flex items-center justify-center text-sm text-gray-500" role="status" aria-live="polite">Loading…</div>;
+    return <div className="min-h-[50dvh] flex items-center justify-center text-sm text-gray-500" role="status" aria-live="polite">Loading…</div>;
   }
   return <NotFoundPage />;
 }

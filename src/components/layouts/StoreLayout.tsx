@@ -440,7 +440,7 @@ function StoreSidebar({ open, onToggle }: StoreSidebarProps) {
       <aside className={clsx(
         'hidden lg:flex bg-[#f3f7fa] border-r border-[#d5dfe6] flex-col shrink-0',
         'transition-[width] duration-300 ease-in-out',
-        'h-screen',
+        'h-dvh',
         open ? 'w-[248px]' : 'w-[68px]',
       )}>
 
@@ -684,8 +684,8 @@ export function StorePageHeader({ title, subtitle, actions, eyebrow, tabs, wrapS
 
   return (
     <div className="bg-white border-b border-bone sticky top-0 z-20 shrink-0">
-    <div className="px-4 md:px-8 py-[14px] flex items-center justify-between gap-3">
-      <div className="flex items-center gap-3 min-w-0">
+    <div className="px-4 md:px-8 py-[14px] flex items-center justify-between gap-x-3 gap-y-2 max-sm:flex-wrap">
+      <div className="flex items-center gap-3 min-w-0 max-sm:flex-1">
         {/* Mobile only, and only away from the dashboard "menu" screen —
            real drill-in navigation (back to the menu) instead of a
            hamburger that used to open a copy of the desktop sidebar. */}
@@ -706,7 +706,7 @@ export function StorePageHeader({ title, subtitle, actions, eyebrow, tabs, wrapS
           {subtitle && <p className={clsx('text-[12.5px] text-slate mt-0.5', wrapSubtitle ? 'max-w-[720px]' : 'truncate')}>{subtitle}</p>}
         </div>
       </div>
-      {actions && <div className="flex items-center gap-[10px] shrink-0">{actions}</div>}
+      {actions && <div className="flex items-center gap-[10px] shrink-0 max-sm:w-full max-sm:flex-wrap max-sm:justify-end">{actions}</div>}
     </div>
     {tabsCtx && <div className="px-4 md:px-8">{tabsCtx.tabBar}</div>}
     {!tabsCtx && tabs && <div className="px-4 md:px-8">{tabs}</div>}
@@ -1013,7 +1013,7 @@ export function StoreLayout() {
     <StoreWorkspaceProvider>
      <StoreNavProvider>
       <StoreDocumentTitle />
-      <div className={clsx('flex bg-white overflow-hidden', 'h-screen')}>
+      <div className={clsx('flex bg-white overflow-hidden', 'h-dvh')}>
         <StoreSidebar open={sidebarOpen} onToggle={toggle} />
         <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
           <StoreTopBar />

@@ -41,7 +41,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     if (this.props.fallback !== undefined) return this.props.fallback;
 
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center gap-4 px-6 text-center">
+      <div className="min-h-[70dvh] flex flex-col items-center justify-center gap-4 px-6 text-center">
         <div className="size-12 rounded-full bg-brand-pale-orange flex items-center justify-center">
           <AlertTriangle size={22} className="text-brand-orange" />
         </div>

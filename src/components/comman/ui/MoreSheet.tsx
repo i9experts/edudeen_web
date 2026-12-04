@@ -31,7 +31,7 @@ export function MoreSheet({ open, onClose, groups, title = 'All tools' }: {
   return (
     <div className="lg:hidden fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={t(title)}>
       <button type="button" aria-label={t('Close')} onClick={onClose} className="absolute inset-0 bg-carbon/40 border-0 cursor-default" />
-      <div className="absolute inset-x-0 bottom-0 max-h-[82vh] overflow-y-auto bg-white rounded-t-2xl shadow-level-3 pb-[calc(env(safe-area-inset-bottom)+16px)]">
+      <div className="absolute inset-x-0 bottom-0 max-h-[82dvh] overflow-y-auto bg-white rounded-t-2xl shadow-level-3 pb-[calc(env(safe-area-inset-bottom)+16px)]">
         <div className="sticky top-0 bg-white flex items-center justify-between px-4 py-3 border-b border-bone">
           <p className="text-[15px] font-semibold text-carbon">{t(title)}</p>
           <button type="button" onClick={onClose} aria-label={t('Close')} className="size-10 rounded-full flex items-center justify-center text-slate hover:bg-cream cursor-pointer bg-transparent border-0">

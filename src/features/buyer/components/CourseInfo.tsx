@@ -120,7 +120,7 @@ function CourseContent({ product }: { product: MarketplaceProduct }) {
             {preview.type === 'video' && !preview.file && !preview.videoUrl && preview.kind !== 'external' && preview.url && (
               <video src={preview.url} controls autoPlay controlsList="nodownload" className="w-full rounded-lg bg-black aspect-video" />
             )}
-            {preview.type === 'pdf' && preview.file && <iframe src={preview.file.url} title={preview.title} className="w-full h-[65vh] rounded-lg border border-bone" />}
+            {preview.type === 'pdf' && preview.file && <iframe src={preview.file.url} title={preview.title} className="w-full h-[65dvh] rounded-lg border border-bone" />}
             {preview.text && <p className="text-[14px] text-charcoal whitespace-pre-line mt-3">{preview.text}</p>}
           </div>
         </Modal>

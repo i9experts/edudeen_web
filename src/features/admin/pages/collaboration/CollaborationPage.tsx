@@ -144,7 +144,7 @@ function StaffEditor({ member, roles, catalog, onClose, onSaved }: { member: Sta
   };
   return (
     <Modal title={member ? `Access for ${member.name}` : 'Invite staff'} onClose={onClose} width={560} footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="primary" loading={busy} onClick={save} disabled={!roleId || (!member && !email)}>{member ? 'Save access' : 'Send invite'}</Button></>}>
-      <div className="px-5 py-4 flex flex-col gap-3 max-h-[70vh] overflow-y-auto">
+      <div className="px-5 py-4 flex flex-col gap-3 max-h-[70dvh] overflow-y-auto">
         {!member && <Input label="Work email" type="email" value={email} onChange={e => setEmail(e.target.value)} />}
         <Input label="Name" value={name} onChange={e => setName(e.target.value)} />
         <label className="text-[12.5px] font-semibold text-charcoal">Role
@@ -195,7 +195,7 @@ function RolesTab({ isOwner }: { isOwner: boolean }) {
       </div>
       {editing && (
         <Modal title={editing === 'new' ? 'New role' : `Edit ${editing.name}`} onClose={() => setEditing(null)} width={560} footer={<><Button variant="ghost" onClick={() => setEditing(null)}>Cancel</Button><Button variant="primary" onClick={save} disabled={!name.trim()}>Save role</Button></>}>
-          <div className="px-5 py-4 flex flex-col gap-3 max-h-[70vh] overflow-y-auto">
+          <div className="px-5 py-4 flex flex-col gap-3 max-h-[70dvh] overflow-y-auto">
             <Input label="Role name" value={name} onChange={e => setName(e.target.value)} />
             <Textarea label="What is this role for?" rows={2} value={desc} onChange={e => setDesc(e.target.value)} />
             <PermissionPicker catalog={catalog} value={perms} onChange={setPerms} />
