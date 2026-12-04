@@ -183,7 +183,7 @@ function ZoomViewer({ pages, alt, start = 0, onClose }: { pages: string[]; alt: 
         <button type="button" aria-label="Zoom in" className={btn} disabled={zoom >= 4} onClick={() => setZoom(z => Math.min(4, +(z + 0.5).toFixed(1)))}><ZoomIn size={16} /></button>
         {pages.length > 1 && <button type="button" aria-label="Next" className={btn} onClick={() => go(i + 1)}><ChevronRight size={16} /></button>}
       </div>
-      <div onMouseMove={zoom > 1 ? pan : undefined} onTouchStart={swipeStart} onTouchEnd={swipeEnd} className={clsx('overflow-auto max-h-[70vh] rounded-lg border border-bone bg-white', zoom > 1 && 'cursor-move')}>
+      <div onMouseMove={zoom > 1 ? pan : undefined} onTouchStart={swipeStart} onTouchEnd={swipeEnd} className={clsx('overflow-auto max-h-[70dvh] rounded-lg border border-bone bg-white', zoom > 1 && 'cursor-move')}>
         <img src={pages[i]} alt={`${alt} - image ${i + 1} of ${pages.length}`} style={{ width: `${zoom * 100}%`, maxWidth: 'none' }} className="block mx-auto" />
       </div>
     </div>
@@ -280,7 +280,7 @@ function ImageGallery({ images, name, video = null, samplePages = [] }: { images
       {/* Main slide — a picture shown whole (no crop), or the video (poster + play button until clicked) */}
       <div
         onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}
-        className="relative flex-none min-w-0 h-[300px] md:h-[400px] lg:h-[460px] max-h-[55vh] lg:max-h-none rounded-2xl overflow-hidden border border-bone bg-white touch-pan-y"
+        className="relative flex-none min-w-0 h-[300px] md:h-[400px] lg:h-[460px] max-h-[55dvh] lg:max-h-none rounded-2xl overflow-hidden border border-bone bg-white touch-pan-y"
       >
         {!isDesktop && slides.length > 1 ? (
           <>

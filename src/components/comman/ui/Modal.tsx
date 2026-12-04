@@ -32,7 +32,7 @@ export function Modal({ title, onClose, children, footer, width = 440, mobileShe
       onClose={onClose}
       align={drawer ? 'end-mobile' : mobileSheet ? 'bottom-mobile' : 'center'}
       ariaLabelledBy={titleId}
-      className={clsx(drawer ? 'max-sm:h-[100dvh] max-sm:max-h-[100dvh] sm:max-h-[100dvh] sm:max-w-[var(--modal-w)]' : 'max-h-[90vh]', mobileSheet && !drawer && 'max-w-full sm:max-w-[var(--modal-w)]', mobileSheet && fullHeightMobile && 'max-sm:h-[100dvh] max-sm:max-h-[100dvh]')}
+      className={clsx(drawer ? 'max-sm:h-[100dvh] max-sm:max-h-[100dvh] sm:max-h-[100dvh] sm:max-w-[var(--modal-w)]' : 'max-h-[90dvh]', mobileSheet && !drawer && 'max-w-full sm:max-w-[var(--modal-w)]', mobileSheet && fullHeightMobile && 'max-sm:h-[100dvh] max-sm:max-h-[100dvh]')}
       style={style}
     >
       <div className="flex items-center justify-between px-5 py-4 border-b border-bone shrink-0">

@@ -252,7 +252,7 @@ function SellerSidebar({ open, onToggle }: SellerSidebarProps) {
       <aside className={clsx(
         'hidden lg:flex bg-[#f3f7fa] border-r border-[#d5dfe6] flex-col shrink-0',
         'transition-[width] duration-300 ease-in-out',
-        'h-screen',
+        'h-dvh',
         open ? 'w-[248px]' : 'w-[68px]',
       )}>
 
@@ -545,7 +545,7 @@ export function SellerLayout() {
 
   return (
     <ActiveStoreProvider>
-      <div className={clsx('flex bg-white overflow-hidden', 'h-screen')}>
+      <div className={clsx('flex bg-white overflow-hidden', 'h-dvh')}>
         <SellerSidebar open={sidebarOpen} onToggle={toggle} />
         <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
           <SellerTopBar />

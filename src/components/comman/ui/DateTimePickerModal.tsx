@@ -93,7 +93,7 @@ export function DateTimePickerModal({ value, onChange, onClose }: DateTimePicker
     : null;
 
   return (
-    <DialogShell onClose={onClose} ariaLabelledBy={titleId} className="max-w-[360px] max-h-[92vh]">
+    <DialogShell onClose={onClose} ariaLabelledBy={titleId} className="max-w-[360px] max-h-[92dvh]">
 
         {/* ── Header ──────────────────────────────────────────────────────── */}
         <div className="shrink-0 flex items-center justify-between px-5 py-[14px] border-b border-bone">

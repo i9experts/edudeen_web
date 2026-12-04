@@ -44,7 +44,7 @@ export function StorefrontCustomPage() {
 
   if (notFound || !page) {
     return (
-      <div className="min-h-[50vh] flex flex-col items-center justify-center gap-3 py-16">
+      <div className="min-h-[50dvh] flex flex-col items-center justify-center gap-3 py-16">
         <FileQuestion size={40} className="text-bone" />
         <p className="text-[14px] text-slate">This page doesn't exist.</p>
       </div>

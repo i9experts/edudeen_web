@@ -141,7 +141,7 @@ export function SettingsTab() {
           <p className="text-[12.5px] text-slate mt-0 mb-2">
             Subject: <strong className="text-charcoal">{preview.subject}</strong> · {preview.itemCount} item(s) · {preview.wouldSend ? 'would be sent' : 'quiet week: would NOT be sent (needs at least 3 items)'}
           </p>
-          <iframe title="Digest preview" sandbox="" srcDoc={preview.html} className="w-full h-[60vh] border border-bone rounded-lg bg-white" />
+          <iframe title="Digest preview" sandbox="" srcDoc={preview.html} className="w-full h-[60dvh] border border-bone rounded-lg bg-white" />
         </Modal>
       )}
     </div>

@@ -729,7 +729,7 @@ function PromotionCalendarModal({ onClose }: { onClose: () => void }) {
               </div>
             </div>
 
-            <div className="flex flex-col gap-5 max-h-[50vh] overflow-y-auto pr-1">
+            <div className="flex flex-col gap-5 max-h-[50dvh] overflow-y-auto pr-1">
               {groups.size === 0 ? (
                 <EmptyState
                   icon={<CalendarIcon size={28} className="text-slate/50" />}
@@ -864,7 +864,7 @@ function PromotionSettingsModal({ onClose }: { onClose: () => void }) {
       {loading || !limits ? (
         <p className="text-[13px] text-slate">Loading…</p>
       ) : (
-        <div className="flex flex-col gap-6 max-h-[65vh] overflow-y-auto pr-1">
+        <div className="flex flex-col gap-6 max-h-[65dvh] overflow-y-auto pr-1">
           {/* Placement Limits */}
           <div>
             <p className="text-[13px] font-bold text-carbon mb-1">Placement Limits</p>

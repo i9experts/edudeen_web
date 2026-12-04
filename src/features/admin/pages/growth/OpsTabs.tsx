@@ -125,7 +125,7 @@ export function SettingsTab({ canManage }: { canManage: boolean }) {
       </div>}
       {preview && (
         <Modal title={preview.subject} onClose={() => setPreview(null)} width={760} footer={<Button onClick={() => setPreview(null)}>Close</Button>}>
-          <iframe title="Weekly report preview" sandbox="" srcDoc={preview.html} className="w-full h-[70vh] border border-bone rounded-lg bg-white" />
+          <iframe title="Weekly report preview" sandbox="" srcDoc={preview.html} className="w-full h-[70dvh] border border-bone rounded-lg bg-white" />
         </Modal>
       )}
     </div>

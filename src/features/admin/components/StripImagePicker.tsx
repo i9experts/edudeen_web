@@ -192,7 +192,7 @@ export function StripImagePicker({ value, onChange }: { value: string; onChange:
         >
           <p className="text-[12px] text-slate mt-0 mb-2">Drag inside the frame to move it. Drag its edges or corners to make it wider/narrower or taller/shorter. Only the part inside the frame is used.</p>
           <div className="relative mx-auto select-none overflow-hidden rounded-lg bg-charcoal/90" style={{ width: disp.w || undefined, maxWidth: '100%' }}>
-            <img ref={imgRef} src={src} alt="" draggable={false} onLoad={onImgLoad} className="block h-auto max-h-[46vh] w-auto max-w-full" />
+            <img ref={imgRef} src={src} alt="" draggable={false} onLoad={onImgLoad} className="block h-auto max-h-[46dvh] w-auto max-w-full" />
             {ready && (
               <div
                 onPointerDown={e => startDrag('move', e)}

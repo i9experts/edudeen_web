@@ -40,7 +40,7 @@ export function StorefrontBlogPost() {
 
   if (notFound || !post) {
     return (
-      <div className="min-h-[50vh] flex flex-col items-center justify-center gap-3 py-16">
+      <div className="min-h-[50dvh] flex flex-col items-center justify-center gap-3 py-16">
         <FileQuestion size={40} className="text-bone" />
         <p className="text-[14px] text-slate">This post doesn't exist.</p>
       </div>

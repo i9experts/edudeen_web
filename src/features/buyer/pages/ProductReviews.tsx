@@ -64,7 +64,7 @@ function ReviewLightbox({ images, startIndex, onClose }: { images: string[]; sta
         >
           <X size={18} />
         </button>
-        <img src={images[index]} alt="" className="w-full max-h-[78vh] object-contain rounded-xl" />
+        <img src={images[index]} alt="" className="w-full max-h-[78dvh] object-contain rounded-xl" />
         {images.length > 1 && (
           <>
             <button

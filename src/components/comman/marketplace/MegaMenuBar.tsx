@@ -171,7 +171,7 @@ export function CategoriesMegaContent({
   // Fixed height is applied via a CSS custom property + a static `lg:h-` arbitrary-value utility
   // class — never a plain inline `height`, and never gated below `lg` — so
   // that below `lg` both columns flow naturally with the page's own single
-  // scroll (the outer mega-panel's `max-h-[70vh] overflow-y-auto`) instead
+  // scroll (the outer mega-panel's `max-h-[70dvh] overflow-y-auto`) instead
   // of being boxed into two independently-scrolling fixed-height panes
   // stacked on top of each other. That nested-scroll-inside-scroll (plus a
   // static 3-column subcategory grid that could only grow taller) is
@@ -809,7 +809,7 @@ export function MegaMenuBar({
           active ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 -translate-y-2 pointer-events-none',
         )}
       >
-        <div className="px-4 sm:px-6 lg:px-10 py-6 max-h-[70vh] overflow-y-auto">
+        <div className="px-4 sm:px-6 lg:px-10 py-6 max-h-[70dvh] overflow-y-auto">
           {active === 'categories' && (
             categoriesContent ?? (
               // Fixed height (unlike the "Categories for you" modal's 520px —

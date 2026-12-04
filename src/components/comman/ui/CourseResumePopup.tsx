@@ -75,7 +75,7 @@ export function CourseResumePopup() {
 
   return (
     <div role="complementary" aria-label="Continue your course"
-      className="fixed z-[60] start-3 bottom-[88px] lg:bottom-5 lg:start-5 w-[calc(100vw-24px)] max-w-[340px] rounded-2xl bg-white border border-bone shadow-xl p-3.5">
+      className="fixed z-[60] start-3 bottom-[88px] lg:bottom-5 lg:start-5 w-[calc(100vw-80px)] min-[480px]:w-[calc(100vw-24px)] max-w-[340px] rounded-2xl bg-white border border-bone shadow-xl p-3.5">
       <button type="button" onClick={snooze} aria-label="Remind me later" className="absolute top-2 end-2 p-1 bg-transparent border-none text-slate cursor-pointer"><X size={16} /></button>
       <p className="m-0 text-[11.5px] font-bold uppercase tracking-[0.08em] text-brand-royal">Continue your course</p>
       <p className="m-0 mt-1 text-[14px] font-semibold text-carbon pe-5 line-clamp-2">{c.name}</p>

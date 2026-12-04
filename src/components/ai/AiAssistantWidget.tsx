@@ -30,6 +30,12 @@ function AssistantInner() {
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); }, [msgs, busy, open]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
 
   // Tells back-to-top to stack above this button (44px + 12px gap) while it is on screen.
   const pillShown = enabled('shopping_assistant') && !open;
@@ -59,16 +65,16 @@ function AssistantInner() {
       {!open && (
         <button
           type="button" onClick={() => setOpen(true)} aria-label="Open shopping assistant"
-          className={`fixed z-40 ${/^\/(product\/|cart|checkout)/.test(pathname) ? 'bottom-[calc(var(--fab-stack-bottom,156px)+env(safe-area-inset-bottom,0px))]' : 'bottom-[calc(var(--fab-stack-bottom,72px)+env(safe-area-inset-bottom,0px))]'} md:bottom-[calc(var(--fab-stack-bottom,16px)+env(safe-area-inset-bottom,0px))] end-4 flex items-center justify-center gap-2 rounded-full bg-brand-royal text-white shadow-lg size-11 md:size-auto md:px-4 md:py-3 text-[13px] font-semibold hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/60`}
+          className={`fixed z-40 ${/^\/(product\/|cart|checkout)/.test(pathname) ? 'bottom-[calc(var(--fab-stack-bottom,156px)+env(safe-area-inset-bottom,0px))]' : 'bottom-[calc(var(--fab-stack-bottom,72px)+env(safe-area-inset-bottom,0px))]'} lg:bottom-[calc(var(--fab-stack-bottom,16px)+env(safe-area-inset-bottom,0px))] end-4 flex items-center justify-center gap-2 rounded-full bg-brand-royal text-white shadow-lg size-11 md:size-auto md:px-4 md:py-3 text-[13px] font-semibold hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/60`}
         >
           <Sparkles size={18} /> <span className="hidden md:inline">Ask Edudeen</span>
         </button>
       )}
       {open && (
-        <div role="dialog" aria-label="Shopping assistant" className="fixed z-50 inset-x-3 bottom-3 md:inset-x-auto md:end-6 md:bottom-6 md:w-[380px] max-h-[80vh] flex flex-col rounded-2xl border border-bone bg-white shadow-2xl">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-bone">
-            <p className="text-[14px] font-semibold text-carbon flex items-center gap-2"><Sparkles size={15} className="text-brand-royal" /> Edudeen assistant</p>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="text-slate hover:text-carbon"><X size={18} /></button>
+        <div role="dialog" aria-label="Shopping assistant" className="fixed z-[60] inset-x-3 bottom-[calc(4rem+env(safe-area-inset-bottom,0px)+8px)] lg:bottom-6 md:inset-x-auto md:end-6 md:w-[380px] max-h-[min(80dvh,calc(100dvh-9rem))] lg:max-h-[80dvh] flex flex-col rounded-2xl border border-bone bg-white shadow-2xl overflow-hidden">
+          <div className="flex shrink-0 items-center justify-between gap-2 ps-4 pe-1.5 py-1.5 border-b border-bone">
+            <p className="text-[14px] font-semibold text-carbon flex items-center gap-2 min-w-0"><Sparkles size={15} className="text-brand-royal shrink-0" /> <span className="truncate">Edudeen assistant</span></p>
+            <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="shrink-0 size-11 flex items-center justify-center rounded-full text-slate hover:text-carbon hover:bg-cream"><X size={20} /></button>
           </div>
           <div className="flex-1 overflow-y-auto px-4 py-3 flex flex-col gap-3 min-h-[200px]">
             {msgs.length === 0 && (
