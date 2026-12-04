@@ -4,6 +4,7 @@ import { addressLines } from '@/utils/address';
 import { titleCaseName } from '@/utils/formatName';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { apiGetOrdersByCheckout, type OrderSummary as MyOrderSummary } from '@/api/services/orders';
+import { AdvanceDueLoader } from '@/features/buyer/components/AdvanceDueCard';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import {
   CheckCircle2, MapPin, Package, ShoppingBag, Download,
@@ -403,7 +404,7 @@ function toPlacedOrder(o: MyOrderSummary): PlacedOrder {
     paymentMethod: o.paymentType, isPaid: o.isPaid, orderStatus: o.orderStatus, currency: o.currency,
     shippingEstimate: o.shippingEstimate ?? null,
     paymentStatus: o.paymentStatus,
-    packages: o.stores.map(s => ({ storeId: s.storeId, status: s.status, packageIsPaid: s.packageIsPaid, codAmount: s.codAmount })),
+    packages: o.stores.map(s => ({ storeId: s.storeId, status: s.status, packageIsPaid: s.packageIsPaid, codAmount: s.codAmount, advancePaid: s.advancePaid })),
     deliveryAddress: {
       recipientName: a.recipientName ?? '', phoneNumber: a.phoneNumber ?? '', addressLine1: a.addressLine1 ?? '',
       addressLine2: a.addressLine2 ?? null, city: a.city ?? '', state: a.state ?? '', zipCode: a.zipCode ?? '',
@@ -472,6 +473,7 @@ export function OrderSuccessPage() {
           {/* Left — hero + order cards (min-w-0: a wide rail must not push the summary off-screen) */}
           <div className="flex flex-col gap-5 min-w-0">
             <SuccessHero orders={orders} />
+            {orders.filter(o => o.paymentMethod === 'cash_on_delivery').map(o => <AdvanceDueLoader key={`adv-${o.orderId}`} orderId={o.orderId} orderNumber={o.orderNumber} />)}
             {orders.map(order => (
               <OrderCard key={order.orderId} order={order} />
             ))}

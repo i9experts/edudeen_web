@@ -30,6 +30,8 @@ export function PremiumCheckoutModal({ plan, interval: initialInterval, payment:
   const resuming = !!existing && (existing.status === 'awaiting_proof' || existing.status === 'rejected');
   const [interval, setInterval] = useState<PremiumInterval>(initialInterval ?? 'monthly');
   const [step, setStep] = useState<Step>(resuming ? 'pay' : 'confirm');
+  const [activated, setActivated] = useState(false);
+  const [doneMessage, setDoneMessage] = useState('');
   const [payment, setPayment] = useState<PremiumPayment | null>(resuming ? existing! : null);
   const [bank, setBank] = useState<PremiumBankDetails | null>(null);
   const [busy, setBusy] = useState(false);
@@ -72,7 +74,9 @@ export function PremiumCheckoutModal({ plan, interval: initialInterval, payment:
     if (!file) { setError('Please upload a screenshot or photo of your transfer receipt.'); return; }
     setBusy(true); setError('');
     try {
-      await apiSubmitPremiumProof(payment._id, file, { transactionReference: reference || undefined, senderName: sender || undefined });
+      const res = await apiSubmitPremiumProof(payment._id, file, { transactionReference: reference || undefined, senderName: sender || undefined });
+      setActivated(!!res.data?.activated);
+      setDoneMessage(res.message ?? '');
       await refreshPremium();
       setStep('done');
     } catch (err) {
@@ -90,7 +94,7 @@ export function PremiumCheckoutModal({ plan, interval: initialInterval, payment:
   return (
     <Modal
       title={step === 'done' ? 'Payment received' : 'Get Edudeen Premium'}
-      onClose={() => { if (step === 'done') toast.success('We will notify you once your payment is confirmed.'); onClose(); }}
+      onClose={() => { if (step === 'done') toast.success(activated ? 'Welcome to Edudeen Premium!' : 'We will notify you once your payment is confirmed.'); onClose(); }}
       width={480}
       mobileSheet
       footer={
@@ -103,7 +107,7 @@ export function PremiumCheckoutModal({ plan, interval: initialInterval, payment:
           <div className="flex justify-end gap-2">
             <Button variant="ghost" size="md" onClick={onClose}>Later</Button>
             <Button variant="primary" size="md" loading={busy} disabled={!bank || !payment} icon={!busy && <PackageCheck size={15} />} onClick={sendProof}>
-              {busy ? 'Submitting…' : "I've made the transfer"}
+              {busy ? 'Checking your receipt…' : "I've made the transfer"}
             </Button>
           </div>
         ) : (
@@ -179,8 +183,17 @@ export function PremiumCheckoutModal({ plan, interval: initialInterval, payment:
         {step === 'done' && (
           <div className="flex flex-col items-center text-center gap-2 py-4">
             <span className="size-12 rounded-full bg-success-bg flex items-center justify-center"><CheckCircle2 size={24} className="text-success" /></span>
-            <p className="text-[15px] font-bold text-carbon">Payment received - we are checking it</p>
-            <p className="text-[13px] text-slate max-w-[340px]">This usually takes up to 24 hours. We will notify you the moment your Premium membership is active.</p>
+            {activated ? (
+              <>
+                <p className="text-[15px] font-bold text-carbon">You are a Premium member now</p>
+                <p className="text-[13px] text-slate max-w-[340px]">{doneMessage || 'Your receipt matched. Your member benefits are active.'}</p>
+              </>
+            ) : (
+              <>
+                <p className="text-[15px] font-bold text-carbon">Payment received - we are checking it</p>
+                <p className="text-[13px] text-slate max-w-[340px]">{doneMessage && !/verifying/i.test(doneMessage) ? `${doneMessage} ` : ''}This usually takes up to 24 hours. We will notify you the moment your Premium membership is active.</p>
+              </>
+            )}
           </div>
         )}
       </div>

@@ -21,6 +21,7 @@ const STATUS: Record<PremiumPaymentStatus, { label: string; color: 'yellow' | 'b
   approved: { label: 'Approved', color: 'green' },
   rejected: { label: 'Rejected', color: 'red' },
   cancelled: { label: 'Cancelled', color: 'gray' },
+  reversed: { label: 'Not received', color: 'red' },
 };
 
 function perkLines(b: PremiumBenefits): string[] {

@@ -18,6 +18,7 @@ import { money, discountLines } from './orderFormat';
 import { LICENSE_LABEL } from '@/constants/learning';
 import { DigitalItemAccess, BoughtFormatBadge, useAllCourses } from '@/features/buyer/components/DigitalItemAccess';
 import { RefundRequestPanel } from '@/features/buyer/components/RefundRequestPanel';
+import { AdvanceDueCard } from '@/features/buyer/components/AdvanceDueCard';
 import { OrderNextStep, OrderProgressTrack, buildOrderProgress, isMultiPackageCod, PackagePayBadge } from './orderProgress';
 import { formatAddressLine, formatPhone } from '@/utils/formatAddress';
 import { usePageTitle } from '@/hooks/usePageTitle';
@@ -131,6 +132,8 @@ export function OrderDetailPage() {
         </Link>
       </div>
       <p className="text-[12.5px] text-slate -mt-2">Placed {fmt(order.createdAt)} · {PAYMENT_LABEL[order.paymentType] ?? order.paymentType}</p>
+
+      {!wholeCancelled && <AdvanceDueCard orderId={String(order._id)} orderNumber={order.orderNumber} advance={order.codAdvance} />}
 
       {wholeCancelled && (
         <div className="rounded-xl border border-[#f5bcbc] bg-[#fff0f0] px-4 py-3 text-[13px] text-carbon" role="status">

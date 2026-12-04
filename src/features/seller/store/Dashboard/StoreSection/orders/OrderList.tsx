@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { SellerDispatchPanel } from '@/features/dispatch/SellerDispatchPanel';
 import { BulkShipModal } from './BulkShipModal';
 import { OrderHoldBanner } from './OrderHoldBanner';
+import { OrderTrustChip } from './OrderTrustChip';
 import { useSearchParams } from 'react-router-dom';
 import { formatPrice } from '@/utils/formatPrice';
 import {
@@ -243,7 +244,9 @@ export function StoreOrderList() {
   const codInfo = (o: SellerOrder) => {
     if (o.isPaid || o.paymentType !== 'cash_on_delivery') return null;
     if (edudeenCollects(o)) return EDUDEEN_COD_NOTE;
-    return (o.codAmount ?? 0) > 0 ? `Cash to collect: ${money(o, o.codAmount!)}` : null;
+    // Less any advance the buyer already paid online (Trust & Safety).
+    const due = Math.max(0, (o.codAmount ?? 0) - (o.advancePaid ?? 0));
+    return due > 0 ? `Cash to collect: ${money(o, due)}${(o.advancePaid ?? 0) > 0 ? ' (advance paid online)' : ''}` : null;
   };
 
   // ── Print selection (kept across pages, max 50) ─────────────────────────────
@@ -292,6 +295,7 @@ export function StoreOrderList() {
           <OrderIdCopy orderNumber={o.orderNumber} />
           <DuplicateChip other={o.possibleDuplicate} />
           <OrderHoldBanner hold={o.hold} compact />
+          <OrderTrustChip trust={o.trust} />
         </div>
       ),
     },
@@ -370,6 +374,7 @@ export function StoreOrderList() {
         </div>
         {o.possibleDuplicate && <DuplicateChip other={o.possibleDuplicate} />}
         {o.hold && <OrderHoldBanner hold={o.hold} compact />}
+        <OrderTrustChip trust={o.trust} />
         <div className="flex items-center gap-2.5 min-w-0">
           <Avatar name={o.customer.name} size={30} />
           <p className="m-0 text-[14px] font-semibold text-charcoal truncate">{o.customer.name}</p>

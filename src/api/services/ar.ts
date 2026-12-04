@@ -156,6 +156,24 @@ export function apiAdminArStats(id: string, days = 30) {
 export function apiAdminArUpdate(id: string, body: { title?: string; internalNote?: string; status?: ArStatus; statusNote?: string; assignedTo?: string | null; productId?: string | null }) {
   return client.patch<never, ApiResponse<AdminArProject>>(`${A}/${id}`, body);
 }
+export type RateUnit = 'project' | 'page' | 'item';
+export interface RateCardItem { id: string; label: string; unit: RateUnit; pricePKR: number | null; priceUSD: number | null; auto: boolean }
+export interface RateCard { items: RateCardItem[]; advancePercent: number; validDays: number; note: string; saved?: boolean; updatedAt?: string | null }
+export const RATE_UNIT_LABEL: Record<RateUnit, string> = { project: 'Per project', page: 'Per AR page', item: 'Per item' };
+
+export function apiAdminArRateCard() {
+  return client.get<never, ApiResponse<RateCard>>(`${A}/rate-card`);
+}
+export function apiAdminArSaveRateCard(body: RateCard) {
+  return client.put<never, ApiResponse<RateCard>>(`${A}/rate-card`, body);
+}
+
+/** A rate-card item as a quote line: per-page items take the brief's page count; the price is in the quote's currency (blank if not set). */
+export function rateItemLine(item: RateCardItem, currency: ArCurrency, pageCount: number) {
+  const price = currency === 'PKR' ? item.pricePKR : item.priceUSD;
+  return { itemId: item.id, label: item.label, qty: String(item.unit === 'page' ? Math.max(1, pageCount || 1) : 1), unitPrice: price === null ? '' : String(price), discount: false };
+}
+
 export function apiAdminArQuote(id: string, body: { currency: ArCurrency; lines: ArQuoteLine[]; advancePercent: number; note: string; validDays: number }) {
   return client.post<never, ApiResponse<AdminArProject>>(`${A}/${id}/quote`, body);
 }
@@ -201,5 +219,6 @@ export function pagesSignature(pages: { id: string; imageUrl: string }[]): strin
 
 export function money(amount: number | null | undefined, currency: string | null | undefined) {
   if (amount === null || amount === undefined) return '—';
-  return `${currency ?? ''} ${amount.toLocaleString(undefined, { maximumFractionDigits: currency === 'PKR' ? 0 : 2 })}`.trim();
+  const text = `${currency ?? ''} ${Math.abs(amount).toLocaleString(undefined, { maximumFractionDigits: currency === 'PKR' ? 0 : 2 })}`.trim();
+  return amount < 0 ? `−${text}` : text;
 }

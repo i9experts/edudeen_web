@@ -182,6 +182,12 @@ export interface CheckoutCodInfo {
   feeTotal:      number;
   /** storeId -> COD fee for the packages that carry one (only packages Edudeen's courier collects). Missing = old API: every package. */
   feeByStore?:   Record<string, number>;
+  /** Trust & Safety: the buyer confirms the delivery phone with a code before this COD order can be placed. */
+  otpRequired?:  boolean;
+  /** Masked delivery phone the code goes to. */
+  otpPhone?:     string | null;
+  /** Trust & Safety: risky orders pay this much online after placing; the rest is cash on delivery. */
+  advance?:      { amount: number; currency: string; payWithinHours: number } | null;
 }
 
 interface CreateCheckoutResponse {

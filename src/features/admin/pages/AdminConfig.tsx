@@ -1,4 +1,5 @@
 import { SocialLinksCard } from './SocialLinksCard';
+import { apiUploadPublicFile } from '@/api/upload';
 import { HomeContentCard } from './HomeContentCard';
 import { SellerPageCard } from './SellerPageCard';
 import { ChatbotCard } from './ChatbotCard';
@@ -381,6 +382,7 @@ function ManualPaymentConfigCard({ config, onSaved }: { config: PlatformConfig; 
           <Input label="JazzCash Number (optional)" value={form.jazzcashNumber ?? ''} onChange={(e) => setField('jazzcashNumber', e.target.value)} />
           <Input label="Easypaisa Number (optional)" value={form.easypaisaNumber ?? ''} onChange={(e) => setField('easypaisaNumber', e.target.value)} />
         </div>
+        <PaymentQrField value={form.qrImageUrl ?? null} onChange={(url) => setField('qrImageUrl', url)} />
         <div className="bg-cream border border-bone rounded-lg px-3 py-[10px] text-[12px] text-charcoal">
           <p className="font-semibold mb-[2px]">Exchange rate</p>
           <p className="text-slate">
@@ -400,6 +402,42 @@ function ManualPaymentConfigCard({ config, onSaved }: { config: PlatformConfig; 
           <Button onClick={save} loading={submitting} size="sm" className="self-start">Save Manual Payment Config</Button>
           <SavedHint show={saved} />
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** Upload the account's payment QR (from the bank app). Shown to sellers, buyers and Premium members on every bank transfer. */
+function PaymentQrField({ value, onChange }: { value: string | null; onChange: (url: string | null) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  async function pick(file: File | undefined) {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { setErr('Choose an image (PNG or JPG) of the QR code.'); return; }
+    setErr(''); setBusy(true);
+    try {
+      const res = await apiUploadPublicFile(file);
+      onChange(res.data.url);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Upload failed');
+    } finally { setBusy(false); }
+  }
+  return (
+    <div className="border border-bone rounded-lg px-3 py-3 flex flex-col sm:flex-row gap-3 sm:items-center">
+      <div className="w-28 h-28 rounded-md border border-dashed border-bone bg-cream flex items-center justify-center overflow-hidden flex-shrink-0">
+        {value ? <img src={value} alt="Payment QR" className="w-full h-full object-contain" /> : <span className="text-[11px] text-slate text-center px-2">No QR yet</span>}
+      </div>
+      <div className="flex flex-col gap-2 min-w-0">
+        <p className="text-[13px] font-semibold text-carbon">Payment QR code</p>
+        <p className="text-[12px] text-slate">Download the QR for this account from your bank app (Receive money / My QR) and upload it. It is shown on every bank-transfer screen: seller plans, AI credits, Premium, checkout and advance payments. Save the card after uploading.</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="inline-flex items-center gap-1.5 text-[12px] font-medium px-3 py-1.5 rounded-md border border-bone cursor-pointer hover:border-brand-orange/50">
+            {busy ? 'Uploading…' : value ? 'Replace QR' : 'Upload QR'}
+            <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" disabled={busy} onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} />
+          </label>
+          {value && <button type="button" className="text-[12px] text-error underline" onClick={() => onChange(null)}>Remove</button>}
+        </div>
+        {err && <p className="text-[12px] text-error">{err}</p>}
       </div>
     </div>
   );

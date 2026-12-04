@@ -28,6 +28,7 @@ import { ReturnPolicyCard } from './ReturnPolicyCard';
 import { PremiumDiscountCard } from './PremiumDiscountCard';
 import { ProductSeriesCard } from './ProductSeriesCard';
 import { HolidayCard } from './HolidayCard';
+import { CodRulesCard } from './CodRulesCard';
 import { StoreTeamTab } from './tabs/StoreTeamTab';
 import { getActAsSession } from '@/utils/authCookie';
 
@@ -774,6 +775,7 @@ export default function StoreSettings() {
                   COD shows to buyers once shipping is set up.{' '}
                   {storeId && <Link to={`/store/${storeId}/shipping`} className="font-semibold text-brand-royal hover:underline">Open Shipping</Link>}
                 </p>
+                {codEnabled && storeId && <CodRulesCard storeId={storeId} />}
                 <div className="mt-3 px-[14px] py-3 rounded-[9px] border border-bone bg-cream">
                   <p className="text-[13px] font-medium text-charcoal">Who ships physical orders</p>
                   <p className="text-[12px] text-slate">

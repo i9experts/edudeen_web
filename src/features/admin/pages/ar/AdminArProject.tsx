@@ -1,6 +1,6 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Check, ExternalLink, Plus, RefreshCw, Send, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Check, ExternalLink, Minus, Plus, RefreshCw, Send, Trash2, X } from 'lucide-react';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { AdminStudioHeader, ADMIN_GUTTER } from '@/features/admin/components/studio';
 import { Button, Input, Select, TabBar, Textarea } from '@/components/comman/ui';
@@ -10,8 +10,8 @@ import { useAdminAccess } from '@/hooks/admin/useAdminAccess';
 import { localeDate, localeDateTime } from '@/utils/localeTime';
 import {
   AR_STATUS_LABEL, INSTALMENT_LABEL, apiAdminArApprovePayment, apiAdminArGet, apiAdminArMessage, apiAdminArNewPreviewToken,
-  apiAdminArProof, apiAdminArQuote, apiAdminArRejectPayment, apiAdminArSendReview, apiAdminArStats, apiAdminArUpdate, money,
-  type AdminArProject as Project, type ArCurrency, type ArPayment, type ArQuoteLine, type ArStatus,
+  apiAdminArProof, apiAdminArQuote, apiAdminArRateCard, apiAdminArRejectPayment, apiAdminArSendReview, apiAdminArStats, apiAdminArUpdate, money, rateItemLine,
+  type AdminArProject as Project, type ArCurrency, type ArPayment, type ArQuoteLine, type ArStatus, type RateCard,
 } from '@/api/services/ar';
 import { ArQrPack, ArStatsPanel, ArStatusBadge, ArThread, ArTimeline, PreviewQr, QuoteTable, Section } from '@/features/ar/ArShared';
 
@@ -226,30 +226,75 @@ function PaymentRow({ p, x, canManage, act }: { p: Project; x: ArPayment; canMan
   );
 }
 
+interface QLine { label: string; qty: string; unitPrice: string; itemId?: string; discount: boolean }
+
 function QuoteModal({ p, onClose, onSent }: { p: Project; onClose: () => void; onSent: (body: { currency: ArCurrency; lines: ArQuoteLine[]; advancePercent: number; note: string; validDays: number }) => Promise<void> }) {
+  const pages = p.brief.pageCount || 1;
   const [currency, setCurrency] = useState<ArCurrency>(p.quote?.currency ?? (p.store?.baseCurrency === 'USD' ? 'USD' : 'PKR'));
-  const [lines, setLines] = useState<{ label: string; qty: string; unitPrice: string }[]>(
-    p.quote?.lines.map(l => ({ label: l.label, qty: String(l.qty), unitPrice: String(l.unitPrice) }))
-      ?? [{ label: 'Setup and design', qty: '1', unitPrice: '' }, { label: 'AR page', qty: String(p.brief.pageCount || 1), unitPrice: '' }],
+  const [lines, setLines] = useState<QLine[]>(
+    p.quote?.lines.map(l => ({ label: l.label, qty: String(l.qty), unitPrice: String(Math.abs(l.unitPrice)), discount: l.unitPrice < 0 }))
+      ?? [{ label: 'Setup and design', qty: '1', unitPrice: '', discount: false }, { label: 'AR page', qty: String(pages), unitPrice: '', discount: false }],
   );
   const [advance, setAdvance] = useState(String(p.quote?.advancePercent ?? 50));
   const [validDays, setValidDays] = useState('14');
   const [note, setNote] = useState(p.quote?.note ?? '');
   const [busy, setBusy] = useState(false);
-  const total = lines.reduce((s, l) => s + (Number(l.qty) || 0) * (Number(l.unitPrice) || 0), 0);
+  const [card, setCard] = useState<RateCard | null>(null);
+  // Set once the admin edits a line, so a late-arriving rate card never overwrites their work.
+  const touched = useRef(false);
+
+  // A first quote starts from the rate card (its "every quote" items, defaults and note); a revised quote starts from the last one.
+  useEffect(() => {
+    let live = true;
+    apiAdminArRateCard().then(r => {
+      if (!live) return;
+      setCard(r.data);
+      if (p.quote || !r.data.saved) return;
+      if (touched.current) return;
+      const auto = r.data.items.filter(i => i.auto).map(i => rateItemLine(i, currency, pages));
+      if (auto.length) setLines(auto);
+      setAdvance(String(r.data.advancePercent)); setValidDays(String(r.data.validDays)); setNote(n => n || r.data.note);
+    }).catch(() => undefined);
+    return () => { live = false; };
+    // Runs once when the form opens; later edits are the admin's.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const signed = (l: QLine) => (Number(l.qty) || 0) * (Number(l.unitPrice) || 0) * (l.discount ? -1 : 1);
+  const total = lines.reduce((s, l) => s + signed(l), 0);
   const adv = Number(advance) || 0;
-  const setLine = (i: number, k: 'label' | 'qty' | 'unitPrice', v: string) => setLines(ls => ls.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
+  const edit = (fn: (ls: QLine[]) => QLine[]) => { touched.current = true; setLines(fn); };
+  const setLine = (i: number, k: 'label' | 'qty' | 'unitPrice', v: string) => edit(ls => ls.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
+  const changeCurrency = (c: ArCurrency) => {
+    setCurrency(c);
+    // Lines that came from the rate card take that item's price in the new currency.
+    if (card) setLines(ls => ls.map(l => {
+      const item = l.itemId ? card.items.find(i => i.id === l.itemId) : undefined;
+      if (!item) return l;
+      const price = c === 'PKR' ? item.pricePKR : item.priceUSD;
+      return { ...l, unitPrice: price === null ? '' : String(price) };
+    }));
+  };
+  const missing = lines.filter(l => l.itemId && l.unitPrice === '').map(l => l.label);
+  const others = card?.items.filter(i => !lines.some(l => l.itemId === i.id)) ?? [];
+
   return (
     <Modal title="Quote for the seller" onClose={onClose} width={680} mobileSheet fullHeightMobile footer={<>
       <Button variant="ghost" onClick={onClose}>Cancel</Button>
-      <Button loading={busy} icon={<Send size={14} />} onClick={async () => {
+      <Button loading={busy} disabled={total < 0} icon={<Send size={14} />} onClick={async () => {
         setBusy(true);
-        try { await onSent({ currency, lines: lines.map(l => ({ label: l.label, qty: Number(l.qty), unitPrice: Number(l.unitPrice) })), advancePercent: adv, note, validDays: Number(validDays) }); } finally { setBusy(false); }
+        try {
+          await onSent({
+            currency, advancePercent: adv, note, validDays: Number(validDays),
+            lines: lines.map(l => ({ label: l.label, qty: Number(l.qty), unitPrice: (Number(l.unitPrice) || 0) * (l.discount ? -1 : 1) })),
+          });
+        } finally { setBusy(false); }
       }}>Send quote</Button>
     </>}>
       <div className="flex flex-col gap-3">
+        {card && !card.saved && !p.quote && <p className="m-0 rounded-lg bg-cream px-3 py-2 text-[12.5px] text-charcoal">Tip: save your standard prices in AR Studio → Rate card and new quotes will fill themselves in.</p>}
         <div className="grid gap-3 sm:grid-cols-3">
-          <Select label="Currency" value={currency} onChange={e => setCurrency(e.target.value as ArCurrency)}>
+          <Select label="Currency" value={currency} onChange={e => changeCurrency(e.target.value as ArCurrency)}>
             <option value="PKR">PKR (Pakistani rupee)</option><option value="USD">USD (US dollar)</option>
           </Select>
           <Input label="Advance %" type="number" min={0} max={99} value={advance} onChange={e => setAdvance(e.target.value)} />
@@ -260,16 +305,34 @@ function QuoteModal({ p, onClose, onSent }: { p: Project; onClose: () => void; o
             <div key={i} className="grid grid-cols-[minmax(0,1fr)_70px_120px_32px] gap-2 items-end">
               <Input label={i === 0 ? 'Item' : undefined} aria-label="Item" value={l.label} onChange={e => setLine(i, 'label', e.target.value)} maxLength={120} />
               <Input label={i === 0 ? 'Qty' : undefined} aria-label="Quantity" type="number" min={1} value={l.qty} onChange={e => setLine(i, 'qty', e.target.value)} />
-              <Input label={i === 0 ? 'Price' : undefined} aria-label="Price" type="number" min={0} value={l.unitPrice} onChange={e => setLine(i, 'unitPrice', e.target.value)} />
-              <button type="button" aria-label="Remove line" disabled={lines.length === 1} onClick={() => setLines(ls => ls.filter((_, j) => j !== i))}
+              <Input label={i === 0 ? 'Price' : undefined} aria-label={l.discount ? 'Discount amount' : 'Price'} type="number" min={0} value={l.unitPrice}
+                leftAddon={l.discount ? '−' : undefined} onChange={e => setLine(i, 'unitPrice', e.target.value)} />
+              <button type="button" aria-label="Remove line" disabled={lines.length === 1} onClick={() => edit(ls => ls.filter((_, j) => j !== i))}
                 className="h-10 rounded-md flex items-center justify-center bg-transparent border-0 text-slate hover:bg-cream cursor-pointer disabled:opacity-40"><Trash2 size={14} /></button>
             </div>
           ))}
-          <button type="button" onClick={() => setLines(ls => [...ls, { label: '', qty: '1', unitPrice: '' }])}
-            className="self-start inline-flex items-center gap-1 bg-transparent border-0 p-0 text-[13px] font-semibold text-brand-royal cursor-pointer"><Plus size={13} />Add line</button>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <button type="button" onClick={() => edit(ls => [...ls, { label: '', qty: '1', unitPrice: '', discount: false }])}
+              className="inline-flex items-center gap-1 bg-transparent border-0 p-0 text-[13px] font-semibold text-brand-royal cursor-pointer"><Plus size={13} />Add line</button>
+            <button type="button" onClick={() => edit(ls => [...ls, { label: 'Discount', qty: '1', unitPrice: '', discount: true }])}
+              className="inline-flex items-center gap-1 bg-transparent border-0 p-0 text-[13px] font-semibold text-brand-royal cursor-pointer"><Minus size={13} />Add discount</button>
+            {others.length > 0 && (
+              <div className="w-[220px]">
+                <Select aria-label="Add from rate card" value="" onChange={e => {
+                  const item = card?.items.find(i => i.id === e.target.value);
+                  if (item) edit(ls => [...ls, rateItemLine(item, currency, pages)]);
+                }}>
+                  <option value="">+ Add from rate card…</option>
+                  {others.map(i => <option key={i.id} value={i.id}>{i.label}</option>)}
+                </Select>
+              </div>
+            )}
+          </div>
+          {missing.length > 0 && <p className="m-0 text-[12px] text-warning-text">No {currency} price on the rate card for: {missing.join(', ')}. Enter one here.</p>}
         </div>
         <div className="rounded-lg bg-cream px-3 py-2 text-[13px] flex flex-wrap gap-x-4 gap-y-1">
           <span>Total <strong>{money(total, currency)}</strong></span>
+          {total < 0 && <span className="text-error">Discounts are more than the rest of the quote.</span>}
           {adv > 0 && total > 0 && <span>Advance {money(currency === 'PKR' ? Math.round(total * adv / 100) : Math.round(total * adv) / 100, currency)}, balance after approval</span>}
           {total === 0 && <span className="text-slate">A free quote: production starts when the seller accepts.</span>}
         </div>

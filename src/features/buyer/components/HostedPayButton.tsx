@@ -1,23 +1,8 @@
 ﻿import { useState } from 'react';
 import { AlertCircle, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/comman/ui/Button';
-import { apiStartPkPayment, type HostedProvider, type HostedRedirect } from '@/api/services/payment';
-
-/** Builds and submits a form so the browser lands on the gateway's hosted payment page. */
-function followRedirect(r: HostedRedirect) {
-  const form = document.createElement('form');
-  form.method = r.method;
-  form.action = r.url;
-  for (const [name, value] of Object.entries(r.fields)) {
-    const input = document.createElement('input');
-    input.type = 'hidden';
-    input.name = name;
-    input.value = value;
-    form.appendChild(input);
-  }
-  document.body.appendChild(form);
-  form.submit();
-}
+import { apiStartPkPayment, type HostedProvider } from '@/api/services/payment';
+import { submitHostedRedirect as followRedirect } from '@/utils/hostedRedirect';
 
 /** "Pay with JazzCash / Easypaisa": starts the payment server-side and hands the buyer to the gateway. */
 export function HostedPayButton({ provider, checkoutId, label }: { provider: HostedProvider; checkoutId: string; label: string }) {
