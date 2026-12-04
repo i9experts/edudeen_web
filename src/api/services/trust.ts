@@ -94,10 +94,12 @@ export const pkr = (n: number | null | undefined) => (n === null || n === undefi
 // ── advance payment (phase 2) ─────────────────────────────────────────────────
 export type AdvanceStatus = 'requested' | 'proof_submitted' | 'paid' | 'waived' | 'expired' | 'cancelled';
 export type AdvanceOutcome = null | 'applied' | 'refunded' | 'refund_due' | 'kept';
-export interface CodAdvanceSummary { advanceId: string; status: AdvanceStatus; amount: number; currency: string; dueBy: string; paidAt: string | null }
+export interface CodAdvanceSummary { advanceId: string; status: AdvanceStatus; amount: number; currency: string; dueBy: string; paidAt: string | null; purpose?: 'risk' | 'delivery_offer' }
 export interface BuyerAdvance {
   _id: string; orderId: string; orderNumber: string; currency: string; amount: number; orderTotal: number; onDelivery: number;
   status: AdvanceStatus; dueBy: string; method: string | null; paidAt: string | null;
+  /** 'delivery_offer' = the optional part payment for free delivery (unpaid = delivery charged, not cancelled). */
+  purpose?: 'risk' | 'delivery_offer';
   proof: { reference: string; submittedAt: string; rejectReason: string | null } | null;
   packages: { sellerOrderId: string; amount: number; outcome: AdvanceOutcome }[];
   methods: { card: boolean; hosted: string[]; bank: boolean };

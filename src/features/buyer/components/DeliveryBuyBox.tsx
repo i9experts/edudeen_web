@@ -4,6 +4,7 @@ import { deliveryEstimateLabel } from '@/utils/deliveryEstimate';
 import { shippingFeeLabel } from '@/utils/cartLabels';
 import { useDeliveryInfo, type DeliveryInfo } from '@/hooks/shipping/useDeliveryInfo';
 import { SkeletonBox } from '@/components/comman/ui/SkeletonBox';
+import { FreeDeliveryBadge } from './FreeDeliveryOffer';
 
 interface Props {
   productId?: string;
@@ -95,6 +96,7 @@ export function DeliveryBuyBox({ productId, variantId, quantity, isPhysical, isC
   return (
     <div className={`${reserve} flex flex-col gap-1.5`}>
       <DeliveryRows info={info} city={city} />
+      <FreeDeliveryBadge compact />
     </div>
   );
 }

@@ -24,6 +24,7 @@ import { ProductCoverFallback } from '@/components/comman/marketplace/ProductCov
 import { clsx } from 'clsx';
 import { formatPrice, formatItemPrice } from '@/utils/formatPrice';
 import { useDeliveryInfo } from '@/hooks/shipping/useDeliveryInfo';
+import { FreeDeliveryBadge } from '@/features/buyer/components/FreeDeliveryOffer';
 import { computeCartTotals } from '@/utils/cartTotals';
 import { sumQuantity, itemsLabel, shippingFeeLabel, hasUsableOnlinePayment } from '@/utils/cartLabels';
 import { usePublicPlatformConfig } from '@/hooks/usePublicPlatformConfig';
@@ -684,6 +685,11 @@ export function CartPage() {
 
               {!loading && totalSavings > 0.005 && (
                 <p className="text-[13px] font-semibold text-success -mt-2 m-0">You save {formatPrice(totalSavings, displayCurrency)}</p>
+              )}
+
+              {/* Free delivery offer (buyer's address in an offer city): how much more to add, or that it applies. */}
+              {!loading && hasPhysical && (
+                <FreeDeliveryBadge compact subtotalPKR={displayCurrency === 'PKR' ? payableTotal : null} />
               )}
 
               {/* Coupons are applied per checkout (the existing checkout coupon box); nothing is priced here. */}

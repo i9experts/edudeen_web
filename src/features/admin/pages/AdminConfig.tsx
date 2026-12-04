@@ -1,4 +1,5 @@
 import { SocialLinksCard } from './SocialLinksCard';
+import { DeliveryOfferCard } from './DeliveryOfferCard';
 import { apiUploadPublicFile } from '@/api/upload';
 import { HomeContentCard } from './HomeContentCard';
 import { SellerPageCard } from './SellerPageCard';
@@ -23,7 +24,7 @@ import { AnalyticsErrorState } from '@/components/comman/analytics/AnalyticsErro
 import { apiGetPublicPlatformConfig } from '@/api/services/publicPlatformConfig';
 import type { PublicPlatformConfig } from '@/api/services/publicPlatformConfig';
 import { isStripeConfigured } from '@/features/buyer/components/StripeCardPayment';
-import { AlertTriangle, CheckCircle2, Wrench, Sparkles, Mail, Landmark, Banknote, Percent, Home, Gift, Share2, Store, MessageCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Wrench, Sparkles, Mail, Landmark, Banknote, Percent, Home, Gift, Share2, Store, MessageCircle, Truck } from 'lucide-react';
 import { AiFeatureSwitches } from '@/features/admin/components/AiFeatureSwitches';
 
 const AI_MODELS = ['claude-sonnet-5', 'claude-haiku-4-5', 'claude-opus-4-8'];
@@ -533,6 +534,8 @@ export function AdminConfig() {
               content: <PlatformFeesCard /> },
             { id: 'cod', title: 'Cash on Delivery', description: 'Maximum amount and optional fee per package', icon: <Banknote size={16} />,
               content: <CodConfigCard /> },
+            { id: 'delivery-offer', title: 'Free delivery offer', description: 'Free delivery in chosen cities with a part online payment', icon: <Truck size={16} />,
+              content: <DeliveryOfferCard /> },
             { id: 'manual-payment', title: 'Platform payment account', description: 'Bank / JazzCash / Easypaisa account buyers pay into', icon: <Landmark size={16} />,
               content: <ManualPaymentConfigCard config={config} onSaved={setConfig} /> },
             { id: 'ai', title: 'AI settings', description: 'Model, monthly credits and which AI features are on', icon: <Sparkles size={16} />,

@@ -69,6 +69,7 @@ function Content({ adv, busy, notice, run, setAdv }: {
   const [reference, setReference] = useState('');
   const money = (n: number) => formatPrice(n, adv.currency);
   const open = adv.status === 'requested';
+  const offer = adv.purpose === 'delivery_offer';
 
   return (
     <>
@@ -79,14 +80,18 @@ function Content({ adv, busy, notice, run, setAdv }: {
           <div className="rounded-lg bg-[#fff4dc] p-2.5"><div className="text-[12px] text-slate">Advance now</div><div className="text-[16px] font-bold tabular-nums text-carbon">{money(adv.amount)}</div></div>
           <div className="rounded-lg bg-cream p-2.5"><div className="text-[12px] text-slate">Cash on delivery</div><div className="text-[16px] font-bold tabular-nums">{money(adv.onDelivery)}</div></div>
         </div>
-        {adv.status === 'paid' && <p className="m-0 mt-4 flex items-center gap-2 text-[14px] font-semibold text-success"><CheckCircle2 size={16} aria-hidden />Advance received. Your order is confirmed; pay the rest in cash on delivery.</p>}
+        {adv.status === 'paid' && <p className="m-0 mt-4 flex items-center gap-2 text-[14px] font-semibold text-success"><CheckCircle2 size={16} aria-hidden />{offer ? 'Advance received. Your delivery is free; pay the rest in cash on delivery.' : 'Advance received. Your order is confirmed; pay the rest in cash on delivery.'}</p>}
         {adv.status === 'waived' && <p className="m-0 mt-4 text-[14px] text-charcoal">No advance is needed any more. Your order is confirmed.</p>}
         {adv.status === 'proof_submitted' && <p className="m-0 mt-4 text-[14px] text-charcoal">Thank you. We are checking your bank transfer and will confirm your order shortly.</p>}
-        {(adv.status === 'expired' || adv.status === 'cancelled') && <p className="m-0 mt-4 text-[14px] text-error">This order was cancelled{adv.status === 'expired' ? ' because the advance was not paid in time' : ''}.</p>}
+        {(adv.status === 'expired' || adv.status === 'cancelled') && (offer && adv.status === 'expired'
+          ? <p className="m-0 mt-4 text-[14px] text-charcoal">The advance was not paid in time, so your order comes as normal cash on delivery with the delivery charge.</p>
+          : <p className="m-0 mt-4 text-[14px] text-error">This order was cancelled{adv.status === 'expired' ? ' because the advance was not paid in time' : ''}.</p>)}
         {open && (
           <p className="m-0 mt-4 text-[13px] text-charcoal flex items-start gap-1.5">
             <Clock size={14} className="mt-0.5 shrink-0" aria-hidden />
-            To keep cash orders safe for sellers, this order needs part of the payment in advance. Pay by {new Date(adv.dueBy).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })} or the order is cancelled.
+            {offer
+              ? <>Pay this part online by {new Date(adv.dueBy).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })} and your <strong>delivery is free</strong>. If it isn't paid by then, your order still comes, with the normal delivery charge.</>
+              : <>To keep cash orders safe for sellers, this order needs part of the payment in advance. Pay by {new Date(adv.dueBy).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })} or the order is cancelled.</>}
           </p>
         )}
         {adv.proof?.rejectReason && open && <p role="alert" className="m-0 mt-2 text-[13px] text-error">Your last receipt was not accepted: {adv.proof.rejectReason}</p>}

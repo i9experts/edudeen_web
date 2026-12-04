@@ -15,18 +15,23 @@ export function AdvanceDueCard({ orderId, orderNumber, advance }: { orderId: str
     );
   }
   const due = new Date(advance.dueBy);
+  const offer = advance.purpose === 'delivery_offer';
   const checking = advance.status === 'proof_submitted';
   return (
     <div className="rounded-[10px] border border-[#f1d9a3] bg-[#fff8ea] px-4 py-3.5 flex flex-wrap items-center gap-3" role="status">
       <div className="flex-1 min-w-[220px]">
         <p className="m-0 text-[14px] font-bold text-carbon">
-          {checking ? 'We are checking your bank transfer' : `Pay ${formatPrice(advance.amount, advance.currency)} to confirm${orderNumber ? ` order #${String(orderNumber).replace(/^#/, '')}` : ' your order'}`}
+          {checking ? 'We are checking your bank transfer' : offer
+            ? `Pay ${formatPrice(advance.amount, advance.currency)} now for free delivery`
+            : `Pay ${formatPrice(advance.amount, advance.currency)} to confirm${orderNumber ? ` order #${String(orderNumber).replace(/^#/, '')}` : ' your order'}`}
         </p>
         <p className="m-0 mt-0.5 text-[12.5px] text-charcoal flex items-center gap-1">
           <Clock size={12} aria-hidden />
           {checking
             ? 'Your order is released as soon as the transfer is confirmed.'
-            : `Pay by ${due.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}, or the order is cancelled. You pay the rest in cash on delivery.`}
+            : offer
+              ? `Pay by ${due.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })} to keep free delivery. You pay the rest in cash on delivery.`
+              : `Pay by ${due.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}, or the order is cancelled. You pay the rest in cash on delivery.`}
         </p>
       </div>
       {!checking && (
@@ -44,7 +49,7 @@ export function AdvanceDueLoader({ orderId, orderNumber }: { orderId: string; or
   useEffect(() => {
     let alive = true;
     apiGetAdvance(orderId)
-      .then(r => { if (alive && r.data) setAdv({ advanceId: r.data._id, status: r.data.status, amount: r.data.amount, currency: r.data.currency, dueBy: r.data.dueBy, paidAt: r.data.paidAt }); })
+      .then(r => { if (alive && r.data) setAdv({ advanceId: r.data._id, status: r.data.status, amount: r.data.amount, currency: r.data.currency, dueBy: r.data.dueBy, paidAt: r.data.paidAt, purpose: r.data.purpose }); })
       .catch(() => undefined);
     return () => { alive = false; };
   }, [orderId]);

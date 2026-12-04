@@ -55,6 +55,8 @@ import { computeCartTotals } from '@/utils/cartTotals';
 import { useCurrencyPreference } from '@/contexts/CurrencyPreferenceContext';
 import { maskPhone, formatAddress, formatPhone } from '@/utils/formatAddress';
 import { sumQuantity, itemsLabel, shippingFeeLabel } from '@/utils/cartLabels';
+import { FreeDeliveryBanner, FreeDeliveryModal } from '@/features/buyer/components/FreeDeliveryOffer';
+import { apiCheckoutDeliveryOffer, apiChooseDeliveryOffer, type CheckoutDeliveryOffer, type OfferChoice } from '@/api/services/deliveryOffer';
 
 // ── Step badge ────────────────────────────────────────────────────────────────
 /** A raw "Internal server error" / empty message is never shown to the buyer; real server messages (4xx) are. */
@@ -568,6 +570,12 @@ export function CheckoutPage() {
 
   // Payment
   const [selectedMethod, setSelectedMethod] = useState<string | null>(null);
+  // Free delivery offer (popup once per checkout when the order qualifies).
+  const [deliveryOffer, setDeliveryOffer] = useState<CheckoutDeliveryOffer | null>(null);
+  const [offerModal, setOfferModal] = useState(false);
+  const [offerBusy, setOfferBusy] = useState<OfferChoice | 'none' | null>(null);
+  const [offerError, setOfferError] = useState('');
+  const offerAskedFor = useRef<string | null>(null);
   const [placing,     setPlacing]     = useState(false);
   const [placeError,  setPlaceError]  = useState('');
   // Checkout id whose delivery phone the buyer confirmed with a code (Trust & Safety, risky COD orders).
@@ -629,6 +637,52 @@ export function CheckoutPage() {
   // explain why and offer to check out the physical items on their own.
   const usableMethods = effectiveMethods.filter(m => !((m === 'stripe' || m === 'split') && !isStripeConfigured()));
   const digitalPaymentBlocked = hasDigital && !!checkout && usableMethods.length === 0;
+
+  // Free delivery offer for this checkout: re-read when it is re-priced (a coupon can take it under the minimum).
+  const offerCheckoutId = checkout && !isDigital ? checkout._id : null;
+  const offerTotal = checkout?.totalAmount;
+  useEffect(() => {
+    if (!offerCheckoutId) return;
+    let live = true;
+    apiCheckoutDeliveryOffer(offerCheckoutId)
+      .then(res => {
+        if (!live) return;
+        const d = res.data ?? null;
+        setDeliveryOffer(d);
+        if (d?.eligible && !d.choice && offerAskedFor.current !== offerCheckoutId) {
+          offerAskedFor.current = offerCheckoutId;
+          setOfferError('');
+          setOfferModal(true);
+        }
+      })
+      .catch(() => { if (live) setDeliveryOffer(null); });
+    return () => { live = false; };
+  }, [offerCheckoutId, offerTotal]);
+
+  async function chooseDeliveryOffer(choice: OfferChoice | null) {
+    if (!checkout) return;
+    setOfferBusy(choice ?? 'none');
+    setOfferError('');
+    try {
+      const res = await apiChooseDeliveryOffer(checkout._id, choice);
+      setCheckout(c => c && { ...c, shippingFee: res.data.shippingFee, totalAmount: res.data.totalAmount, shippingByStore: res.data.shippingByStore as Checkout['shippingByStore'] });
+      setDeliveryOffer(res.data.deliveryOffer);
+      // The amount to pay changed: any card payment prepared for the old total is dropped.
+      setClientSecret(null);
+      setClientSecretMode(null);
+      setChargeAmount(null);
+      if (choice === 'advance' && usableMethods.includes('cash_on_delivery')) setSelectedMethod('cash_on_delivery');
+      if (choice === 'online' && (!selectedMethod || selectedMethod === 'cash_on_delivery' || selectedMethod === 'split')) {
+        const online = ['stripe', 'jazzcash', 'easypaisa', 'manual_bank_transfer'].find(m => usableMethods.includes(m)) ?? usableMethods.find(m => isHostedProvider(m)) ?? null;
+        if (online) setSelectedMethod(online);
+      }
+      setOfferModal(false);
+    } catch (err) {
+      setOfferError(err instanceof Error ? err.message : 'Could not change the delivery. Please try again.');
+    } finally {
+      setOfferBusy(null);
+    }
+  }
   // By quantity, like the cart ("4 physical items" there must read 4 on the button too).
   const physicalItemCount = sumQuantity(cartItems, 'physical');
   // A courier needs a number to call: a physical order can't be placed without one (digital-only orders never reach this step).
@@ -1757,6 +1811,16 @@ export function CheckoutPage() {
                       <span>{codInfo.reason}</span>
                     </div>
                   )}
+                  {!digitalPaymentBlocked && deliveryOffer && (
+                    <FreeDeliveryBanner
+                      offer={deliveryOffer}
+                      selectedMethod={selectedMethod}
+                      busy={!!offerBusy}
+                      onOpen={() => { setOfferError(''); setOfferModal(true); }}
+                      onChoose={(c) => void chooseDeliveryOffer(c)}
+                    />
+                  )}
+                  {offerError && !offerModal && <p role="alert" className="text-[12px] text-error -mt-1 mb-3">{offerError}</p>}
                   {(selectedMethod === 'cash_on_delivery' || selectedMethod === 'split') && codInfo?.advance && (
                     <div className="text-[12.5px] text-charcoal bg-[#fff8ea] border border-[#f1d9a3] rounded-[8px] px-3 py-2.5 mb-3" role="status">
                       <p className="m-0 font-semibold text-carbon">{`This order needs an advance of ${formatPrice(codInfo.advance.amount, codInfo.advance.currency)}`}</p>
@@ -2201,6 +2265,15 @@ export function CheckoutPage() {
 
         </div>
       </div>
+      {offerModal && deliveryOffer?.eligible && (
+        <FreeDeliveryModal
+          offer={deliveryOffer}
+          busy={offerBusy}
+          error={offerError}
+          onChoose={(c) => void chooseDeliveryOffer(c)}
+          onClose={() => setOfferModal(false)}
+        />
+      )}
     </div>
   );
 }
