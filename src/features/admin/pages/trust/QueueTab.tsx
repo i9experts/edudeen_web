@@ -19,10 +19,10 @@ const ago = (iso: string) => {
 };
 
 /** Held cash-on-delivery orders and flagged payouts, oldest first: call, then approve or cancel. */
-export function QueueTab({ canManage, openId, onOpen }: { canManage: boolean; openId: string | null; onOpen: (id: string | null) => void }) {
+export function QueueTab({ canManage, openId, onOpen, initialSearch = '' }: { canManage: boolean; openId: string | null; onOpen: (id: string | null) => void; initialSearch?: string }) {
   const [status, setStatus] = useState<'open' | 'approved' | 'rejected'>('open');
   const [kind, setKind] = useState<'' | 'order' | 'payout'>('');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch);
   const { data, error, loading, reload } = useLoad(() => apiTrustCases({ status, kind: kind || undefined, search: search || undefined, limit: 50 }), [status, kind, search]);
 
   return (

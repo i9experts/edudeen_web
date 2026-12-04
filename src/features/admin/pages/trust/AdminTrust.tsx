@@ -35,7 +35,7 @@ export function AdminTrust() {
       <div className={`${ADMIN_GUTTER} pt-5 pb-10 flex flex-col gap-4`}>
         <TabBar tabs={TABS} active={tab} onChange={id => setParams(id === 'queue' ? {} : { tab: id })} />
         {tab === 'queue' && (
-          <QueueTab canManage={canManage} openId={openCase} onOpen={id => setParams(id ? { case: id } : {})} />
+          <QueueTab canManage={canManage} openId={openCase} initialSearch={params.get('q') ?? ''} onOpen={id => setParams(id ? { case: id } : {})} />
         )}
         {tab === 'overview' && <OverviewTab />}
         {tab === 'buyers' && <BuyersTab canManage={canManage} />}

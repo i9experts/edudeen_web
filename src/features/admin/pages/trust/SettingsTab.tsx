@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button, Input, Toggle } from '@/components/comman/ui';
 import { useToast } from '@/contexts/ToastContext';
-import { apiTrustSaveSettings, apiTrustSettings, type TrustSettings } from '@/api/services/trust';
+import { apiTrustBackfill, apiTrustSaveSettings, apiTrustSettings, type TrustSettings } from '@/api/services/trust';
 import { Card, ErrorLine, Loading } from '../growth/shared';
 import { useLoad } from '../growth/growthKit';
 
@@ -22,6 +22,7 @@ export function SettingsTab({ canManage }: { canManage: boolean }) {
   const { data, error, loading, setData } = useLoad(() => apiTrustSettings(), []);
   const [draft, setDraft] = useState<TrustSettings | null>(null);
   const [busy, setBusy] = useState(false);
+  const [importing, setImporting] = useState(false);
   const s = draft ?? data;
   if (error) return <ErrorLine text={error} />;
   if (!s) return loading ? <Loading h={400} /> : null;
@@ -70,6 +71,18 @@ export function SettingsTab({ canManage }: { canManage: boolean }) {
           <Input label="Remind the team about held cases after (hours)" type="number" min={0} disabled={d} value={String(s.holdReminderHours)} onChange={e => set({ holdReminderHours: num(e.target.value) })} />
         </div>
       </Card>
+
+      {canManage && (
+        <Card title="Past refused parcels" subtitle="Counts refused, returned and failed cash-on-delivery parcels recorded before Trust & Safety (order console, courier updates, riders), so buyer scores include them. Safe to run again: each package counts once.">
+          <Button size="sm" variant="outline" loading={importing} onClick={async () => {
+            setImporting(true);
+            try {
+              const r = await apiTrustBackfill();
+              toast.success(`${r.data.added} past parcel(s) added from ${r.data.packagesFound} found. Buyers blocked automatically now: ${r.data.autoBlockedBuyers}.`);
+            } catch (e) { toast.error(e instanceof Error ? e.message : 'Import failed'); } finally { setImporting(false); }
+          }}>Count past refused parcels</Button>
+        </Card>
+      )}
 
       <Card title="Advance payment" subtitle="Risky cash-on-delivery buyers pay part online after placing the order; the rider or courier collects the rest. Paid → the order is released by itself.">
         <div className="flex items-center justify-between gap-3 mb-3">

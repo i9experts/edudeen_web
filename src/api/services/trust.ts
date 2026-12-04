@@ -128,3 +128,4 @@ export const ADVANCE_STATUS_LABEL: Record<AdvanceStatus, string> = {
   requested: 'Waiting for the buyer to pay', proof_submitted: 'Bank receipt to check', paid: 'Paid', waived: 'Waived', expired: 'Not paid in time', cancelled: 'Order cancelled',
 };
 export const HOSTED_LABEL: Record<string, string> = { jazzcash: 'JazzCash', easypaisa: 'Easypaisa' };
+export const apiTrustBackfill = () => client.post<never, Ok<{ packagesFound: number; added: number; autoBlockedBuyers: number }>>(`${A}/backfill`, {});

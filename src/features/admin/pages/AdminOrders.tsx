@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { StaffNotes } from '@/features/admin/components/StaffNotes';
 import { ExportCsvButton } from '@/features/admin/components/ExportCsvButton';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ShoppingBag, RefreshCw, ExternalLink, Truck, CheckCircle2, XCircle, Plus, PauseCircle, PlayCircle, RotateCcw, MoreHorizontal, Flag, X, ShieldAlert } from 'lucide-react';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { Table, StatusBadge, Button, Modal, Input, SkeletonBox, SearchInput, FilterDropdown, CopyIconButton, DuplicateChip, ActionMenu, TabBar, type TableColumn, type ActionMenuItem } from '@/components/comman/ui';
@@ -22,6 +22,7 @@ import {
   apiAdminListOrders, apiAdminGetOrder, apiAdminUnflagOrder, apiAdminResendConfirmation, apiAdminHoldOrder, apiAdminReleaseOrder,
   type AdminFlagKind, type AdminOrderView, type AdminOrderRow, type AdminOrderDetail, type AdminSellerOrder, type AdminOrdersQuery, type AdminOrderStatus, type AdminPaymentStatus, type AdminPaymentType,
 } from '@/api/services/adminOrders';
+import { ADVANCE_STATUS_LABEL } from '@/api/services/trust';
 import { apiMarkOrderPaid, apiAdminCancelOrder, apiUpdateOrderStatus } from '@/api/services/orders';
 import { currencySymbol } from '@/utils/currency';
 import { getStorePagePath } from '@/utils/storefrontUrl';
@@ -227,6 +228,11 @@ function OrderDetailModal({ id, onClose, onChanged }: { id: string; onClose: () 
                 <ShieldAlert size={11} /> COD risk {order.codRisk.score} · {order.codRisk.level}
               </span>
             )}
+            {order.codAdvance && (
+              <Link to={`/admin/trust?q=${encodeURIComponent(String(order.orderNumber ?? ''))}`} className="text-[11.5px] font-semibold text-brand-royal no-underline">
+                {`Advance ${money(order.codAdvance.amount, order.codAdvance.currency)}: ${ADVANCE_STATUS_LABEL[order.codAdvance.status] ?? order.codAdvance.status}`}
+              </Link>
+            )}
             {!!order.codConfirmations?.length && <span className="text-[11.5px] text-slate">{order.codConfirmations.length} confirmation call(s) · last: {order.codConfirmations[order.codConfirmations.length - 1].outcome.replace('_', ' ')}</span>}
             <span className="ml-auto inline-flex items-center gap-1 font-mono text-[12px] text-slate">{order.id.slice(-8)} <CopyIconButton value={order.id} title="Copy order id" size={12} /></span>
           </div>
@@ -286,7 +292,7 @@ function OrderDetailModal({ id, onClose, onChanged }: { id: string; onClose: () 
                 {multiPackageCod && so.status !== 'cancelled' && so.fulfillmentType !== 'digital' && (so.packageIsPaid
                   ? <span className="text-[12px] font-semibold text-success">Paid</span>
                   : <>
-                      {(so.codAmount ?? 0) > 0 && <span className="text-[12px] text-slate">Cash due {money(so.codAmount, order.currency)}</span>}
+                      {(so.codAmount ?? 0) > 0 && <span className="text-[12px] text-slate">Cash due {money(Math.max(0, (so.codAmount ?? 0) - (so.advancePaid ?? 0)), order.currency)}{(so.advancePaid ?? 0) > 0 ? ` (+ ${money(so.advancePaid ?? 0, order.currency)} paid in advance)` : ''}</span>}
                       <Button variant="outline" size="xs" onClick={() => void markPaid(so.storeId)} loading={marking} disabled={marking || order.orderStatus === 'cancelled'}>Mark package paid</Button>
                     </>)}
                 {trackingLine(so.tracking) && (

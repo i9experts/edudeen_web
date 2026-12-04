@@ -1,4 +1,5 @@
 import client from '../client';
+import type { CodAdvanceSummary } from './trust';
 import type { AddressPayload } from './address';
 
 export type AdminOrderStatus = 'pending' | 'processing' | 'partially_shipped' | 'completed' | 'cancelled';
@@ -82,6 +83,8 @@ export interface AdminSellerOrder {
   /** Multi-seller Cash on Delivery: this seller package's own cash state. */
   packageIsPaid?: boolean;
   codAmount?: number;
+  /** Paid online in advance by the buyer (Trust & Safety): not collected at the door. */
+  advancePaid?: number;
   /** Who collects this COD package's cash ('platform' = Edudeen's courier). Old orders: fall back to fulfillmentMode. */
   codCollector?: 'seller' | 'platform' | null;
   fulfillmentMode?: 'seller' | 'platform' | null;
@@ -126,6 +129,7 @@ export interface AdminOrderDetail {
   adminFlags?: { kind: AdminFlagKind; note: string | null; by: string; at: string }[];
   codConfirmations?: { outcome: CodOutcome; note: string | null; by: string; at: string }[];
   /** Cash-on-delivery risk (same rules sellers see); null for prepaid orders. */
+  codAdvance?: CodAdvanceSummary | null;
   codRisk?: { score: number; level: 'low' | 'medium' | 'high'; factors: { code: string; points: number; text: string }[] } | null;
 }
 
