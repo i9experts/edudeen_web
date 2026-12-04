@@ -8,6 +8,7 @@ import { Button } from '@/components/comman/ui/Button';
 import { Input } from '@/components/comman/ui';
 import { formatPrice } from '@/utils/formatPrice';
 import { submitHostedRedirect } from '@/utils/hostedRedirect';
+import { CopyButton, PaymentQr } from '@/features/buyer/components/BankDetailsCard';
 import {
   HOSTED_LABEL, apiConfirmAdvanceCard, apiGetAdvance, apiPayAdvanceCard, apiPayAdvanceHosted, apiSendAdvanceProof, type BuyerAdvance,
 } from '@/api/services/trust';
@@ -110,9 +111,10 @@ function Content({ adv, busy, notice, run, setAdv }: {
           {adv.methods.bank && adv.bank && (
             <div className="rounded-lg border border-bone p-3.5">
               <p className="m-0 text-[13.5px] font-semibold text-carbon flex items-center gap-1.5"><Landmark size={15} aria-hidden />Bank transfer</p>
+              {adv.bank.qrImageUrl && <div className="mt-2"><PaymentQr url={adv.bank.qrImageUrl} compact /></div>}
               <dl className="m-0 mt-2 grid grid-cols-[104px_minmax(0,1fr)] sm:grid-cols-[130px_minmax(0,1fr)] gap-y-1 text-[13px]">
                 {([['Bank', adv.bank.bankName], ['Account title', adv.bank.accountTitle], ['Account number', adv.bank.accountNumber], ['IBAN', adv.bank.iban], ['JazzCash', adv.bank.jazzcashNumber], ['Easypaisa', adv.bank.easypaisaNumber]] as const)
-                  .filter(([, v]) => v).map(([k, v]) => (<div key={k} className="contents"><dt className="text-slate">{k}</dt><dd className="m-0 font-semibold text-carbon select-all break-all">{v}</dd></div>))}
+                  .filter(([, v]) => v).map(([k, v]) => (<div key={k} className="contents"><dt className="text-slate">{k}</dt><dd className="m-0 font-semibold text-carbon select-all break-all flex items-center gap-1">{v}{v && k !== 'Bank' && k !== 'Account title' && <CopyButton value={v} label={k} />}</dd></div>))}
               </dl>
               {adv.bank.instructions && <p className="m-0 mt-2 text-[12.5px] text-slate">{adv.bank.instructions}</p>}
               <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto] items-end">

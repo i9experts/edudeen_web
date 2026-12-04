@@ -68,6 +68,8 @@ export interface ManualPaymentConfig {
   jazzcashNumber: string | null;
   easypaisaNumber: string | null;
   instructions: string | null;
+  /** Payment QR image shown on every bank-transfer screen. */
+  qrImageUrl?: string | null;
   usdToPkrRate: number;
 }
 

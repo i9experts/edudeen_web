@@ -56,7 +56,7 @@ export interface AdminPremiumMember {
   isLive: boolean;
 }
 
-export type PremiumPaymentStatus = 'awaiting_proof' | 'pending' | 'approved' | 'rejected' | 'cancelled';
+export type PremiumPaymentStatus = 'awaiting_proof' | 'pending' | 'approved' | 'rejected' | 'cancelled' | 'reversed';
 
 export interface AdminPremiumPayment {
   _id: string;
@@ -66,6 +66,12 @@ export interface AdminPremiumPayment {
   amountUSD: number;
   amountPKR: number | null;
   status: PremiumPaymentStatus;
+  /** Accepted by the automatic receipt check; the team confirms the money arrived (teamConfirmedAt) or reverses it. */
+  autoApproved?: boolean;
+  teamConfirmedAt?: string | null;
+  holdReason?: string | null;
+  reversalReason?: string | null;
+  receiptCheck?: { status: string; note?: string; amountRead?: number | null; payeeRead?: string | null; dateRead?: string | null; duplicate?: boolean } | null;
   hasProof: boolean;
   proofImageUrl: string | null;
   transactionReference: string | null;
@@ -119,6 +125,10 @@ export const apiAdminApprovePremiumPayment = (id: string) =>
   client.patch<never, { success: boolean }>(`${BASE}/payments/${id}/approve`);
 export const apiAdminRejectPremiumPayment = (id: string, reason: string) =>
   client.patch<never, { success: boolean }>(`${BASE}/payments/${id}/reject`, { reason });
+export const apiAdminConfirmPremiumPayment = (id: string) =>
+  client.patch<never, { success: boolean }>(`${BASE}/payments/${id}/confirm`);
+export const apiAdminReversePremiumPayment = (id: string, reason: string) =>
+  client.patch<never, { success: boolean }>(`${BASE}/payments/${id}/reverse`, { reason });
 
 export interface PremiumSettings {
   platformDiscount: { enabled: boolean; percent: number };

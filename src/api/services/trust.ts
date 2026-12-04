@@ -101,7 +101,7 @@ export interface BuyerAdvance {
   proof: { reference: string; submittedAt: string; rejectReason: string | null } | null;
   packages: { sellerOrderId: string; amount: number; outcome: AdvanceOutcome }[];
   methods: { card: boolean; hosted: string[]; bank: boolean };
-  bank: { bankName: string | null; accountTitle: string | null; accountNumber: string | null; iban: string | null; jazzcashNumber: string | null; easypaisaNumber: string | null; instructions: string | null } | null;
+  bank: { bankName: string | null; accountTitle: string | null; accountNumber: string | null; iban: string | null; jazzcashNumber: string | null; easypaisaNumber: string | null; instructions: string | null; qrImageUrl?: string | null } | null;
 }
 export interface AdminAdvance extends Omit<BuyerAdvance, 'methods' | 'bank' | 'packages'> {
   history: { at: string; by: string; text: string }[]; hasProof: boolean; stripePaymentIntentId: string | null;

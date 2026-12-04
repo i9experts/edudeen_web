@@ -3,7 +3,7 @@ import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { statusLabel } from '@/constants/statusLabels';
 import { formatPrice } from '@/utils/formatPrice';
 import {
-  Check, Megaphone, Sparkles, AlertTriangle, Clock, CreditCard,
+  Check, Megaphone, Sparkles, AlertTriangle, Clock, CreditCard, Landmark,
   XCircle, RotateCcw, Loader2, type LucideIcon,
 } from 'lucide-react';
 import { StorePageHeader, useStoreWorkspace } from '@/components/layouts/StoreLayout';
@@ -29,6 +29,9 @@ import { useAiFeatures } from '@/hooks/useAiFeatures';
 import { FeeEstimateCard } from './FeeEstimateCard';
 import { useApproxPkr } from './useApproxPkr';
 import { confirmSubscriptionPayment } from '@/features/auth/pages/onboard/StripeCardSetup';
+import { useSearchParams } from 'react-router-dom';
+import { apiBankOverview, type BankOverview, type BankPayment, type BankTarget } from '@/api/services/bankPayments';
+import { BankPayModal, BankStatusCard } from './BankTransferPay';
 
 const INVOICE_STATUS_STYLE: Record<string, string> = {
   paid: 'bg-[#e3f4ea] text-[#1e7a3c]',
@@ -121,6 +124,10 @@ export default function StorePlanBilling() {
   const [creditsState, setCreditsState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [addonCatalog, setAddonCatalog] = useState<PublicAddonCatalogItem | null>(null);
   const [trialInfo, setTrialInfo] = useState<{ eligible: boolean; usedAt: string | null } | null>(null);
+  // Bank transfer (scan the QR, transfer, upload the receipt): overview + the open pay dialog.
+  const [bankOv, setBankOv] = useState<BankOverview | null>(null);
+  const [bankPay, setBankPay] = useState<{ target?: BankTarget; resume?: BankPayment } | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
   const creditsPerUnit = credits?.buyCredits?.creditsPerUnit ?? null;
 
   // Platform AI switch (shared cache with the sidebar): off = no credits request, no Buy credits, AI rows say "Coming soon".
@@ -153,6 +160,15 @@ export default function StorePlanBilling() {
       ? `${ADDON_LABELS[type]} (+${creditsPerUnit.toLocaleString()})`
       : ADDON_LABELS[type];
 
+  // From the renewal reminder e-mail (?pay=bank): open the renewal payment (or the receipt still owed) once.
+  const openFromLinkRef = useRef<(ov: BankOverview) => void>(() => undefined);
+  useEffect(() => { openFromLinkRef.current = (ov: BankOverview) => {
+    if (searchParams.get('pay') !== 'bank') return;
+    const next = new URLSearchParams(searchParams); next.delete('pay'); setSearchParams(next, { replace: true });
+    if (ov.open && (ov.open.status === 'awaiting_proof' || ov.open.status === 'rejected') && ov.open.proofWindowOpen) setBankPay({ resume: ov.open });
+    else if (ov.renewal) setBankPay({ target: { kind: 'plan', planId: ov.renewal.planId, interval: ov.renewal.interval, label: ov.renewal.planName ?? 'Plan' } });
+  }; }, [searchParams, setSearchParams]);
+
   const quietRef = useRef(false);
   const load = useCallback(() => {
     if (!storeId) return;
@@ -165,7 +181,19 @@ export default function StorePlanBilling() {
       })
       .catch(err => { if (!quiet) setError(err instanceof Error ? err.message : 'Failed to load plan & billing.'); })
       .finally(() => setLoading(false));
+    apiBankOverview(storeId).then(res => { setBankOv(res.data); openFromLinkRef.current(res.data); }).catch(() => { /* bank transfer simply not offered */ });
   }, [storeId]);
+
+
+  function afterBankPay(activated: boolean) {
+    quietRef.current = true;
+    load();
+    if (activated) {
+      invalidateCache(`ai-credits:${storeId}`);
+      apiGetAiStudioCredits(storeId).then(res => { if (res.data) setCredits(res.data); }).catch(() => { /* keeps the old number */ });
+    }
+  }
+  const bankReady = !!bankOv?.available && bankOv.open?.status !== 'pending_review';
   useEffect(load, [load]);
   // Admin changed plans / granted free access, a renewal or invoice landed: quiet re-read (a failure keeps what is shown).
   useLiveRefresh(['plans', 'finance'], () => { quietRef.current = true; load(); }, !!storeId);
@@ -407,7 +435,7 @@ export default function StorePlanBilling() {
                   {ps.kind === 'trial' ? `Free trial · ${daysLeftText || 'ends soon'} · ends ${fmtDate(ps.endsAt ?? '')}`
                     : ps.kind === 'trial_ended' ? `Trial ended${ps.endsAt ? ` on ${fmtDate(ps.endsAt)}` : ''}`
                     : ps.ended ? `Ended${ps.endsAt ? ` on ${fmtDate(ps.endsAt)}` : ''} — choose a plan to continue`
-                    : planEndsAt ? `${isCancelPending ? 'Ends' : 'Renews'} ${fmtDate(planEndsAt)} · ${daysLeftText}`
+                    : planEndsAt ? `${isCancelPending ? 'Ends' : current.paymentProvider === 'bank' ? 'Paid by bank transfer until' : 'Renews'} ${fmtDate(planEndsAt)} · ${daysLeftText}`
                     : 'No end date'}
                 </p>
                 <p className={`text-[12px] mt-1.5 ${ps.ended ? 'text-error' : 'text-graphite'}`}>{visibility.state === 'live' || ps.ended ? planVisibilityLine(ps.kind) : visibility.message}</p>
@@ -473,6 +501,14 @@ export default function StorePlanBilling() {
               </div>
             </div>
           </div>
+        )}
+
+        {bankOv && (
+          <BankStatusCard
+            overview={bankOv}
+            onPay={(target) => { setActionError(''); setBankPay({ target }); }}
+            onResume={(p) => { setActionError(''); setBankPay({ resume: p }); }}
+          />
         )}
 
         <div id="available-plans" className="flex items-center justify-between scroll-mt-24">
@@ -627,7 +663,13 @@ export default function StorePlanBilling() {
         <Modal title="Buy more AI credits" width={420} onClose={() => !addonBusy && setAddonModal(false)}
           footer={<>
             <Button variant="outline" onClick={() => setAddonModal(false)} disabled={addonBusy}>Cancel</Button>
-            <Button onClick={() => handlePurchaseAddon(PURCHASABLE_ADDONS[0])} loading={addonBusy}>Confirm purchase</Button>
+            {bankReady && (
+              <Button variant="outline" icon={<Landmark size={14} />} disabled={addonBusy}
+                onClick={() => { setAddonModal(false); setBankPay({ target: { kind: 'addon', addonType: 'extra_ai_credits', quantity: 1, label: 'AI credits' } }); }}>
+                Bank transfer
+              </Button>
+            )}
+            <Button onClick={() => handlePurchaseAddon(PURCHASABLE_ADDONS[0])} loading={addonBusy}>Pay by card</Button>
           </>}
         >
           <div className="bg-cream border border-bone rounded-lg p-3.5 flex flex-col gap-[6px] mb-3">
@@ -655,7 +697,13 @@ export default function StorePlanBilling() {
         <Modal title="Confirm Plan Change" width={440} onClose={() => setConfirmingPlan(null)}
           footer={<>
             <Button variant="outline" onClick={() => setConfirmingPlan(null)} disabled={changingId === confirmingPlan._id}>Cancel</Button>
-            <Button onClick={submitChangePlan} loading={changingId === confirmingPlan._id} disabled={previewLoading || !preview}>Confirm & Switch</Button>
+            {bankReady && preview && preview.amountDueTodayUSD > 0 && (
+              <Button variant="outline" icon={<Landmark size={14} />} disabled={changingId === confirmingPlan._id}
+                onClick={() => { const p = confirmingPlan; setConfirmingPlan(null); setBankPay({ target: { kind: 'plan', planId: p._id, interval, label: p.name } }); }}>
+                Bank transfer
+              </Button>
+            )}
+            <Button onClick={submitChangePlan} loading={changingId === confirmingPlan._id} disabled={previewLoading || !preview}>{preview && preview.amountDueTodayUSD > 0 ? 'Pay by card' : 'Confirm & Switch'}</Button>
           </>}
         >
           <p className="text-[13px] text-charcoal mb-3">
@@ -693,8 +741,25 @@ export default function StorePlanBilling() {
             </div>
           ) : null}
 
+          {bankReady && preview && preview.amountDueTodayUSD > 0 && (
+            <p className="text-[12px] text-slate mt-3 flex items-start gap-1.5">
+              <Landmark size={13} className="mt-[1px] flex-shrink-0" />
+              <span>In Pakistan? Pay by <strong>bank transfer</strong> instead: scan our QR, transfer the PKR amount and upload the receipt — a matching receipt switches your plan straight away.</span>
+            </p>
+          )}
           {actionError && <p className="text-[12px] text-error mt-2">{actionError}</p>}
         </Modal>
+      )}
+
+      {bankPay && (
+        <BankPayModal
+          storeId={storeId}
+          target={bankPay.target}
+          resume={bankPay.resume}
+          bank={bankOv?.bank}
+          onClose={() => setBankPay(null)}
+          onDone={afterBankPay}
+        />
       )}
 
       {cancelModal && (

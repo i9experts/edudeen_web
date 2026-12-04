@@ -46,6 +46,8 @@ export interface StorePlatformSubscription {
   amountUSD: number; status: string; trialEndsAt: string | null; currentPeriodEnd: string; nextBillingDate: string;
   cancelAtPeriodEnd: boolean; cancelReason: string | null; failedPaymentAttempts: number;
   creditBalanceUSD: number; stripeCustomerId: string | null;
+  /** 'bank' = paid by bank transfer (renewal reminders, no automatic charge). */
+  paymentProvider?: 'manual' | 'stripe' | 'bank';
   plan?: PlatformPlan;
 }
 

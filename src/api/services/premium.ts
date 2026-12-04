@@ -26,7 +26,7 @@ export interface PremiumPlan {
   benefits: PremiumBenefits;
 }
 
-export type PremiumPaymentStatus = 'awaiting_proof' | 'pending' | 'approved' | 'rejected' | 'cancelled';
+export type PremiumPaymentStatus = 'awaiting_proof' | 'pending' | 'approved' | 'rejected' | 'cancelled' | 'reversed';
 
 export interface PremiumPayment {
   _id: string;
@@ -40,6 +40,12 @@ export interface PremiumPayment {
   transactionReference?: string | null;
   hasProof?: boolean;
   createdAt?: string;
+  /** The receipt matched and Premium was given at once (the team confirms later). */
+  activated?: boolean;
+  autoApproved?: boolean;
+  teamConfirmedAt?: string | null;
+  holdReason?: string | null;
+  reversalReason?: string | null;
 }
 
 export interface PremiumMembership {
@@ -95,7 +101,8 @@ export function apiSubmitPremiumProof(paymentId: string, file: File, fields: { t
   fd.append('file', file);
   if (fields.transactionReference) fd.append('transactionReference', fields.transactionReference);
   if (fields.senderName) fd.append('senderName', fields.senderName);
-  return client.post<never, Ok<PremiumPayment>>(`/api/premium/payments/${paymentId}/proof`, fd);
+  // The receipt is read on upload (can take ~30 s).
+  return client.post<never, Ok<PremiumPayment>>(`/api/premium/payments/${paymentId}/proof`, fd, { timeout: 90_000 });
 }
 export const apiCancelPremium = () => client.post<never, Ok<{ currentPeriodEnd: string; cancelAtPeriodEnd: boolean }>>('/api/premium/cancel');
 export const apiResumePremium = () => client.post<never, Ok<{ currentPeriodEnd: string; cancelAtPeriodEnd: boolean }>>('/api/premium/resume');

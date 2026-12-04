@@ -73,7 +73,7 @@ const NAV_PERMISSION: Record<string, string | string[] | null> = {
   'seller-credit': ['dispatch.view', 'dispatch.manage', 'managed.manage', 'accounting.view', 'accounting.prepare', 'accounting.approve'], 'team-performance': 'operations.view', moderation: 'moderation.view', messages: 'support.view',
   orders: 'orders.view', refunds: 'orders.view', 'shipping-zones': 'config.view', marketplace: 'marketplace.view', categories: 'categories.manage',
   'platform-plans': 'plans.view', premium: 'plans.view', 'ar-studio': ['ar.view', 'ar.manage'], trust: ['trust.view', 'trust.manage'], marketing: 'marketing.view', 'email-alerts': 'marketing.view', picks: 'marketing.view',
-  finance: 'finance.view', 'monthly-payouts': 'finance.view', 'manual-payments': 'payments.view', 'fx-settings': 'finance.view',
+  finance: 'finance.view', 'monthly-payouts': 'finance.view', 'manual-payments': 'payments.view', 'bank-payments': 'payments.view', 'fx-settings': 'finance.view',
   seo: 'seo.view', 'ai-studio': 'ai.manage', banners: 'content.view', 'home-cards': 'content.view', faqs: 'content.view', testimonials: 'content.view', announcements: 'content.view', academy: 'content.view',
   'app-slides': 'content.view', config: 'config.view',
   accounting: 'accounting.view', 'acct-journals': 'accounting.view', 'acct-opening': 'accounting.view', 'acct-reports': 'accounting.view',
