@@ -118,7 +118,9 @@ export function StoreIdentityBanner({ store, flags, total, primaryColor, backgro
         // aspect-[4/1] matches the recommended 1600x400 banner upload: past the min-height floor
         // (narrow/phone widths) it keeps the container's crop ratio locked to the image's own, so a
         // wide desktop page never crops more off the top/bottom than the editor's own preview shows.
-        'flex aspect-[4/1]',
+        // min-w-0: with aspect-ratio + a min-height floor the browser raises the box's automatic
+        // min-width to (min-height x 4) = 840px on a phone, which made the whole page scroll sideways.
+        'flex aspect-[4/1] w-full min-w-0',
         bannerLayout === 'compact' ? 'min-h-[150px] sm:min-h-[180px] items-end' :
         bannerLayout === 'immersive' ? 'min-h-[320px] sm:min-h-[380px] lg:min-h-[440px] items-center' :
         'min-h-[210px] sm:min-h-[240px] lg:min-h-[270px] items-end',

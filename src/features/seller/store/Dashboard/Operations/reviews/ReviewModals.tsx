@@ -49,6 +49,7 @@ export function ReplyModal({
   async function submit() {
     if (saving) return;
     if (!text.trim()) { setError('Reply cannot be empty.'); return; }
+    if (text.trim().length < 5) { setError('Reply must be at least 5 characters.'); return; }
     setError(''); setSaving(true);
     try { await onSubmit(text.trim()); }
     catch (err) { setError(errMsg(err, 'Failed to save reply.')); setSaving(false); }
