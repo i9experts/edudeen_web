@@ -252,7 +252,12 @@ export function apiResetPassword(payload: ResetPayload) {
 
 /** POST /auth/logout — invalidates the current access token's Redis session server-side */
 export function apiLogout() {
-  return client.post<never, ApiResponse<Record<string, never>>>(ENDPOINTS.AUTH.LOGOUT);
+  // Sending the refresh token lets the server revoke it too (call this BEFORE clearing local tokens).
+  const refreshToken = TokenStorage.getRefresh();
+  return client.post<never, ApiResponse<Record<string, never>>>(
+    ENDPOINTS.AUTH.LOGOUT,
+    refreshToken ? { refreshToken } : {},
+  );
 }
 
 /** GET /auth/getprofile — returns logged-in user's profile */

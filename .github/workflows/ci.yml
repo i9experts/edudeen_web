@@ -13,5 +13,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
       - run: npx tsc -p tsconfig.app.json --noEmit
       - run: npx vite build
