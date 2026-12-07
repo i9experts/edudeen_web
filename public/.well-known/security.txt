@@ -1,0 +1,5 @@
+Contact: mailto:sales@edudeen.com
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: en, ur
+Canonical: https://edudeen.com/.well-known/security.txt
+Policy: Please report vulnerabilities privately by e-mail and give us reasonable time to fix them before disclosing. Do not access other people's data, run denial-of-service tests, or test with real payments.
