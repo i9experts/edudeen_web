@@ -473,6 +473,8 @@ export const ENDPOINTS = {
   UPLOAD: {
     PUBLIC_FILE: '/api/upload/file',
     PRIVATE_FILE: '/api/upload/private-file',
+    PRIVATE_FILE_INIT: '/api/upload/private-file/init',
+    PRIVATE_FILE_COMPLETE: '/api/upload/private-file/complete',
     PRODUCT_VIDEO: '/api/upload/product-video',
   },
 
