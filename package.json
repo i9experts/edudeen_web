@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "i18n:check": "node scripts/check-i18n.mjs",
-    "test:rules": "node scripts/test-price-rules.mjs && node scripts/test-home-rules.mjs && node scripts/test-bulk-run.mjs && node scripts/test-course-helpers.mjs && node scripts/test-shipping-rules.mjs && node scripts/test-store-profile-rules.mjs && node scripts/test-plan-usage.mjs && node scripts/test-delivery-estimate.mjs && node scripts/test-my-pay.mjs && node scripts/test-social-post.mjs && node scripts/test-dispatch.mjs && node scripts/test-seller-pay.mjs && node scripts/test-collection-view.mjs && node scripts/test-store-identity.mjs",
+    "test:rules": "node scripts/test-price-rules.mjs && node scripts/test-home-rules.mjs && node scripts/test-bulk-run.mjs && node scripts/test-course-helpers.mjs && node scripts/test-shipping-rules.mjs && node scripts/test-store-profile-rules.mjs && node scripts/test-plan-usage.mjs && node scripts/test-delivery-estimate.mjs && node scripts/test-my-pay.mjs && node scripts/test-social-post.mjs && node scripts/test-dispatch.mjs && node scripts/test-seller-pay.mjs && node scripts/test-collection-view.mjs && node scripts/test-store-identity.mjs && node scripts/test-sentry-scrub.mjs",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
@@ -15,6 +15,7 @@
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
+    "@sentry/react": "^11.23.0",
     "@stripe/react-stripe-js": "^6.8.0",
     "@stripe/stripe-js": "^9.10.0",
     "axios": "^1.17.0",

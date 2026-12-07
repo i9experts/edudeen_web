@@ -32,16 +32,23 @@ window.addEventListener('wheel', () => {
 }, { passive: true });
 armChunkReloadGuardReset();
 
-// Optional Sentry: only when VITE_SENTRY_DSN is set and @sentry/react is installed. Never blocks the app.
+// Optional Sentry: only when VITE_SENTRY_DSN is set. The SDK is its own chunk, loaded after the page (never in the main
+// bundle, never blocks the app). Reports carry the error + route only: see utils/sentryScrub.ts.
 const sentryDsn = import.meta.env.VITE_SENTRY_DSN as string | undefined;
 if (sentryDsn) {
-  const pkg = '@sentry/react';
-  import(/* @vite-ignore */ pkg)
-    .then((Sentry) => {
-      Sentry.init({ dsn: sentryDsn, environment: import.meta.env.MODE });
+  Promise.all([import('@sentry/react'), import('@/utils/sentryScrub')])
+    .then(([Sentry, scrub]) => {
+      Sentry.init({
+        dsn: sentryDsn,
+        environment: import.meta.env.MODE,
+        tracesSampleRate: 0,
+        maxBreadcrumbs: 20,
+        beforeSend: (event) => scrub.scrubEvent(event),
+        beforeBreadcrumb: (b) => scrub.scrubBreadcrumb(b),
+      });
       (window as unknown as { __sentry?: unknown }).__sentry = Sentry;
     })
-    .catch(() => { /* package not installed */ });
+    .catch(() => { /* the error tracker must never break the app */ });
 }
 
 // Minimal offline shell (public/sw.js): caches only /offline.html, never API or page data.
