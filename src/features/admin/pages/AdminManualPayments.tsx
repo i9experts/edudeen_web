@@ -1,8 +1,9 @@
 import { useUrlParam } from '@/hooks/useUrlParam';
 import { safeHttpUrl } from '@/utils/safeRedirect';
 import { useState } from 'react';
+import { formatPrice } from '@/utils/formatPrice';
 import { Landmark, CheckCircle2, XCircle, ExternalLink, AlertTriangle } from 'lucide-react';
-import { apiAdminApproveManualPayment, apiAdminRejectManualPayment } from '@/api/services/manualPayment';
+import { apiAdminApproveManualPayment, apiAdminRejectManualPayment, proofOrderCurrency } from '@/api/services/manualPayment';
 import { ExportCsvButton } from '@/features/admin/components/ExportCsvButton';
 import { BulkDecisionModal } from '@/features/admin/components/BulkDecisionModal';
 import { useBulkRunner } from '@/hooks/admin/useBulkRunner';
@@ -80,7 +81,7 @@ function ReviewModal({ proof, onClose, onDone }: { proof: AdminManualPaymentProo
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-cream border border-bone rounded-[8px] px-3 py-3 text-[12.5px]">
-          <div><span className="text-slate">Amount (USD)</span><p className="font-semibold text-carbon">${proof.amountUSD.toFixed(2)}</p></div>
+          <div><span className="text-slate">Order total</span><p className="font-semibold text-carbon">{formatPrice(proof.amountUSD, proofOrderCurrency(proof))}</p></div>
           <div><span className="text-slate">Amount transferred (PKR)</span><p className="font-semibold text-carbon">PKR {proof.amountPKR.toLocaleString(undefined, { maximumFractionDigits: 0 })}</p></div>
           <div><span className="text-slate">Transaction ref</span><p className="font-medium text-carbon font-mono break-all">{proof.transactionReference || '—'}</p></div>
           <div><span className="text-slate">Sender name</span><p className="font-medium text-carbon">{proof.senderName || '—'}</p></div>
@@ -176,7 +177,7 @@ export function AdminManualPayments() {
       render: p => (
         <span className="whitespace-nowrap">
           PKR {p.amountPKR.toLocaleString(undefined, { maximumFractionDigits: 0 })}
-          <span className="text-slate"> · ${p.amountUSD.toFixed(2)}</span>
+          {proofOrderCurrency(p) !== 'PKR' && <span className="text-slate"> · {formatPrice(p.amountUSD, proofOrderCurrency(p))}</span>}
         </span>
       ),
     },

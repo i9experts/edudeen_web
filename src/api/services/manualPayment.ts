@@ -31,9 +31,12 @@ export interface ManualPaymentProof {
   userId: string;
   checkoutId: string;
   orderIds: string[];
+  /** The ORDER total in the order's own currency (despite the name: PKR for a rupee checkout). See proofOrderCurrency. */
   amountUSD: number;
   amountPKR: number;
   fxRateUsed: number;
+  /** Currency of `amountUSD`; null on proofs submitted before it was stored. */
+  orderCurrency?: string | null;
   proofImageUrl: string | null;
   transactionReference: string | null;
   /** Advisory AI read of the receipt screenshot (bank transfers paid to a seller). */
@@ -129,4 +132,10 @@ export function apiAdminApproveManualPayment(proofId: string) {
 
 export function apiAdminRejectManualPayment(proofId: string, reason: string) {
   return client.patch<never, { success: boolean; data: ManualPaymentProof }>(ENDPOINTS.MANUAL_PAYMENT.ADMIN.REJECT(proofId), { reason });
+}
+
+/** Currency of a proof's order total: stored on new proofs; old ones = PKR when nothing was converted (rate 1, same amount). */
+export function proofOrderCurrency(p: Pick<ManualPaymentProof, 'orderCurrency' | 'fxRateUsed' | 'amountUSD' | 'amountPKR'>): string {
+  if (p.orderCurrency) return p.orderCurrency.toUpperCase();
+  return Number(p.fxRateUsed ?? 1) === 1 && Math.abs(Number(p.amountUSD) - Number(p.amountPKR)) < 0.01 ? 'PKR' : 'USD';
 }
