@@ -57,8 +57,8 @@ export function FinancePayoutsTab() {
   };
   const closeConfirm = () => { if (!action.busy) { setConfirm(null); action.setError(''); } };
   const confirmReject = async () => {
-    if (!rejectingId || !reason) return;
-    if (await rejectPayout(rejectingId, reason)) {
+    if (!rejectingId || reason.trim().length < 10) return;
+    if (await rejectPayout(rejectingId, reason.trim())) {
       setRejectingId(null);
       setReason('');
       queue.refetch();
@@ -126,7 +126,8 @@ export function FinancePayoutsTab() {
             : 'Each seller is told the payout was rejected and sees your reason.'}
           items={selectedPayouts.map(p => `${p.storeName ?? p.storeId} - ${formatMoneyCompact(p.amount, p.currency)}`)}
           requireReason={bulkMode === 'reject'}
-          reasonLabel="Reason (every seller sees it)"
+          minReasonLength={10}
+          reasonLabel="Reason (every seller sees it, at least 10 characters)"
           confirmLabel={bulkMode === 'approve' ? 'Approve all' : 'Reject all'}
           danger={bulkMode === 'reject'}
           busy={bulk.busy}
@@ -206,11 +207,11 @@ export function FinancePayoutsTab() {
           footer={
             <>
               <Button variant="ghost" onClick={() => { setRejectingId(null); setReason(''); }}>Cancel</Button>
-              <Button variant="danger" onClick={confirmReject} disabled={!reason} loading={processingId === rejectingId}>Reject Payout</Button>
+              <Button variant="danger" onClick={confirmReject} disabled={reason.trim().length < 10} loading={processingId === rejectingId}>Reject Payout</Button>
             </>
           }
         >
-          <Input label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why is this payout being rejected?" />
+          <Input label="Reason (the seller sees it, at least 10 characters)" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why is this payout being rejected?" />
         </Modal>
       )}
     </div>

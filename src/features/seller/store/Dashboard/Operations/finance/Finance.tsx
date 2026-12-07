@@ -13,6 +13,7 @@ import { SkeletonBox, Table, type TableColumn } from '@/components/comman/ui';
 import { useSearchParams } from 'react-router-dom';
 import { EarningsStatement, StatementSkeleton } from './EarningsStatement';
 import { PayoutScheduleCard } from './PayoutScheduleCard';
+import { RequestPayoutCard } from './RequestPayoutCard';
 import { getActAsSession } from '@/utils/authCookie';
 import { KycPayoutNotice } from './KycPayoutNotice';
 import { PickupSettlementsCard } from './PickupSettlementsCard';
@@ -29,7 +30,7 @@ import { usePageSize } from '@/hooks/usePageSize';
 
 // One Earnings page: balance hero -> month statement -> transactions -> payout method
 // + history -> "How fees and payouts work". Buyers pay Edudeen; Edudeen pays each seller
-// once a month after admin approval, so there is no "request payout" control here.
+// on the seller's schedule, or when the seller presses "Request payout" (RequestPayoutCard); admin approves both.
 
 const TYPE_STYLE: Record<TransactionType, { color: BadgeColor; label: string }> = {
   sale:       { color: 'green',  label: 'Sale' },
@@ -497,6 +498,10 @@ export function StoreFinance() {
         )}
 
         {/* 1b. Seller's own payout rhythm (nothing is moved for them) */}
+        {ready && summaryForCurrency && !adminView && (
+          <RequestPayoutCard s={summaryForCurrency} storeId={storeId} onDone={() => { loadSummary(); loadPayouts(); loadTransactions(); loadCore(); }}
+            inFlight={payouts.some(p => p.status === 'pending' || p.status === 'processing')} />
+        )}
         {ready && summaryForCurrency && !adminView && <PayoutScheduleCard s={summaryForCurrency} storeId={storeId} onSaved={loadSummary} />}
         {storeId && <PickupSettlementsCard storeId={storeId} />}
 

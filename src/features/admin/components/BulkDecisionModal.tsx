@@ -7,8 +7,9 @@ import { Button, Modal, Textarea } from '@/components/comman/ui';
  * for a rejection, the written reason that every selected item gets.
  */
 export function BulkDecisionModal({
-  title, message, items, requireReason, reasonLabel = 'Reason (required)', confirmLabel, danger, busy, progress, error, onConfirm, onClose,
+  title, message, items, requireReason, minReasonLength = 3, reasonLabel = 'Reason (required)', confirmLabel, danger, busy, progress, error, onConfirm, onClose,
 }: {
+  minReasonLength?: number;
   title: string;
   message: string;
   items: string[];
@@ -23,7 +24,7 @@ export function BulkDecisionModal({
   onClose: () => void;
 }) {
   const [reason, setReason] = useState('');
-  const needsReason = !!requireReason && reason.trim().length < 3;
+  const needsReason = !!requireReason && reason.trim().length < minReasonLength;
   return (
     <Modal mobileSheet title={title} onClose={() => { if (!busy) onClose(); }}
       footer={<>
