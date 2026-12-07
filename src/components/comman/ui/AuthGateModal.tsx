@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { AlertTriangle, Info, Lock, Mail } from 'lucide-react';
 import { apiLogin, TokenStorage, LastRolePreference, RememberedAccount, type AppRole } from '@/api/services/auth';
+import { setLoginRemember } from '@/utils/authMode';
 import { useSocialLogin } from '@/hooks/auth/useSocialLogin';
 import { useRegister } from '@/hooks/auth/useRegister';
 import { useForgotPassword } from '@/hooks/auth/useForgotPassword';
@@ -53,6 +54,7 @@ export function AuthGateModal() {
         setSubmitError('');
         setSubmitting(true);
         try {
+          setLoginRemember(remember); // cookie mode: tells the server to make the cookies persistent (or session-only)
           const res = await apiLogin({ email: data.email, password: data.password, role: 'user' });
           const { token, user } = res.data;
           TokenStorage.save(token.accessToken, token.refreshToken, remember);

@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect, useCallback, useRef, ty
 import { io } from 'socket.io-client';
 import { TokenStorage } from '@/api/services/auth';
 import { API_BASE_URL } from '@/api/apiBase';
+import { cookieAuthEnabled } from '@/utils/authMode';
 import {
   apiListNotifications,
   apiGetUnreadCount,
@@ -287,6 +288,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       const s = io(`${API_BASE_URL}/notifications`, {
         // function form: re-read the token on every (re)connect attempt
         auth: (cb) => cb({ token: TokenStorage.getToken() }),
+        withCredentials: cookieAuthEnabled(), // cookie session: the HttpOnly cookie rides on the handshake
         transports: ['websocket', 'polling'],
         reconnection: true,
         reconnectionDelay: 1000,

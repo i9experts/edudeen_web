@@ -8,6 +8,7 @@ import { getAuthCookie, setAuthCookie, deleteAuthCookie, getActAsSession, endAct
 import { API_BASE_URL, API_URL_MISSING } from './apiBase';
 import { promptReauth, rememberedReauth, forgetReauth } from './reauthPrompt';
 import { noteLocalWrite } from './realtime';
+import { cookieAuthEnabled, csrfToken, hasSessionMarker, isSessionPath, rememberHeader } from '@/utils/authMode';
 
 // Endpoints where a 401 means "this specific attempt was rejected" (wrong
 // password, invalid/expired OTP, invalid reset token, invalid social token)
@@ -63,9 +64,19 @@ client.interceptors.request.use(
         { isNetworkError: false, status: undefined },
       ));
     }
+    // Legacy / act-as / dev: a JS-readable token is sent as Bearer exactly as before.
     const token = getAuthCookie('accessToken');
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
+    }
+    // Cookie mode (HttpOnly session, see utils/authMode.ts): only for signed-in users and the auth calls themselves, so
+    // public pages for guests keep their cheap, credential-free requests.
+    if (config.headers && cookieAuthEnabled() && (hasSessionMarker() || isSessionPath(config.url))) {
+      config.withCredentials = true;
+      config.headers['X-Auth-Mode'] = 'cookie';
+      config.headers['X-Auth-Remember'] = rememberHeader();
+      const csrf = csrfToken();
+      if (csrf && !/^(get|head|options)$/i.test(config.method ?? 'get')) config.headers['X-CSRF-Token'] = csrf;
     }
     // Let browser set multipart/form-data boundary automatically for FormData
     if (config.data instanceof FormData && config.headers) {
@@ -88,22 +99,62 @@ const NO_REFRESH_PATHS = [...AUTH_ATTEMPT_PATHS, REFRESH_PATH, '/api/auth/logout
 
 let refreshInFlight: Promise<string | null> | null = null;
 
+/** Returned instead of a token when the session lives in HttpOnly cookies (nothing for JS to hold). */
+const COOKIE_SESSION = 'cookie-session';
+
+/** A session that can be refreshed: an old JS-readable refresh token, or a cookie-mode session marker. */
+function canRefresh(): boolean {
+  return !!getAuthCookie('refreshToken') || (cookieAuthEnabled() && hasSessionMarker());
+}
+
 function refreshAccessToken(): Promise<string | null> {
   if (refreshInFlight) return refreshInFlight;
-  const refreshToken = getAuthCookie('refreshToken');
-  if (!refreshToken) return Promise.resolve(null);
-  refreshInFlight = axios
+  const refreshToken = getAuthCookie('refreshToken'); // old JS-readable copy (null once the session is cookie-only)
+  const cookieMode = cookieAuthEnabled();
+  if (!refreshToken && !(cookieMode && hasSessionMarker())) return Promise.resolve(null);
+  const csrfBefore = csrfToken();
+
+  const refreshCall = () => {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (cookieMode) {
+      headers['X-Auth-Mode'] = 'cookie';
+      headers['X-Auth-Remember'] = rememberHeader();
+      const csrf = csrfToken();
+      if (csrf) headers['X-CSRF-Token'] = csrf;
+    }
     // Bare axios (not `client`) so this call never re-enters the interceptors.
-    .post(`${API_BASE_URL}${REFRESH_PATH}`, { refreshToken }, { headers: { 'Content-Type': 'application/json' }, timeout: 15_000 })
-    .then(res => {
-      const tokens = res.data?.data?.token;
-      if (!tokens?.accessToken || !tokens?.refreshToken) return null;
-      // Keep the same cookie lifetime the user chose at login ("remember me").
-      const persistent = getAuthCookie('authRemember') !== '0';
-      setAuthCookie('accessToken', tokens.accessToken, persistent);
-      setAuthCookie('refreshToken', tokens.refreshToken, persistent);
-      return tokens.accessToken as string;
-    })
+    return axios.post(`${API_BASE_URL}${REFRESH_PATH}`, refreshToken ? { refreshToken } : {}, { headers, timeout: 15_000, withCredentials: cookieMode });
+  };
+
+  const run = async (): Promise<string | null> => {
+    // Another tab refreshed while we waited for the lock (the CSRF cookie is re-issued on every refresh): use its result,
+    // do NOT call again (admin refresh tokens are single-use, a second call would look like token theft).
+    if (cookieMode && !refreshToken && csrfBefore && csrfToken() && csrfToken() !== csrfBefore) return COOKIE_SESSION;
+    const res = await refreshCall();
+    if (res.data?.data?.sessionMode === 'cookie') {
+      // The server now keeps the session in HttpOnly cookies: drop any old JS-readable copy (one-time migration).
+      deleteAuthCookie('accessToken');
+      deleteAuthCookie('refreshToken');
+      if (!hasSessionMarker()) {
+        const keep = rememberHeader() !== '0';
+        setAuthCookie('authRemember', keep ? '1' : '0', keep);
+      }
+      return COOKIE_SESSION;
+    }
+    const tokens = res.data?.data?.token;
+    if (!tokens?.accessToken || !tokens?.refreshToken) return null;
+    // Keep the same cookie lifetime the user chose at login ("remember me").
+    const persistent = getAuthCookie('authRemember') !== '0';
+    setAuthCookie('accessToken', tokens.accessToken, persistent);
+    setAuthCookie('refreshToken', tokens.refreshToken, persistent);
+    return tokens.accessToken as string;
+  };
+
+  // Cookie mode: one refresh at a time across ALL tabs (Web Locks); other browsers fall back to the in-tab single-flight.
+  const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & { locks?: { request: <T>(name: string, cb: () => Promise<T>) => Promise<T> } }) : null;
+  const guarded: Promise<string | null> = cookieMode && nav?.locks ? nav.locks.request('edudeen-refresh', run) : run();
+
+  refreshInFlight = guarded
     .catch(() => {
       // Admin refresh tokens are single-use: another tab may have just rotated them (shared cookie). If the cookie
       // changed while we waited, that tab's fresh pair is the valid session — use it instead of logging out.
@@ -113,7 +164,6 @@ function refreshAccessToken(): Promise<string | null> {
     .finally(() => { refreshInFlight = null; });
   return refreshInFlight;
 }
-
 // ── Response interceptor — normalize errors, handle 401 ──────────────────────
 client.interceptors.response.use(
   (res: AxiosResponse) => {
@@ -149,11 +199,15 @@ client.interceptors.response.use(
     // Expired access token → refresh once, then replay the original request.
     const original = err.config as (InternalAxiosRequestConfig & { _retriedAfterRefresh?: boolean; _reauthRetried?: boolean; _usedRememberedReauth?: boolean; _reauthPromptedAgain?: boolean }) | undefined;
     const skipRefresh = NO_REFRESH_PATHS.some(p => original?.url?.includes(p));
-    if (err.response?.status === 401 && original && !original._retriedAfterRefresh && !skipRefresh && getAuthCookie('refreshToken')) {
+    if (err.response?.status === 401 && original && !original._retriedAfterRefresh && !skipRefresh && canRefresh()) {
       original._retriedAfterRefresh = true;
       const newToken = await refreshAccessToken();
       if (newToken) {
-        if (original.headers) original.headers.Authorization = `Bearer ${newToken}`;
+        if (original.headers) {
+          // Cookie session: the browser sends the fresh cookie by itself; otherwise attach the fresh Bearer token.
+          if (newToken === COOKIE_SESSION) original.headers.delete('Authorization');
+          else original.headers.Authorization = `Bearer ${newToken}`;
+        }
         return client(original);
       }
       // Refresh failed — fall through to the logout handling below.
@@ -267,6 +321,10 @@ client.interceptors.response.use(
 export function isNetworkError(err: unknown): boolean {
   return err instanceof Error && (err as Error & { isNetworkError?: boolean }).isNetworkError === true;
 }
+
+// One-time migration: a browser that still holds the OLD JS-readable refresh token swaps it for HttpOnly cookies right
+// away (the next page load would otherwise keep the readable copy until the access token expires).
+if (typeof window !== 'undefined' && cookieAuthEnabled() && getAuthCookie('refreshToken')) void refreshAccessToken();
 
 export default client;
 

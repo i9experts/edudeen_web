@@ -2,6 +2,7 @@ import { track } from '@/utils/growthTracker';
 import client from '../client';
 import { ENDPOINTS } from '../endpoints';
 import { setAuthCookie, getAuthCookie, deleteAuthCookie } from '@/utils/authCookie';
+import { cookieAuthEnabled, isSessionActive } from '@/utils/authMode';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TOKEN STORAGE — cookie-backed (domain-wide: `.edudeen.com`/`localhost`),
@@ -14,9 +15,16 @@ import { setAuthCookie, getAuthCookie, deleteAuthCookie } from '@/utils/authCook
 // working synchronously with zero changes. See `utils/authCookie.ts`.
 // ─────────────────────────────────────────────────────────────────────────────
 export const TokenStorage = {
-  save(accessToken: string, refreshToken: string, remember = true) {
-    setAuthCookie('accessToken',  accessToken,  remember);
-    setAuthCookie('refreshToken', refreshToken, remember);
+  /** In cookie mode the server keeps the tokens in HttpOnly cookies and sends `null` here: only the readable
+   *  "signed in" marker is stored, and any old JS-readable token cookies from before the switch are removed. */
+  save(accessToken: string | null, refreshToken: string | null, remember = true) {
+    if (accessToken && refreshToken) {
+      setAuthCookie('accessToken',  accessToken,  remember);
+      setAuthCookie('refreshToken', refreshToken, remember);
+    } else if (cookieAuthEnabled()) {
+      deleteAuthCookie('accessToken');
+      deleteAuthCookie('refreshToken');
+    }
     // Read back by the 401 refresh path in `api/client.ts` so a refreshed
     // token pair keeps the same cookie lifetime ("remember me") as login.
     setAuthCookie('authRemember', remember ? '1' : '0', remember);
@@ -47,7 +55,7 @@ export const TokenStorage = {
     if (!u) return null;
     try { return JSON.parse(u) as T; } catch { return null; } // corrupted cookie must not crash the app
   },
-  isLoggedIn()   { return !!getAuthCookie('accessToken'); },
+  isLoggedIn()   { return isSessionActive(); },
   /** Role of the saved session user, or null when unknown. */
   getRole(): string | null {
     try { return (TokenStorage.getUser<{ role?: string }>()?.role as string | undefined) ?? null; } catch { return null; }

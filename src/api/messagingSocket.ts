@@ -1,5 +1,6 @@
 import { io, type Socket } from 'socket.io-client';
 import { getAuthCookie } from '@/utils/authCookie';
+import { cookieAuthEnabled } from '@/utils/authMode';
 import { API_BASE_URL } from '@/api/apiBase';
 
 // Ref-counted singleton: several messaging hooks (conversation list, thread,
@@ -14,6 +15,7 @@ export function acquireMessagingSocket(): Socket {
     const base = API_BASE_URL;
     socket = io(`${base}/messaging`, {
       auth: { token },
+      withCredentials: cookieAuthEnabled(), // cookie session: the HttpOnly cookie rides on the handshake
       transports: ['websocket', 'polling'],
     });
   }

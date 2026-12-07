@@ -1,3 +1,4 @@
+import { cookieAuthEnabled } from '@/utils/authMode';
 import { io, type Socket } from 'socket.io-client';
 import { API_BASE_URL } from '@/api/apiBase';
 import { getAuthCookie } from '@/utils/authCookie';
@@ -29,6 +30,8 @@ function ensureSocket() {
     // Signed in -> the server also puts this socket in its private rooms (own user / stores / admin). The token is
     // re-read on every (re)connect; guests simply send none and only hear public changes.
     auth: (cb) => cb({ token: getAuthCookie('accessToken') ?? undefined }),
+    // Cookie session: the HttpOnly cookie rides on the handshake (JS holds no token).
+    withCredentials: cookieAuthEnabled(),
     transports: ['websocket', 'polling'],
     reconnection: true,
     reconnectionDelay: 1000,

@@ -1,5 +1,6 @@
 import { API_BASE_URL } from '@/api/apiBase';
 import { getActAsSession, getAuthCookie } from '@/utils/authCookie';
+import { authFetchInit, isSessionActive } from '@/utils/authMode';
 
 /**
  * Growth tracking for Edudeen's own funnel and marketing reports. Anonymous: a random visitor id kept in this
@@ -81,10 +82,11 @@ async function flush(final = false) {
   try {
     const s = currentSession();
     const g = final ? {} : await place();
-    const token = getAuthCookie('accessToken');
+    const auth = authFetchInit('POST'); // Bearer for the old session type, cookie + CSRF header for a cookie session, nothing for guests
     void fetch(`${API_BASE_URL}/api/growth/events`, {
       method: 'POST', keepalive: true,
-      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      ...(auth.credentials ? { credentials: auth.credentials } : {}),
+      headers: { 'Content-Type': 'application/json', ...auth.headers },
       body: JSON.stringify({ vid: visitorId(), sid: s.id, ctx: { ...s.ctx, ...g }, events }),
     }).catch(() => undefined);
   } catch { /* tracking must never affect the page */ }
@@ -119,8 +121,7 @@ export function track(type: GrowthEventType, data: Omit<Ev, 'type' | 'at'> = {})
  */
 export function sendAttribution(): void {
   try {
-    const token = getAuthCookie('accessToken');
-    if (!token || getActAsSession()) return;
+    if (!isSessionActive() || getActAsSession()) return;
     let user: { _id?: string; id?: string } | null = null;
     try { user = JSON.parse(getAuthCookie('user') ?? 'null'); } catch { user = null; }
     const who = String(user?._id ?? user?.id ?? 'account');
@@ -128,9 +129,11 @@ export function sendAttribution(): void {
     let first: { ctx: Ctx; at: number } | null = null;
     try { first = JSON.parse(store.get(FIRST_KEY) ?? 'null'); } catch { first = null; }
     const ctx = first?.ctx ?? currentSession().ctx;
+    const auth = authFetchInit('POST');
     void fetch(`${API_BASE_URL}/api/growth/attribution`, {
       method: 'POST', keepalive: true,
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      ...(auth.credentials ? { credentials: auth.credentials } : {}),
+      headers: { 'Content-Type': 'application/json', ...auth.headers },
       body: JSON.stringify({ vid: visitorId(), ctx, firstSeenAt: first?.at }),
     }).then(r => { if (r.ok) store.set(ATTR_KEY, who); }).catch(() => undefined);
   } catch { /* never break sign-in */ }
