@@ -113,7 +113,8 @@ t('stock: 0 ok (warned elsewhere), negative, 2.5, huge, empty, unlimited', () =>
 
 // -- title / class / contact quality (mirrors the API) --
 t('title: 10+ chars, first letter capitalised', () => {
-  assert.ok(titleError('Maths'));
+  assert.equal(titleError('Maths'), null);
+  assert.ok(titleError('   '));
   assert.equal(titleError('Grade 5 Maths Workbook'), null);
   assert.equal(normalizeTitle('  class 5   maths '), 'Class 5 maths');
 });

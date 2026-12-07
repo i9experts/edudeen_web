@@ -6,7 +6,8 @@
  * Class range: REQUIRED for digital products (to publish), optional for physical goods and drafts.
  */
 
-export const MIN_TITLE_LENGTH = 10;
+/** Recommended length (warning only, never blocks). */
+export const MIN_TITLE_LENGTH = 15;
 export const TITLE_SUGGESTION = 'Grade 5 Complete Course Book Set - Publisher Name';
 export const POLICY_LINE = 'Do not put phone numbers, WhatsApp or emails in titles, descriptions or images; all sales must go through Edudeen.';
 
@@ -28,8 +29,15 @@ export function normalizeTitle(raw: unknown): string {
 /** Blocking message, or null. */
 export function titleError(raw: unknown): string | null {
   const len = String(raw ?? '').trim().length;
-  if (len === 0) return 'Enter a title';
-  return len < MIN_TITLE_LENGTH ? `Title needs at least ${MIN_TITLE_LENGTH} characters so buyers know what it is (now ${len}).` : null;
+  return len === 0 ? 'Enter a title' : null;
+}
+
+/** Non-blocking: shorter than the recommended length. */
+export function shortTitleWarning(title: string): string | null {
+  const len = String(title ?? '').trim().length;
+  return len > 0 && len < MIN_TITLE_LENGTH
+    ? `Short title (${len} characters). For better product quality use at least ${MIN_TITLE_LENGTH} characters, e.g. "${TITLE_SUGGESTION}".`
+    : null;
 }
 
 /** Add/Edit form title rule: titleError plus "must start with a capital letter" (the seller fixes it, nothing is silently rewritten). */
@@ -111,7 +119,7 @@ export function singleImageWarning(imageCount?: number | null): string | null {
 }
 
 export function qualityWarnings(title: string, classFrom?: string | null, classTo?: string | null, type?: string | null): string[] {
-  return [vagueTitleWarning(title), titleClassConflict(title, classFrom, classTo), titleTypeConflict(title, type)].filter((w): w is string => !!w);
+  return [vagueTitleWarning(title) ?? shortTitleWarning(title), titleClassConflict(title, classFrom, classTo), titleTypeConflict(title, type)].filter((w): w is string => !!w);
 }
 
 // ── Search visibility (mirror of API searchVisibility in product-quality.util.ts; the list on the SEO page comes from the API) ──
