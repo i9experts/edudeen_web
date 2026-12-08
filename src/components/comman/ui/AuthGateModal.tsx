@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { AlertTriangle, Info, Lock, Mail } from 'lucide-react';
 import { apiLogin, TokenStorage, LastRolePreference, RememberedAccount, type AppRole } from '@/api/services/auth';
@@ -45,6 +45,11 @@ export function AuthGateModal() {
   // this modal exists to avoid, so the submit here is handled by hand instead.
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  // New device: the e-mailed 6-digit code (see API DEVICE_CODE_REQUIRED).
+  const [deviceCodeStep, setDeviceCodeStep] = useState(false);
+  const [deviceCode, setDeviceCode] = useState('');
+  const deviceCodeRef = useRef('');
+  deviceCodeRef.current = deviceCode;
 
   const loginForm = useForm<LoginFormData>(
     loginSchema,
@@ -55,16 +60,25 @@ export function AuthGateModal() {
         setSubmitting(true);
         try {
           setLoginRemember(remember); // cookie mode: tells the server to make the cookies persistent (or session-only)
-          const res = await apiLogin({ email: data.email, password: data.password, role: 'user' });
+          const code = deviceCodeRef.current.trim();
+          const res = await apiLogin({ email: data.email, password: data.password, role: 'user', ...(code ? { deviceCode: code } : {}) });
           const { token, user } = res.data;
           TokenStorage.save(token.accessToken, token.refreshToken, remember);
           TokenStorage.saveUser(user);
           LastRolePreference.set((user.role ?? 'user') as AppRole);
           RememberedAccount.set({ name: (user as { name?: string }).name ?? '', email: data.email, role: 'user', image: null });
           loginForm.reset();
+          setDeviceCodeStep(false); setDeviceCode('');
           resolve();
         } catch (err) {
-          setSubmitError(err instanceof Error ? err.message : 'Invalid credentials. Please try again.');
+          const errCode = (err as { code?: string } | null)?.code;
+          if (errCode === 'DEVICE_CODE_REQUIRED' || errCode === 'DEVICE_CODE_INVALID') {
+            // New device: the API e-mailed a code. Keep the modal open and ask for it.
+            setDeviceCodeStep(true);
+            setSubmitError(errCode === 'DEVICE_CODE_INVALID' && err instanceof Error ? err.message : '');
+          } else {
+            setSubmitError(err instanceof Error ? err.message : 'Invalid credentials. Please try again.');
+          }
         } finally {
           setSubmitting(false);
         }
@@ -169,6 +183,24 @@ export function AuthGateModal() {
                 error={loginForm.errors.password}
                 autoComplete="current-password"
               />
+
+              {deviceCodeStep && (
+                <div>
+                  <Input
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="6-digit sign-in code from your e-mail"
+                    value={deviceCode}
+                    onChange={e => setDeviceCode(e.target.value.replace(/\D/g, ''))}
+                    autoComplete="one-time-code"
+                    maxLength={8}
+                    autoFocus
+                  />
+                  <p className="text-[12px] text-slate mt-1.5">
+                    This looks like a new device, so we e-mailed a code to confirm it is you. It works for 10 minutes.
+                  </p>
+                </div>
+              )}
 
               <div className="flex items-center justify-between mt-0.5">
                 <label className="flex items-center gap-2 text-[12px] text-slate cursor-pointer select-none">

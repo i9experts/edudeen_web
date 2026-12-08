@@ -7,6 +7,7 @@ import { apiRequestPayout, type EarningsSummary, type Payout } from '@/api/servi
 import { apiGetMyKyc, type KycStatus } from '@/api/services/kyc';
 import { formatPrice } from '@/utils/formatPrice';
 import { METHOD_LABEL } from './EarningsParts';
+import { useSellerPasswordPrompt } from '@/hooks/auth/useSellerPasswordPrompt';
 
 type Kyc = KycStatus | 'unknown' | null; // null = still loading, 'unknown' = could not be checked (the server still decides)
 
@@ -85,11 +86,16 @@ function RequestModal({ s, storeId, where, onClose, onSent }: {
     : isPkr && !Number.isInteger(amount) ? 'Enter whole rupees.'
     : '';
 
+  const { ask, dialog: passwordDialog } = useSellerPasswordPrompt();
+
   async function send() {
     if (busyRef.current || fieldError || !s.defaultMethod) return;
     busyRef.current = true; setBusy(true); setError('');
     try {
-      await apiRequestPayout(storeId, amount, s.defaultMethod.id);
+      // Money moves: the password is asked again (cancelled = nothing is sent).
+      const password = await ask('Confirm payout request');
+      if (password === null) return;
+      await apiRequestPayout(storeId, amount, s.defaultMethod.id, undefined, password || undefined);
       onSent(amount);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not request the payout. Please try again.');
@@ -99,6 +105,8 @@ function RequestModal({ s, storeId, where, onClose, onSent }: {
   }
 
   return (
+    <>
+    {passwordDialog}
     <Modal title="Request payout" width={400} onClose={onClose} footer={
       <>
         <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
@@ -121,5 +129,6 @@ function RequestModal({ s, storeId, where, onClose, onSent }: {
         {error && <p role="alert" className="text-[12.5px] text-error m-0">{error}</p>}
       </div>
     </Modal>
+    </>
   );
 }

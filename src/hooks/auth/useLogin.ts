@@ -9,6 +9,10 @@ export function useLogin() {
   const toast = useToast();
   const [loading, setLoading] = useState(false);
   const [error,   setError]   = useState('');
+  // Set when the API asks for the e-mailed code of a NEW device (DEVICE_CODE_REQUIRED / _INVALID).
+  const [deviceCodeStep, setDeviceCodeStep] = useState(false);
+  // Seller with an authenticator app on: the 6-digit app code (or a recovery code) is needed (TOTP_REQUIRED / _INVALID / _REPLAY).
+  const [totpStep, setTotpStep] = useState(false);
 
   // `redirectTo` is the page the user was trying to reach before being
   // bounced to login (see client.ts's 401 interceptor / RequireRole guards,
@@ -38,6 +42,18 @@ export function useLogin() {
       navigate(destination, { replace: true });
     } catch (err) {
       const message = err instanceof Error ? err.message : '';
+      const code = (err as { code?: string } | null)?.code;
+      if (code === 'TOTP_REQUIRED' || code === 'TOTP_INVALID' || code === 'TOTP_REPLAY') {
+        setTotpStep(true);
+        setError(code === 'TOTP_REQUIRED' ? '' : message);
+        return;
+      }
+      if (code === 'DEVICE_CODE_REQUIRED' || code === 'DEVICE_CODE_INVALID') {
+        setDeviceCodeStep(true);
+        // A fresh prompt is a hint, not an error; a wrong/expired code is shown as the error.
+        setError(code === 'DEVICE_CODE_INVALID' ? message : '');
+        return;
+      }
       // A registered-but-unverified account can't sign in until its email is confirmed:
       // send a fresh code and continue on the verify page (which also has Resend).
       if (/not verified/i.test(message)) {
@@ -53,5 +69,8 @@ export function useLogin() {
     }
   }
 
-  return { execute, loading, error };
+  return {
+    execute, loading, error, deviceCodeStep, totpStep,
+    resetDeviceCode: () => { setDeviceCodeStep(false); setTotpStep(false); setError(''); },
+  };
 }

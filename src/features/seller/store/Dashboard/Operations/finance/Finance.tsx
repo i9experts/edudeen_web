@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
+import { useSellerPasswordPrompt } from '@/hooks/auth/useSellerPasswordPrompt';
 import { formatPrice } from '@/utils/formatPrice';
 import { clsx } from 'clsx';
 import { Download, Plus, X, Star, AlertTriangle, CalendarCheck, Handshake } from 'lucide-react';
@@ -63,6 +64,7 @@ function PayoutMethodModal({
   const [setAsDefault, setSetAsDefault] = useState(editing?.isDefault ?? true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const { ask, dialog: passwordDialog } = useSellerPasswordPrompt();
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [confirmRemove, setConfirmRemove] = useState(false);
@@ -91,6 +93,9 @@ function PayoutMethodModal({
   async function handleSave() {
     setError('');
     if (!validate()) return;
+    // Payout details decide where the money goes: ask for the password again (cancelled = nothing is saved).
+    const password = await ask(editing ? 'Confirm payout method change' : 'Confirm new payout method');
+    if (password === null) return;
     setSaving(true);
     const acct = accountNumber.replace(/\s+/g, '');
     const payload = {
@@ -100,8 +105,8 @@ function PayoutMethodModal({
         : { externalAccountId: externalAccountId.trim() }),
     };
     try {
-      if (editing) await apiUpdatePayoutMethod(storeId, editing._id, payload);
-      else await apiAddPayoutMethod(storeId, payload);
+      if (editing) await apiUpdatePayoutMethod(storeId, editing._id, payload, password || undefined);
+      else await apiAddPayoutMethod(storeId, payload, password || undefined);
       onSaved();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save payout method.');
@@ -112,9 +117,11 @@ function PayoutMethodModal({
 
   async function handleRemove() {
     if (!editing) return;
+    const password = await ask('Confirm removing this payout method');
+    if (password === null) { setConfirmRemove(false); return; }
     setRemoving(true); setError('');
     try {
-      await apiDeletePayoutMethod(storeId, editing._id);
+      await apiDeletePayoutMethod(storeId, editing._id, password || undefined);
       onSaved();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to remove payout method.');
@@ -131,6 +138,7 @@ function PayoutMethodModal({
 
   return (
     <Modal title={editing ? 'Edit Payout Method' : 'Add Payout Method'} width={420} onClose={onClose}>
+      {passwordDialog}
       <div className="flex flex-col gap-3">
         {error && <p className="text-[12px] text-error">{error}</p>}
         <div className="flex gap-2">
@@ -300,6 +308,7 @@ export function StoreFinance() {
   const [editingMethod, setEditingMethod] = useState<PayoutMethod | null>(null);
   const [selectedPayoutId, setSelectedPayoutId] = useState<string | null>(null);
   const [deletingMethodId, setDeletingMethodId] = useState<string | null>(null);
+  const { ask: askMainPassword, dialog: mainPasswordDialog } = useSellerPasswordPrompt();
   const [deleteMethodBusy, setDeleteMethodBusy] = useState(false);
   const [deleteMethodError, setDeleteMethodError] = useState('');
   const txRef = useRef<HTMLDivElement>(null);
@@ -368,17 +377,26 @@ export function StoreFinance() {
   }
 
   async function handleSetDefaultMethod(methodId: string) {
-    await apiSetDefaultPayoutMethod(storeId, methodId);
-    setMethods((await apiGetPayoutMethods(storeId)) ?? []);
-    loadSummary();
+    const password = await askMainPassword('Confirm default payout method');
+    if (password === null) return;
+    try {
+      await apiSetDefaultPayoutMethod(storeId, methodId, password || undefined);
+      setMethods((await apiGetPayoutMethods(storeId)) ?? []);
+      loadSummary();
+    } catch (err) {
+      // e.g. wrong password: tell the seller instead of an unhandled error
+      window.alert(err instanceof Error ? err.message : 'Could not change the default payout method.');
+    }
   }
 
   async function confirmDeleteMethod() {
     if (!deletingMethodId) return;
+    const password = await askMainPassword('Confirm removing this payout method');
+    if (password === null) return;
     setDeleteMethodBusy(true);
     setDeleteMethodError('');
     try {
-      await apiDeletePayoutMethod(storeId, deletingMethodId);
+      await apiDeletePayoutMethod(storeId, deletingMethodId, password || undefined);
       setMethods((await apiGetPayoutMethods(storeId)) ?? []);
       setDeletingMethodId(null);
       loadSummary();
@@ -468,6 +486,7 @@ export function StoreFinance() {
   return (
     <>
       {header}
+      {mainPasswordDialog}
       <div className="px-4 md:px-8 pt-6 pb-10 flex flex-col gap-6">
 
         {ready && currencyOptions.length > 1 && (

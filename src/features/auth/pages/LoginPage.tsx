@@ -90,10 +90,18 @@ export function LoginPage() {
     { email: remembered?.email ?? '', password: '' },
     {
       onSubmit: async (data: LoginFormData) => {
-        await login.execute({ email: data.email, password: data.password, role }, redirectTo);
+        const code = deviceCodeRef.current.trim();
+        // The same box carries whichever code the server asked for: authenticator/recovery code or the e-mailed device code.
+        const codeField = code ? (totpStepRef.current ? { totp: code } : { deviceCode: code }) : {};
+        await login.execute({ email: data.email, password: data.password, role, ...codeField }, redirectTo);
       },
     },
   );
+  const [deviceCode, setDeviceCode] = useState('');
+  const deviceCodeRef = useRef('');
+  deviceCodeRef.current = deviceCode;
+  const totpStepRef = useRef(false);
+  totpStepRef.current = login.totpStep;
 
   // Already signed in — send them to wherever they actually belong instead
   // of showing a login form to someone who doesn't need one.
@@ -335,6 +343,43 @@ export function LoginPage() {
                   </button>
                 }
               />
+              {(login.deviceCodeStep || login.totpStep) && (
+                <motion.div className="mt-3" {...fadeSlide}>
+                  <Input
+                    id="login-device-code"
+                    label={login.totpStep ? 'Authenticator code' : 'Sign-in code'}
+                    type="text"
+                    inputMode={login.totpStep ? 'text' : 'numeric'}
+                    autoComplete="one-time-code"
+                    maxLength={login.totpStep ? 12 : 8}
+                    placeholder={login.totpStep ? '6-digit code from your app' : '6-digit code from your e-mail'}
+                    value={deviceCode}
+                    // Authenticator step also accepts a one-time recovery code (letters + digits).
+                    onChange={e => setDeviceCode(login.totpStep ? e.target.value.replace(/\s/g, '') : e.target.value.replace(/\D/g, ''))}
+                    onKeyDown={e => e.key === 'Enter' && handleSubmit()}
+                    autoFocus
+                  />
+                  {login.totpStep ? (
+                    <p className="text-[12px] text-slate mt-1.5">
+                      Open your authenticator app and enter the current 6-digit code. Lost your phone? Use one of your recovery codes.
+                    </p>
+                  ) : (
+                    <>
+                      <p className="text-[12px] text-slate mt-1.5">
+                        This looks like a new device, so we e-mailed a code to confirm it is you. It works for 10 minutes.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => { setDeviceCode(''); deviceCodeRef.current = ''; void handleSubmit(); }}
+                        disabled={login.loading}
+                        className="mt-1 bg-transparent border-none p-0 text-[12px] font-semibold text-brand-royal cursor-pointer hover:underline"
+                      >
+                        Send a new code
+                      </button>
+                    </>
+                  )}
+                </motion.div>
+              )}
               <div className="flex justify-end mt-2">
                 <Button variant="link" size="sm" to={'/forgot-password'}>
                   Forgot password?

@@ -8,6 +8,7 @@ import { getAuthCookie, setAuthCookie, deleteAuthCookie, getActAsSession, endAct
 import { API_BASE_URL, API_URL_MISSING } from './apiBase';
 import { promptReauth, rememberedReauth, forgetReauth } from './reauthPrompt';
 import { noteLocalWrite } from './realtime';
+import { getDeviceId, wantsDeviceId } from '@/utils/deviceId';
 import { cookieAuthEnabled, csrfToken, hasSessionMarker, isSessionPath, rememberHeader } from '@/utils/authMode';
 
 // Endpoints where a 401 means "this specific attempt was rejected" (wrong
@@ -28,6 +29,8 @@ const AUTH_ATTEMPT_PATHS = [
   // Team invitation page: wrong password for the existing account is shown inline on the page.
   '/api/store-team/accept-existing',
   '/api/store-team/accept-new',
+  // Seller two-step sign-in: a wrong password or code is shown inline, never a logout.
+  '/api/auth/2fa/',
 ];
 
 // ── Axios instance ────────────────────────────────────────────────────────────
@@ -78,6 +81,10 @@ client.interceptors.request.use(
       const csrf = csrfToken();
       if (csrf && !/^(get|head|options)$/i.test(config.method ?? 'get')) config.headers['X-CSRF-Token'] = csrf;
     }
+    if (config.headers && wantsDeviceId(config.url)) {
+      const deviceId = getDeviceId();
+      if (deviceId) config.headers['X-Device-Id'] = deviceId;
+    }
     // Let browser set multipart/form-data boundary automatically for FormData
     if (config.data instanceof FormData && config.headers) {
       delete config.headers['Content-Type'];
@@ -116,6 +123,8 @@ function refreshAccessToken(): Promise<string | null> {
 
   const refreshCall = () => {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    const deviceId = getDeviceId();
+    if (deviceId) headers['X-Device-Id'] = deviceId;
     if (cookieMode) {
       headers['X-Auth-Mode'] = 'cookie';
       headers['X-Auth-Remember'] = rememberHeader();

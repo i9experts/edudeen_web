@@ -18,9 +18,11 @@ export interface ModalProps {
   fullHeightMobile?: boolean;
   /** Detail drawer: full-screen sheet below sm, a right-edge panel (full height, slides in) from sm up. */
   drawer?: boolean;
+  /** Opens above another open dialog. */
+  stacked?: boolean;
 }
 
-export function Modal({ title, onClose, children, footer, width = 440, mobileSheet = false, fullHeightMobile = false, drawer = false }: ModalProps) {
+export function Modal({ title, onClose, children, footer, width = 440, mobileSheet = false, fullHeightMobile = false, drawer = false, stacked = false }: ModalProps) {
   const titleId = useId();
 
   const style: CSSProperties = mobileSheet || drawer
@@ -30,6 +32,7 @@ export function Modal({ title, onClose, children, footer, width = 440, mobileShe
   return (
     <DialogShell
       onClose={onClose}
+      stacked={stacked}
       align={drawer ? 'end-mobile' : mobileSheet ? 'bottom-mobile' : 'center'}
       ariaLabelledBy={titleId}
       className={clsx(drawer ? 'max-sm:h-[100dvh] max-sm:max-h-[100dvh] sm:max-h-[100dvh] sm:max-w-[var(--modal-w)]' : 'max-h-[90dvh]', mobileSheet && !drawer && 'max-w-full sm:max-w-[var(--modal-w)]', mobileSheet && fullHeightMobile && 'max-sm:h-[100dvh] max-sm:max-h-[100dvh]')}

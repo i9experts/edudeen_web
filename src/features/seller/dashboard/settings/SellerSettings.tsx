@@ -5,6 +5,8 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { useGetProfile, invalidateProfileCache } from '@/hooks/auth/useGetProfile';
 import { useEditProfile } from '@/hooks/auth/useEditProfile';
 import { useChangePassword } from '@/hooks/auth/useChangePassword';
+import { SignedInDevices } from '@/components/comman/ui/SignedInDevices';
+import { SellerTwoFactor } from './SellerTwoFactor';
 import { PASSWORD_RULES_TEXT } from '@/api/services/users';
 import { useUpload } from '@/hooks/upload/useUpload';
 import { useMyStores } from '@/hooks/store/useMyStores';
@@ -13,7 +15,7 @@ import { TokenStorage } from '@/api/services/auth';
 import { Modal, Button, NotificationsPanel } from '@/components/comman/ui';
 import { DeleteAccountFields, EMPTY_DELETE_FORM, canSubmitDelete, type DeleteAccountForm } from '@/components/comman/ui/DeleteAccountFields';
 import {
-  User, KeyRound, Bell,
+  User, KeyRound, Bell, ShieldCheck,
   Trash2, Camera, Settings, Check, Loader2, Eye, EyeOff, ChevronLeft, ChevronRight, type LucideIcon,
 } from 'lucide-react';
 import { StorePageHeader } from '@/components/layouts/StoreLayout';
@@ -34,7 +36,7 @@ const SETTINGS_NAV: { group: string; isDanger?: boolean; items: { id: SettingSec
     items: [
       { id: 'profile',         label: 'Profile',          Icon: User           },
       { id: 'email-password',  label: 'Email & Password', Icon: KeyRound       },
-      // Two-Factor Auth hidden until it's actually built (it was a "coming soon" placeholder).
+      { id: 'two-factor',      label: 'Two-step sign-in', Icon: ShieldCheck    },
       { id: 'notifications',   label: 'Notifications',    Icon: Bell           },
     ],
   },
@@ -490,13 +492,18 @@ export function SellerSettings() {
               </div>
             )}
 
+            {/* Signed-in devices: next to the password, same section */}
+            {active === 'email-password' && <SignedInDevices className="mt-5" />}
+
+            {active === 'two-factor' && <SellerTwoFactor />}
+
             {/* Notifications section */}
             {active === 'notifications' && (
               <NotificationsPanel />
             )}
 
             {/* Other sections */}
-            {active !== 'profile' && active !== 'email-password' && active !== 'notifications' && (
+            {active !== 'profile' && active !== 'email-password' && active !== 'two-factor' && active !== 'notifications' && (
               <div className="bg-white border border-bone rounded-[10px] px-4 sm:px-[26px] py-6">
                 <div className="flex flex-col items-center justify-center py-[60px] text-center">
                   <div className="text-slate mb-[14px]">

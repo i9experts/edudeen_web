@@ -198,8 +198,10 @@ export interface LoginPayload {
   role:     AppRole;
   /** Staff accounts: authenticator or recovery code. */
   totp?:    string;
+  /** New device: the 6-digit code e-mailed after the first attempt. */
+  deviceCode?: string;
 }
-interface LoginUser   { id: string; name: string; email: string; role: AppRole; image: string | null }
+interface LoginUser  { id: string; name: string; email: string; role: AppRole; image: string | null }
 interface AuthTokens  { accessToken: string; refreshToken: string }
 interface LoginData   { user: LoginUser; token: AuthTokens }
 

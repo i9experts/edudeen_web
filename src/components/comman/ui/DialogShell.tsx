@@ -18,6 +18,8 @@ export interface DialogShellProps {
   ariaLabelledBy?: string;
   /** Extra keydown handling on the dialog panel itself (e.g. arrow-key navigation) — on top of the Escape-to-close the focus trap already provides. */
   onKeyDown?: (e: KeyboardEvent<HTMLDivElement>) => void;
+  /** Opens above another dialog (e.g. a password check raised from inside a form dialog). */
+  stacked?: boolean;
 }
 
 /**
@@ -26,14 +28,15 @@ export interface DialogShellProps {
  * those previously reimplemented this exact shell independently. Callers
  * still own their own header/body/footer markup via `children`.
  */
-export function DialogShell({ onClose, children, align = 'center', className, style, ariaLabel, ariaLabelledBy, onKeyDown }: DialogShellProps) {
+export function DialogShell({ onClose, children, align = 'center', className, style, ariaLabel, ariaLabelledBy, onKeyDown, stacked }: DialogShellProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(dialogRef, onClose);
 
   return (
     <div
       className={clsx(
-        'fixed inset-0 z-[9999] flex justify-center',
+        'fixed inset-0 flex justify-center',
+        stacked ? 'z-[10000]' : 'z-[9999]',
         align === 'bottom'        ? 'items-end p-0'
         : align === 'bottom-mobile' ? 'items-end sm:items-center p-0 sm:p-4'
         : align === 'end-mobile'    ? 'items-end sm:items-stretch sm:justify-end p-0'

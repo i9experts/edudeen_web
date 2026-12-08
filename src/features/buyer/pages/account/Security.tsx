@@ -4,8 +4,9 @@ import { clsx } from 'clsx';
 import { AuthContext, apiResendOtp, type AppRole } from '@/api/services/auth';
 import { Shield, Mail, Check, Loader2, KeyRound, Eye, EyeOff } from 'lucide-react';
 import { useGetProfile } from '@/hooks/auth/useGetProfile';
-import { apiChangePassword, apiLogoutOtherDevices, validateNewPassword, PASSWORD_RULES_TEXT } from '@/api/services/users';
+import { apiChangePassword, validateNewPassword, PASSWORD_RULES_TEXT } from '@/api/services/users';
 import { Card, PageHeader, Badge, SkeletonBox } from '@/components/comman/ui';
+import { SignedInDevices } from '@/components/comman/ui/SignedInDevices';
 import { DeleteAccountSection } from './DeleteAccountSection';
 
 const INPUT_CLS = 'w-full py-[11px] px-[14px] text-[13px] border border-bone rounded-[10px] outline-none text-charcoal bg-white box-border focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/10 transition-colors';
@@ -46,8 +47,6 @@ export function Security() {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [loggingOut, setLoggingOut] = useState(false);
-  const [logoutMsg, setLogoutMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pwSaving, setPwSaving] = useState(false);
   const [pwError, setPwError] = useState('');
   const [badPw, setBadPw] = useState<'current' | 'new' | 'confirm' | null>(null);
@@ -107,19 +106,6 @@ export function Security() {
       if (/current|incorrect|wrong/i.test(msg)) flag('current');
     } finally {
       setPwSaving(false);
-    }
-  };
-
-  const handleLogoutOthers = async () => {
-    setLogoutMsg(null);
-    setLoggingOut(true);
-    try {
-      await apiLogoutOtherDevices();
-      setLogoutMsg({ ok: true, text: 'Signed out of all other devices. This device stays signed in.' });
-    } catch (err) {
-      setLogoutMsg({ ok: false, text: err instanceof Error ? err.message : 'Could not sign out other devices.' });
-    } finally {
-      setLoggingOut(false);
     }
   };
 
@@ -248,27 +234,7 @@ export function Security() {
           </div>
         </div>
       </Card>
-      <Card padding="none" className="rounded-2xl overflow-hidden">
-        <div className="p-6 flex items-center gap-4 flex-wrap">
-          <div className="flex-1 min-w-[220px]">
-            <p className="text-[13px] font-bold text-charcoal">Signed in on other devices?</p>
-            <p className="text-[12px] text-slate mt-1">Sign out everywhere else. You stay signed in on this device.</p>
-            {logoutMsg && <p className={clsx('text-[12px] mt-2 font-medium', logoutMsg.ok ? 'text-success' : 'text-error')}>{logoutMsg.text}</p>}
-          </div>
-          <button
-            type="button"
-            onClick={handleLogoutOthers}
-            disabled={loggingOut}
-            className={clsx(
-              'px-5 py-[10px] rounded-[10px] text-[13px] font-semibold border border-bone bg-white text-charcoal flex items-center gap-2',
-              loggingOut ? 'cursor-wait opacity-70' : 'cursor-pointer hover:border-brand-orange',
-            )}
-          >
-            {loggingOut && <Loader2 size={13} className="animate-spin" />}
-            Log out of all other devices
-          </button>
-        </div>
-      </Card>
+      <SignedInDevices />
       <DeleteAccountSection />
     </div>
   );
