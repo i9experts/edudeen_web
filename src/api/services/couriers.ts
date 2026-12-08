@@ -9,6 +9,9 @@ export interface BookedShipment {
   trackingUrl: string | null;
   labelUrl: string | null;
   codAmount: number;
+  /** PostEx: print the airway bill through Edudeen and bring the parcel to the warehouse. */
+  airwayBill?: boolean;
+  dropOff?: string | null;
 }
 
 /** GET /api/couriers: which courier integrations are set up (manual tracking is always available). */

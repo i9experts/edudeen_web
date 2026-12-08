@@ -17,6 +17,7 @@ import {
 import { AccountSelect, Card, DateField, ErrorBox, Tile } from './acctShared';
 import { errMsg, useAcctRights } from './acctUtils';
 import { RemittanceStatusPill } from './codShared';
+import { PostexPayoutStrip } from '../postex/PostexPayoutStrip';
 
 /** Courier cash-on-delivery statements (prepare -> approve -> posted) and the COD still with couriers. */
 export function AdminCodRemittances() {
@@ -40,6 +41,7 @@ export function AdminCodRemittances() {
         </div>
       </div>
       <div className="px-4 sm:px-7 py-4 flex flex-col gap-4">
+        {tab === 'remittances' && <PostexPayoutStrip />}
         {tab === 'remittances' ? <RemittanceList status={sp.get('status') ?? ''} /> : <Outstanding />}
       </div>
       {adding && <NewRemittance onClose={() => setAdding(false)} />}

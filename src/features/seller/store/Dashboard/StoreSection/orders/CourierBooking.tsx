@@ -2,6 +2,7 @@
 import { PackagePlus } from 'lucide-react';
 import { Button } from '@/components/comman/ui';
 import { apiBookCourierShipment, apiListCouriers, type BookedShipment, type CourierOption } from '@/api/services/couriers';
+import { DropOffNote, PrintAirwayBill } from './PostexParcel';
 
 interface Props {
   orderId: string;
@@ -68,7 +69,14 @@ export function CourierBooking({ orderId, storeId, existing, quoted, onBooked }:
           Booked. Tracking number <b>{tracking}</b>
           {label && <> · <a href={label} target="_blank" rel="noopener noreferrer" className="text-brand-orange underline">Print label</a></>}
         </p>
-      ) : (
+      ) : null}
+      {booked?.airwayBill && tracking && (
+        <div className="flex flex-col gap-2">
+          <PrintAirwayBill storeId={storeId} orderId={orderId} trackingNumber={tracking} />
+          <DropOffNote address={booked.dropOff ?? null} />
+        </div>
+      )}
+      {!tracking && (
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-[12px] text-slate flex flex-col gap-1">
             Courier

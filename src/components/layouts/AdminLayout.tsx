@@ -43,6 +43,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { id: 'leads',         Icon: UserPlus,        label: 'Store approvals', path: '/admin/leads'     },
   { id: 'operations',    Icon: Gauge,           label: 'Operations',      path: '/admin/operations'    },
   { id: 'dispatch',      Icon: Truck,           label: 'Dispatch board',  path: '/admin/dispatch'      },
+  { id: 'postex',        Icon: Package,         label: 'PostEx',          path: '/admin/postex'        },
   { id: 'riders',        Icon: Bike,            label: 'Riders',          path: '/admin/riders'        },
   { id: 'seller-credit', Icon: HandCoins,       label: 'Seller credit',   path: '/admin/seller-credit' },
   { id: 'stores',        Icon: Building2,       label: 'Stores',          path: '/admin/stores'        },
@@ -118,7 +119,7 @@ interface AdminModule {
 // nothing to expand for a "section" that's really just one page.
 export const ADMIN_MODULES: AdminModule[] = [
   { id: 'overview',  label: 'Overview',             Icon: LayoutDashboard, ids: ['overview'] },
-  { id: 'sellers',   label: 'Sellers',              Icon: Building2,       ids: ['dispatch', 'riders', 'seller-credit', 'operations', 'stores', 'my-stores', 'team-performance'] },
+  { id: 'sellers',   label: 'Sellers',              Icon: Building2,       ids: ['dispatch', 'postex', 'riders', 'seller-credit', 'operations', 'stores', 'my-stores', 'team-performance'] },
   { id: 'commerce',  label: 'Commerce',             Icon: Store,           ids: ['orders', 'trust', 'marketplace', 'categories', 'refunds', 'shipping-zones', 'platform-plans', 'premium', 'ar-studio'] },
   { id: 'people',    label: 'Users & Communication', Icon: Users,          ids: ['users', 'leads', 'moderation', 'messages', 'collaboration'] },
   { id: 'growth',    label: 'Growth',                Icon: TrendingUp,     ids: ['marketing', 'email-alerts', 'picks', 'learning-paths', 'seo', 'ai-studio'] },

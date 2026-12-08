@@ -2,6 +2,7 @@ import client from '../client';
 import type { OrderTrust } from './trust';
 import { ENDPOINTS } from '../endpoints';
 import type { PublicStoreProduct } from './store';
+import type { PostexShipment } from './postex';
 
 // ── Education taxonomy ──────────────────────────────────────────────────────────
 
@@ -809,7 +810,7 @@ export interface SellerOrderDetail {
   /** Stored money breakdown for this package (API never recalculates). */
   amounts?:        { pricesHidden: boolean; currency: string; itemsSubtotal?: number; deliveryCharge?: number; buyerPays?: number; earnings?: { amount: number; currency: string } | null };
   /** Set when the shipment was booked through a courier integration. */
-  shipment?:       { courier: string | null; trackingNumber: string | null; labelUrl: string | null; bookedAt: string | null } | null;
+  shipment?:       PostexShipment | null;
   /** How the delivery charge was priced at checkout; booking is locked to this courier. */
   shippingCourier?: { courier: string | null; service: string | null; etaDays: number | null; source: 'live' | 'slab' | 'zone' | 'self' } | null;
   giftMessage?:    string | null;

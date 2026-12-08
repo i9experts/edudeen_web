@@ -198,6 +198,7 @@ const AdminStores        = lazy(() => named(import('@/features/admin/pages/Admin
 const AdminMyStores      = lazy(() => named(import('@/features/admin/pages/AdminMyStores'),                     'AdminMyStores'));
 const AdminOperations    = lazy(() => named(import('@/features/admin/pages/AdminOperations'),                   'AdminOperations'));
 const AdminDispatch      = lazy(() => named(import('@/features/admin/pages/AdminDispatch'),                     'AdminDispatch'));
+const AdminPostex        = lazy(() => named(import('@/features/admin/pages/postex/AdminPostex'),                'AdminPostex'));
 const AdminRiders        = lazy(() => named(import('@/features/admin/pages/AdminRiders'),                       'AdminRiders'));
 const AdminSellerCredit  = lazy(() => named(import('@/features/admin/pages/AdminSellerCredit'),                 'AdminSellerCredit'));
 const RiderApp           = lazy(() => named(import('@/features/rider/RiderApp'),                                'RiderApp'));
@@ -557,6 +558,7 @@ const mainRouter = createBrowserRouter([
           { path: 'my-stores',    element: <RequirePermission nav="my-stores"><RequireRole role="admin"><AdminMyStores /></RequireRole></RequirePermission> },
           { path: 'operations',   element: <RequirePermission nav="operations"><RequireRole role="admin"><AdminOperations /></RequireRole></RequirePermission> },
           { path: 'dispatch',     element: <RequirePermission nav="dispatch"><RequireRole role="admin"><AdminDispatch /></RequireRole></RequirePermission> },
+          { path: 'postex',       element: <RequirePermission nav="postex"><RequireRole role="admin"><AdminPostex /></RequireRole></RequirePermission> },
           { path: 'riders',       element: <RequirePermission nav="riders"><RequireRole role="admin"><AdminRiders /></RequireRole></RequirePermission> },
           { path: 'seller-credit', element: <RequirePermission nav="seller-credit"><RequireRole role="admin"><AdminSellerCredit /></RequireRole></RequirePermission> },
           { path: 'operations/:storeId', element: <RequirePermission nav="operations"><RequireRole role="admin"><AdminOperationsStore /></RequireRole></RequirePermission> },

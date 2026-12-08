@@ -8,6 +8,7 @@ import { apiGetSellerOrderDetail, type SellerOrder, type SellerOrderDetail } fro
 import { formatPrice } from '@/utils/formatPrice';
 import { CodRiskBadge } from '@/components/ai/CodRiskBadge';
 import { CourierBooking } from './CourierBooking';
+import { PostexParcel } from './PostexParcel';
 import { OrderHoldBanner } from './OrderHoldBanner';
 import { OrderIdCopy } from './OrderIdCopy';
 import { ShipFields, EMPTY_SHIP_FORM, nextShipForm } from './ShipFields';
@@ -329,6 +330,10 @@ export function OrderDetailModal({ order, storeId, onClose, onUpdated, onOpenOrd
               </Row>
             )}
           </section>
+        )}
+
+        {detail?.shipment?.courier === 'postex' && detail.shipment.trackingNumber && (
+          <PostexParcel storeId={storeId} orderId={order.orderId} shipment={detail.shipment} />
         )}
 
         {canShip(order) && (
