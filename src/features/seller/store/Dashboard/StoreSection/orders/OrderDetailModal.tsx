@@ -375,7 +375,7 @@ export function OrderDetailModal({ order, storeId, onClose, onUpdated, onOpenOrd
         {cancelling && canCancel(order) && (
           <section className="rounded-xl border border-bone p-3 flex flex-col gap-2">
             <p className="text-[13px] font-semibold text-carbon">Cancel this order?</p>
-            <p className="text-[12px] text-slate">The buyer is told and refunded. Cancellations by the seller count in your Store Health.</p>
+            <p className="text-[12px] text-slate">The buyer is told, and refunded if they already paid. Cancellations by the seller count in your Store Health.</p>
             <Input label="Reason for the buyer" value={cancelReason} onChange={e => setCancelReason(e.target.value)} maxLength={200} />
             <div className="flex gap-2 justify-end">
               <Button variant="outline" size="sm" onClick={() => { setCancelling(false); setError(''); }} disabled={!!busy}>Keep order</Button>

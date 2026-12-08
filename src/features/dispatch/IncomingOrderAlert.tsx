@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BellRing, PackageCheck, Truck, Volume2, X } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
+import { BellRing,PackageCheck, Truck, Volume2, X } from 'lucide-react';
 import { Modal } from '@/components/comman/ui/Modal';
 import { Button } from '@/components/comman/ui/Button';
 import { useToast } from '@/contexts/ToastContext';
@@ -117,7 +118,9 @@ export function IncomingOrderAlert() {
     return () => { window.clearInterval(id); window.removeEventListener('resize', measure); window.removeEventListener('scroll', measure, true); };
   }, []);
 
-  const bar = !hideBar && (!enabled || !soundOn) && (
+  // Product forms have Next / Save buttons low on the page: never cover them with this prompt.
+  const onProductForm = /\/products\/(add|edit|bulk|import)/.test(useLocation().pathname);
+  const bar = !hideBar && !onProductForm && (!enabled || !soundOn) && (
     <div style={avoid ? { bottom: avoid } : undefined} className="fixed z-[60] bottom-20 lg:bottom-5 right-4 left-4 sm:left-auto sm:w-[380px] rounded-xl border border-bone bg-white shadow-[0_12px_40px_-12px_rgba(21,45,67,0.35)] p-3.5 flex items-start gap-3" role="region" aria-label="Order alerts">
       <span className="size-9 shrink-0 rounded-full bg-brand-pale-orange text-brand-orange flex items-center justify-center"><BellRing size={17} /></span>
       <div className="flex-1 min-w-0">

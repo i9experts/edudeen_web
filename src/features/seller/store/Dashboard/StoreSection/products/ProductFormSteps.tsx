@@ -164,7 +164,7 @@ export function ProductFormSteps(p: ProductFormStepsProps) {
         <Block title="The basics" need="required" hint="A clear title and an honest description help buyers decide quickly.">
           <div className="flex flex-col gap-4">
             <F label="Product title" req htmlFor="ap-name" hint="Say what it is and who it's for — e.g. age or level.">
-              <input id="ap-name" value={cur.name} onChange={e => set('name', e.target.value)}
+              <input id="ap-name" value={cur.name} maxLength={200} onChange={e => set('name', e.target.value)}
                 onBlur={() => { const t = cur.name.replace(/\s+/g, ' ').trim(); if (t !== cur.name) set('name', t); }}
                 placeholder={pType === 'physical' ? 'e.g. Wooden Arabic Alphabet Puzzle (ages 3–6)' : 'e.g. My Purposeful Learning Week — printable planner'}
                 className={inp} />
