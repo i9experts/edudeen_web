@@ -15,13 +15,7 @@ import { apiGetTrendingSearches } from '@/api/services/search';
 import { useT } from '@/contexts/languageCtx';
 import { EDUCATION_LEVELS } from '@/api/services/product';
 import { CURRICULA, CURRICULUM_LABEL } from '@/constants/learning';
-import { CLASS_LEVELS, canonicalClass, classIndex, classLabel, isClassValue } from '@/constants/classLevels';
-
-/** "Class 1-2" for a band, else "Class 3 - Class 5" style fallback for non-numbered classes (O Level etc.). */
-const classBandLabel = (from: string, to: string) => {
-  const n = (v: string) => (v.startsWith('class-') ? v.slice(6) : null);
-  return n(from) && n(to) ? `Class ${n(from)}–${n(to)}` : `${classLabel(from)} – ${classLabel(to)}`;
-};
+import { CLASS_LEVELS, canonicalClass, classLabel, isClassValue } from '@/constants/classLevels';
 import { useBrowsePath } from './browsePathCtx';
 import { browsePath } from '@/utils/browsePath';
 import { ShoppingForBar } from '@/features/buyer/components/ShoppingForBar';
@@ -64,9 +58,10 @@ function useBrowseState() {
     q: (params.get('search') ?? params.get('q') ?? '').trim(),
     cat: params.get('cat') ?? '',
     grade: params.get('grade') ?? '',
-    cls: pretty ? pretty.cls : isClassValue(params.get('class')) ? (params.get('class') as string) : '',
-    // End of a class band (?class=class-3&classTo=class-5); only valid after the start class, not on /browse/:class paths.
-    clsTo: !pretty && isClassValue(params.get('class')) && isClassValue(params.get('classTo')) && classIndex(params.get('classTo')) > classIndex(params.get('class')) ? (params.get('classTo') as string) : '',
+    // One or several classes: ?class=class-1,class-2,class-3 (each one is its own filter chip). /browse/:class paths hold one.
+    classes: pretty ? [pretty.cls] : Array.from(new Set((params.get('class') ?? '').split(',').map(s => s.trim()).filter(isClassValue))).slice(0, 18),
+    /** The first selected class (single-class dropdowns, child pre-selection). */
+    cls: pretty ? pretty.cls : (((params.get('class') ?? '').split(',').map(s => s.trim()).find(isClassValue)) ?? ''),
     type: params.get('type') ?? '',
     format: (params.get('format') === 'course' ? 'course' : '') as 'course' | '',
     min: num(params.get('min')),
@@ -85,7 +80,6 @@ function useBrowseState() {
     if (pretty && 'class' in patch) {
       // Changing / clearing the class leaves the pretty path: another class -> its own pretty URL, none -> the plain category view.
       const next = new URLSearchParams(params);
-      next.delete('classTo');
       for (const [k, v] of Object.entries(patch)) {
         if (k === 'class') continue;
         if (v === undefined || v === null || v === '' || v === false) next.delete(k);
@@ -93,10 +87,13 @@ function useBrowseState() {
       }
       if (!keepPage) next.delete('page');
       const newCls = typeof patch.class === 'string' && isClassValue(patch.class) ? patch.class : '';
+      // Several classes picked: leave the pretty path and keep them as ?class=a,b (+ the category).
+      const multi = typeof patch.class === 'string' && patch.class.includes(',') ? patch.class : '';
+      if (multi) next.set('class', multi);
       if (!newCls && pretty.subject) next.set('category', pretty.subject);
       const qs = next.toString();
       const base = newCls ? browsePath(newCls, pretty.subject) : '/';
-      navigate(`${base}${qs ? `?${qs}` : (!newCls && !pretty.subject ? '?browse=1' : '')}`, replace ? { replace: true } : undefined);
+      navigate(`${base}${qs ? `?${qs}` : (!newCls && !pretty.subject && !multi ? '?browse=1' : '')}`, replace ? { replace: true } : undefined);
       return;
     }
     setParams(prev => {
@@ -105,8 +102,6 @@ function useBrowseState() {
         if (v === undefined || v === null || v === '' || v === false) next.delete(k);
         else next.set(k, v === true ? '1' : String(v));
       }
-      // Picking / clearing a single class ends any class band.
-      if ('class' in patch && !('classTo' in patch)) next.delete('classTo');
       if (!keepPage) next.delete('page');
       return next;
     }, replace ? { replace: true } : undefined);
@@ -202,8 +197,7 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
       sortBy: state.sort || undefined,
       curriculum: state.board || undefined,
       age: state.age,
-      classValue: state.cls || undefined,
-      classTo: state.clsTo || undefined,
+      classValue: state.classes.length ? state.classes.join(',') : undefined,
       format: state.format || undefined,
       exact: state.exact,
       page: state.page,
@@ -235,7 +229,7 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
       .catch(err => { if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load resources.'); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [state.q, effectiveCategory, state.type, state.grade, state.min, maxPrice, state.free, state.rating, state.sort, state.board, state.age, state.cls, state.clsTo, state.format, state.exact, state.page, reload, fixedGrade, subjectsKey]);
+  }, [state.q, effectiveCategory, state.type, state.grade, state.min, maxPrice, state.free, state.rating, state.sort, state.board, state.age, state.classes.join(','), state.format, state.exact, state.page, reload, fixedGrade, subjectsKey]);
 
   // Back to the top of the results when the page number changes.
   useEffect(() => { window.document.getElementById('browse-top')?.scrollIntoView({ block: 'start' }); }, [state.page]);
@@ -272,7 +266,12 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
     ...(showCategoryFilter && state.cat ? [{ key: 'cat', label: catName ?? 'Category', clear: () => update({ cat: undefined }) }] : []),
     ...(state.board ? [{ key: 'board', label: CURRICULUM_LABEL[state.board] ?? state.board, clear: () => update({ board: undefined }) }] : []),
     ...(state.age != null ? [{ key: 'age', label: `For age ${state.age}`, clear: () => update({ age: undefined }) }] : []),
-    ...(state.cls ? [{ key: 'class', label: activeChild && state.cls === canonicalClass(activeChild.gradeLabel) ? `${t('For')} ${activeChild.name} (${classLabel(state.cls)})` : state.clsTo ? classBandLabel(state.cls, state.clsTo) : classLabel(state.cls), clear: () => update({ class: undefined }) }] : []),
+    // One chip per selected class; removing one keeps the others.
+    ...state.classes.map(c => ({
+      key: `class-${c}`,
+      label: activeChild && state.classes.length === 1 && c === canonicalClass(activeChild.gradeLabel) ? `${t('For')} ${activeChild.name} (${classLabel(c)})` : classLabel(c),
+      clear: () => update({ class: state.classes.filter(x => x !== c).join(',') || undefined }),
+    })),
     ...(state.grade && !fixedGrade ? [{ key: 'grade', label: activeChild && state.grade === activeChild.educationLevel ? `${t('For')} ${activeChild.name} (${childLevelLabel(activeChild)})` : GRADE_LABEL.get(state.grade) ?? state.grade, clear: () => update({ grade: undefined }) }] : []),
     ...(state.subjects.length ? [{ key: 'subjects', label: state.subjects.join(', '), clear: () => update({ subjects: undefined }) }] : []),
     ...(state.format ? [{ key: 'format', label: 'Online courses', clear: () => update({ format: undefined }) }] : []),
@@ -361,7 +360,7 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
         <nav aria-label="Quick filters" className="mb-3">
           <ScrollRow className="flex items-center gap-2 pb-1">
             <FiltersButton label="All filters" count={chips.length} onClick={() => setDrawerOpen(true)} />
-            <ChipSelect label="Class" value={state.cls} onChange={v => update({ class: v || undefined })} options={CLASS_LEVELS.map(c => ({ value: c.value, label: state.clsTo && c.value === state.cls ? classBandLabel(state.cls, state.clsTo) : c.label }))} />
+            <ChipSelect label="Class" value={state.classes.length > 1 ? '' : state.cls} onChange={v => update({ class: v || undefined })} options={CLASS_LEVELS.map(c => ({ value: c.value, label: c.label }))} />
             <ChipSelect label="Board" value={state.board} onChange={v => update({ board: v || undefined })} options={CURRICULA.map(c => ({ value: c.value, label: c.label }))} />
             <ChipSelect label="Type" value={typeValue} onChange={setTypeValue} options={ITEM_TYPES.map(o => ({ value: o.value, label: o.label }))} />
             <ChipSelect
@@ -524,7 +523,7 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
         categories={showCategoryFilter ? tree : []}
         selectedCategory={showCategoryFilter ? state.cat : ''}
         onCategoryChange={id => update({ cat: id || undefined })}
-        extraActiveCount={(state.grade ? 1 : 0) + (state.cls ? 1 : 0) + (state.free ? 1 : 0) + (state.board ? 1 : 0) + (state.age != null ? 1 : 0)}
+        extraActiveCount={(state.grade ? 1 : 0) + state.classes.length + (state.free ? 1 : 0) + (state.board ? 1 : 0) + (state.age != null ? 1 : 0)}
       >
         <Section title="Exam board" hint="Resources that follow your child's syllabus">
           <RadioRow name="f-board" label="Any board" checked={!state.board} onChange={() => update({ board: undefined })} />
@@ -533,16 +532,20 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
           ))}
         </Section>
         <Section title="Class" hint="Resources that suit your child's exact class">
-          <select
-            id="f-class"
-            aria-label="Class"
-            value={state.cls}
-            onChange={e => update({ class: e.target.value || undefined })}
-            className="rounded-lg border border-[#8a959d] px-4 py-3 text-[16px] text-carbon bg-white"
-          >
-            <option value="">Any class</option>
-            {CLASS_LEVELS.map(c => <option key={c.value} value={c.value}>{state.clsTo && c.value === state.cls ? classBandLabel(state.cls, state.clsTo) : c.label}</option>)}
-          </select>
+          <div id="f-class" role="group" aria-label="Class" className="flex flex-wrap gap-2">
+            {CLASS_LEVELS.map(c => {
+              const on = state.classes.includes(c.value);
+              return (
+                <button
+                  key={c.value}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => update({ class: (on ? state.classes.filter(x => x !== c.value) : [...state.classes, c.value]).join(',') || undefined })}
+                  className={clsx('rounded-full border px-3.5 py-2 text-[14px] font-medium cursor-pointer', on ? 'bg-brand-royal text-white border-brand-royal' : 'bg-white text-carbon border-[#8a959d]')}
+                >{c.label}</button>
+              );
+            })}
+          </div>
         </Section>
         {/* Old links with ?age= or ?grade= still filter the same way (shown as removable chips above the results);
             there is no second age / grade group any more. */}
