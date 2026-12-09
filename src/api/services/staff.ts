@@ -52,9 +52,9 @@ export interface ApprovalRow { _id: string; requestedById: string; requestedByNa
 export const apiStaffApprovals = (status?: string) => client.get<never, R<ApprovalRow[]>>(`${B}/approvals`, { params: { status } });
 export const apiApprovalCount = () => client.get<never, R<{ pending: number }>>(`${B}/approvals/count`);
 export const apiDecideApproval = (id: string, approve: boolean, note?: string) => client.post<never, R<ApprovalRow>>(`${B}/approvals/${id}/decide`, { approve, note });
-export interface StaffSafetySettings { approvalsEnabled: boolean; approvalKinds: string[]; approvalThresholdUSD: number; approvalThresholdPKR: number; emailCodeRequired: boolean; available: { key: string; label: string }[] }
+export interface StaffSafetySettings { approvalsEnabled: boolean; approvalKinds: string[]; approvalThresholdUSD: number; approvalThresholdPKR: number; emailCodeRequired: boolean; deviceCodeRequired: boolean; available: { key: string; label: string }[] }
 export const apiStaffSettings = () => client.get<never, R<StaffSafetySettings>>(`${B}/settings`);
-export const apiSaveStaffSettings = (body: Partial<Pick<StaffSafetySettings, 'approvalsEnabled' | 'approvalKinds' | 'approvalThresholdUSD' | 'approvalThresholdPKR' | 'emailCodeRequired'>>) => client.put<never, R<StaffSafetySettings>>(`${B}/settings`, body);
+export const apiSaveStaffSettings = (body: Partial<Pick<StaffSafetySettings, 'approvalsEnabled' | 'approvalKinds' | 'approvalThresholdUSD' | 'approvalThresholdPKR' | 'emailCodeRequired' | 'deviceCodeRequired'>>) => client.put<never, R<StaffSafetySettings>>(`${B}/settings`, body);
 
 export const apiMy2faSetup = () => client.post<never, R<{ secret: string; otpauthUrl: string }>>(`${B}/me/2fa/setup`);
 export const apiMy2faEnable = (code: string) => client.post<never, R<{ recoveryCodes: string[] }>>(`${B}/me/2fa/enable`, { code });
