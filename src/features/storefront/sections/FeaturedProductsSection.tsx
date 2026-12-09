@@ -117,7 +117,7 @@ export function ProductStrip({ heading, products, row }: { heading?: string; pro
                     {pr.was != null && pr.price > 0 && (
                       <s className="text-[12px] text-slate" aria-label={`Was ${formatPrice(convert(pr.was, pr.currency), displayCurrency)}`}>{formatPrice(convert(pr.was, pr.currency), displayCurrency)}</s>
                     )}
-                    {pr.pct > 0 && <span className="text-[12px] font-bold text-error">-{pr.pct}%</span>}
+                    {pr.pct > 0 && <span className="text-[12px] font-bold text-error"><bdi>-{pr.pct}%</bdi></span>}
                   </p>
                 )}
               </div>

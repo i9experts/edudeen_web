@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { clsx } from 'clsx';
 import { AuthContext, apiResendOtp, type AppRole } from '@/api/services/auth';
@@ -15,12 +15,15 @@ const LABEL_CLS = 'text-[12px] font-medium text-graphite mb-[6px] block';
 // Same show/hide affordance the Login/Register password fields already use.
 function PasswordField({ label, value, onChange, invalid }: { label: string; value: string; onChange: (v: string) => void; invalid?: boolean }) {
   const [show, setShow] = useState(false);
+  const id = useId();
   return (
     <div>
-      <label className={LABEL_CLS}>{label}</label>
+      <label htmlFor={id} className={LABEL_CLS}>{label}</label>
       <div className="relative">
         <input
+          id={id}
           type={show ? 'text' : 'password'}
+          autoComplete={label.startsWith('Current') ? 'current-password' : 'new-password'}
           value={value}
           onChange={e => onChange(e.target.value)}
           aria-invalid={invalid || undefined}

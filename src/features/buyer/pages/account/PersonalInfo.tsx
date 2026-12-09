@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useBlocker } from 'react-router-dom';
 import { clsx } from 'clsx';
 import { Camera, Check, Loader2, MapPin, Phone, UserCircle } from 'lucide-react';
 import { useGetProfile } from '@/hooks/auth/useGetProfile';
@@ -15,6 +15,9 @@ import { PhoneVerifyCard } from './PhoneVerifyCard';
 
 const INPUT_CLS = 'w-full py-[11px] px-[14px] text-[13px] border border-bone rounded-[10px] outline-none text-charcoal bg-white box-border focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/10 transition-colors';
 const LABEL_CLS = 'text-[12px] font-medium text-graphite mb-[6px] block';
+// Digits, spaces, dashes and brackets with an optional leading +; same rule as the API (auth update-profile DTO).
+const PHONE_RE = /^\+?[0-9][0-9\s\-()]{6,18}$/;
+const ERR_CLS = 'text-[12px] text-error mt-1';
 
 function SectionHeading({ icon, title }: { icon: React.ReactNode; title: string }) {
   return (
@@ -49,9 +52,42 @@ export function PersonalInfo() {
     setPhone(profile.phone ?? '');
   }, [profile]);
 
+  // Warn before leaving with edits that were not saved (same wording on tab close and in-app navigation).
+  const savedParts = (profile?.name ?? '').split(' ');
+  const dirty = !!profile && (
+    firstName !== (savedParts[0] ?? '') ||
+    lastName !== savedParts.slice(1).join(' ') ||
+    phone !== (profile.phone ?? '')
+  );
+  const dirtyRef = useRef(dirty);
+  dirtyRef.current = dirty;
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirtyRef.current && currentLocation.pathname !== nextLocation.pathname);
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return;
+    if (window.confirm('You have unsaved changes. Leave without saving?')) blocker.proceed(); else blocker.reset();
+  }, [blocker]);
+  useEffect(() => {
+    if (!dirty) return;
+    const h = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', h);
+    return () => window.removeEventListener('beforeunload', h);
+  }, [dirty]);
+
+  const [errors, setErrors] = useState<{ first?: string; last?: string; phone?: string }>({});
   const handleSaveProfile = () => {
-    const name = `${firstName} ${lastName}`.trim();
-    editProfile({ name, phone });
+    const first = firstName.trim().replace(/\s+/g, ' ');
+    const last = lastName.trim().replace(/\s+/g, ' ');
+    const phoneTrim = phone.trim();
+    const next: { first?: string; last?: string; phone?: string } = {};
+    if (!first) next.first = 'First name is required.';
+    else if (/[<>]/.test(first)) next.first = 'Name cannot contain < or >.';
+    // Last name stays optional: many people have a single name.
+    if (/[<>]/.test(last)) next.last = 'Name cannot contain < or >.';
+    if (first.length + last.length + 1 > 120) next.first = next.first ?? 'Name is too long (120 characters at most).';
+    if (phoneTrim && !PHONE_RE.test(phoneTrim)) next.phone = 'Enter a valid phone number, e.g. +92 300 0000000.';
+    setErrors(next);
+    if (Object.keys(next).length) return;
+    editProfile({ name: [first, last].filter(Boolean).join(' '), phone: phoneTrim });
   };
 
 
@@ -152,18 +188,20 @@ export function PersonalInfo() {
                   <SectionHeading icon={<UserCircle size={15} className="text-brand-orange" />} title="Basic Details" />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
                     <div>
-                      <label className={LABEL_CLS}>First Name</label>
-                      <input value={firstName} onChange={e => setFirstName(e.target.value)} className={INPUT_CLS} />
+                      <label htmlFor="profile-first-name" className={LABEL_CLS}>First Name</label>
+                      <input id="profile-first-name" value={firstName} onChange={e => { setFirstName(e.target.value); setErrors(x => ({ ...x, first: undefined })); }} aria-invalid={!!errors.first} className={clsx(INPUT_CLS, errors.first && 'border-error')} />
+                      {errors.first && <p role="alert" className={ERR_CLS}>{errors.first}</p>}
                     </div>
                     <div>
-                      <label className={LABEL_CLS}>Last Name</label>
-                      <input value={lastName} onChange={e => setLastName(e.target.value)} className={INPUT_CLS} />
+                      <label htmlFor="profile-last-name" className={LABEL_CLS}>Last Name</label>
+                      <input id="profile-last-name" value={lastName} onChange={e => { setLastName(e.target.value); setErrors(x => ({ ...x, last: undefined })); }} aria-invalid={!!errors.last} className={clsx(INPUT_CLS, errors.last && 'border-error')} />
+                      {errors.last && <p role="alert" className={ERR_CLS}>{errors.last}</p>}
                     </div>
                   </div>
                   <div className="mb-5">
-                    <label className={LABEL_CLS}>Email Address</label>
+                    <label htmlFor="profile-email" className={LABEL_CLS}>Email Address</label>
                     <div className="flex items-center gap-[10px]">
-                      <input readOnly value={profile?.email ?? ''} className={clsx(INPUT_CLS, 'flex-1 bg-cream text-slate cursor-default')} />
+                      <input id="profile-email" readOnly value={profile?.email ?? ''} className={clsx(INPUT_CLS, 'flex-1 bg-cream text-slate cursor-default')} />
                       {profile?.isVerified && (
                         <span className="px-3 py-[6px] rounded-[8px] text-[12px] font-semibold bg-success-bg text-success flex items-center gap-1 shrink-0">
                           <Check size={10} /> Verified
@@ -176,8 +214,9 @@ export function PersonalInfo() {
 
                   <SectionHeading icon={<Phone size={14} className="text-brand-orange" />} title="Contact" />
                   <div className="mb-6">
-                    <label className={LABEL_CLS}>Phone Number</label>
-                    <input value={phone} onChange={e => setPhone(e.target.value)} placeholder="e.g. +92 300 0000000" className={INPUT_CLS} />
+                    <label htmlFor="profile-phone" className={LABEL_CLS}>Phone Number</label>
+                    <input id="profile-phone" value={phone} onChange={e => { setPhone(e.target.value); setErrors(x => ({ ...x, phone: undefined })); }} placeholder="e.g. +92 300 0000000" aria-invalid={!!errors.phone} className={clsx(INPUT_CLS, errors.phone && 'border-error')} />
+                    {errors.phone && <p role="alert" className={ERR_CLS}>{errors.phone}</p>}
                     <button
                       type="button"
                       onClick={() => navigate('/account/addresses')}

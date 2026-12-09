@@ -58,7 +58,7 @@ function InfoTicker({ className }: { className?: string }) {
       <Megaphone size={13} className="shrink-0 opacity-90" />
       <span key={item.key} className="topbar-ticker-in min-w-0 flex items-center gap-1.5 text-[12.5px] text-white" title={item.detail ? `${item.label}: ${item.detail}` : item.label}>
         <span className="font-bold truncate">{item.label}</span>
-        {item.detail && <span className="hidden sm:inline truncate text-white/85">{item.detail}</span>}
+        {item.detail && <span className="hidden sm:inline truncate text-white/85"><bdi>{item.detail}</bdi></span>}
       </span>
     </div>
   );
@@ -144,7 +144,7 @@ function SaleTicker({ className }: { className?: string }) {
         title={`${item.label}${item.detail ? ` — ${item.detail}` : ''}`}
       >
         <span className="font-bold truncate">{item.label}</span>
-        {item.detail && <span className="hidden sm:inline shrink-0 text-white/85 whitespace-nowrap">{item.detail}</span>}
+        {item.detail && <span className="hidden sm:inline shrink-0 text-white/85 whitespace-nowrap"><bdi>{item.detail}</bdi></span>}
         <ChevronRight size={13} className="shrink-0 opacity-80" />
       </Link>
       {items.length > 1 && (

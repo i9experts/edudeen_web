@@ -5,7 +5,8 @@ import { ProductCoverFallback } from '@/components/comman/marketplace/ProductCov
 import { apiGetAlsoBought, apiGetProductById, apiBrowseProducts } from '@/api/services/marketplace';
 import { apiGetPublicStoreProducts } from '@/api/services/store';
 import { EDUCATION_LEVELS } from '@/api/services/product';
-import { formatMoney } from '@/utils/currency';
+import { formatPrice } from '@/utils/formatPrice';
+import { useCurrencyPreference } from '@/contexts/CurrencyPreferenceContext';
 
 // "Next up" suggestions after a purchase: one shared rail, no second recommender.
 // It only combines what already exists, in this order, then de-duplicates and
@@ -44,6 +45,8 @@ export function NextUpRail({
   limit?: number;
 }) {
   const [items, setItems] = useState<Suggestion[]>([]);
+  // Prices follow the buyer's chosen display currency like every other price on the site (this rail showed the seller's Rs).
+  const { currency: displayCurrency, convert } = useCurrencyPreference();
   const ownedKey = ownedProductIds.join(',');
 
   useEffect(() => {
@@ -97,7 +100,7 @@ export function NextUpRail({
             <Link to={`/product/${s.slug || s.id}`} className="group block no-underline">
               <Cover src={s.image} name={s.name} />
               <p className="text-[12px] font-semibold text-charcoal mt-2 line-clamp-2 group-hover:text-brand-orange">{s.name}</p>
-              {s.price != null && <p className="text-[12px] font-bold text-carbon mt-[2px]">{formatMoney(s.price, s.currency ?? undefined)}</p>}
+              {s.price != null && <p className="text-[12px] font-bold text-carbon mt-[2px]">{s.price === 0 ? 'Free' : formatPrice(convert(s.price, s.currency), displayCurrency)}</p>}
               <p className="text-[12px] text-slate mt-[2px] line-clamp-1">{s.reason}</p>
             </Link>
           </li>

@@ -295,7 +295,7 @@ export function Downloads() {
                             </p>
                           ) : null}
                           <p className="text-[12px] text-slate mt-[2px]">
-                            {item.isFree || item.deliveryFormat === 'course' ? 'Enrolled' : 'Bought'} {localeDate(new Date(item.purchasedAt), { day: 'numeric', month: 'short', year: 'numeric' })} ·{' '}
+                            {item.deliveryFormat === 'course' ? 'Enrolled' : item.isFree ? 'Added' : 'Bought'} {localeDate(new Date(item.purchasedAt), { day: 'numeric', month: 'short', year: 'numeric' })} ·{' '}
                             <Link to={`/account/orders/${item.orderId}`} className="text-slate hover:text-brand-orange underline">Order {item.orderNumber}</Link>
                           </p>
                           {item.reviewable && (

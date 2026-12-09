@@ -763,21 +763,16 @@ html.lang-switching *, html.lang-switching *::before, html.lang-switching *::aft
    Only on pointers that can truly hover (desktop); touch never sees it. */
 .quick-view { display: none; }
 @media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
-  .quick-view {
-    display: block;
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(6px) scale(0.98);
-    pointer-events: none;
-    transition: opacity 0.16s ease, transform 0.16s ease, visibility 0s linear 0.2s;
-  }
+  /* Not laid out until hovered: a hidden-but-rendered popup on the last card of a row stretched the page sideways. */
+  .quick-view { display: none; }
   .quick-view-trigger:hover .quick-view,
   .quick-view-trigger:focus-within .quick-view {
-    opacity: 1;
-    visibility: visible;
-    transform: translateY(0) scale(1);
-    pointer-events: auto;
-    transition: opacity 0.16s ease 0.1s, transform 0.16s ease 0.1s, visibility 0s linear 0s;
+    display: block;
+    animation: quick-view-in 0.16s ease 0.1s both;
+  }
+  @keyframes quick-view-in {
+    from { opacity: 0; transform: translateY(6px) scale(0.98); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
   }
   .quick-view-trigger:hover,
   .quick-view-trigger:focus-within {

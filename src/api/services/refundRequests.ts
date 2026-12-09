@@ -94,6 +94,11 @@ export function apiCreateRefundRequest(payload: CreateRefundRequestPayload, idem
   );
 }
 
+/** GET /api/refund-request/mine — the buyer's own refund requests across all orders, newest first. */
+export function apiListMyRefundRequests() {
+  return client.get<never, ApiResponse<RefundRequest[]>>(ENDPOINTS.REFUND_REQUEST.MINE);
+}
+
 /** GET /api/refund-request/order/:orderId — newest first. */
 export function apiListRefundRequestsForOrder(orderId: string) {
   return client.get<never, ApiResponse<RefundRequest[]>>(ENDPOINTS.REFUND_REQUEST.FOR_ORDER(orderId));

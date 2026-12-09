@@ -1,13 +1,11 @@
 import { PlacementBanner } from '@/components/comman/marketplace/PlacementBanner';
 import { useT } from '@/contexts/languageCtx';
-import { useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { GraduationCap, ArrowRight } from 'lucide-react';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { useCategoryTree } from '@/hooks/marketplace/useCategoryTree';
 import { EDUCATION_LEVELS } from '@/api/services/product';
-import { apiGetEducationFacets } from '@/api/services/marketplace';
 import type { CategoryNode } from '@/api/services/categories';
 import { BuyerNavbar, Breadcrumb, Footer } from '@/components/comman/ui';
 import { BrowseResults } from './BrowseResults';
@@ -39,12 +37,8 @@ export function LearnHubPage() {
   usePageMeta('Find educational resources by grade and subject on Edudeen — worksheets, books, courses and more for every class.');
   const { tree } = useCategoryTree();
   const t = useT();
-  const [counts, setCounts] = useState<Record<string, number>>({});
-  useEffect(() => {
-    apiGetEducationFacets()
-      .then(res => setCounts(Object.fromEntries((res.data?.levels ?? []).map(l => [l.level, l.count]))))
-      .catch(() => {});
-  }, []);
+  // The education facets endpoint was retired with the educational product type, so no per-level counts here.
+  const counts: Record<string, number> = {};
   const subjects = tree.slice(0, 6);
 
   return (

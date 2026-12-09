@@ -370,7 +370,7 @@ export const ResourceCard = memo(function ResourceCard({
 
       {!member && (campaignOff || percentOff > 0) && (
         <span className="absolute start-[7px] top-[7px] sm:start-3 sm:top-3 max-w-[58%] sm:max-w-[70%] truncate text-[12px] sm:text-[12px] font-bold px-2 py-[3px] rounded-full bg-error text-white shadow-sm">
-          {campaign && campaignOff ? `${campaign.name} · ${campaignOff}` : `-${percentOff}%`}
+          {campaign && campaignOff ? `${campaign.name} · ${campaignOff}` : <bdi>{`-${percentOff}%`}</bdi>}
         </span>
       )}
 

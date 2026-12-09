@@ -71,7 +71,7 @@ function WishlistPreviewImg({ src, name }: { src?: string; name: string }) {
 // button), so the account area reads as part of the same site. ──
 import { titleCaseName } from '@/utils/formatName';
 
-function WelcomeHero({ name, image, memberSince }: { name?: string; image?: string | null; memberSince: string }) {
+function WelcomeHero({ name, image, memberSince, isNew }: { name?: string; image?: string | null; memberSince: string; isNew?: boolean }) {
   const navigate = useNavigate();
   const { isPremium } = usePremium();
   const displayName = titleCaseName(name).split(' ')[0] ?? '';
@@ -92,7 +92,7 @@ function WelcomeHero({ name, image, memberSince }: { name?: string; image?: stri
         <div className="min-w-0">
           <p className="text-[12px] sm:text-[12px] font-bold tracking-[0.15em] uppercase text-brand-royal mb-1.5 flex items-center gap-2 flex-wrap">Your Edudeen account{isPremium && <PremiumMemberBadge className="normal-case tracking-normal" />}</p>
           <p className="font-serif font-normal text-[24px] sm:text-[30px] text-carbon leading-[1.15] tracking-[-0.5px] truncate">
-            Welcome back{displayName ? `${isUrduUi() ? '،' : ','} ${displayName}` : ''}{isUrduUi() ? '۔' : '.'}
+            {isNew ? 'Welcome' : 'Welcome back'}{displayName ? `${isUrduUi() ? '،' : ','} ${displayName}` : ''}{isUrduUi() ? '۔' : '.'}
           </p>
           <p className="text-[13px] text-graphite mt-1">Member since {memberSince}</p>
         </div>
@@ -311,7 +311,7 @@ export function AccountDashboard() {
       />
 
       <div className="hidden lg:block">
-        <WelcomeHero name={profile?.name} image={profile?.profileImage} memberSince={memberSince} />
+        <WelcomeHero name={profile?.name} image={profile?.profileImage} memberSince={memberSince} isNew={!!profile?.createdAt && Date.now() - new Date(profile.createdAt).getTime() < 2 * 86400000} />
       </div>
 
       <MobileAccountMenu isLoggedIn={isLoggedIn} />

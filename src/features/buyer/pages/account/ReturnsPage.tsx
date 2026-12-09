@@ -4,6 +4,7 @@ import { Undo2 } from 'lucide-react';
 import { Badge, Button, Card, EmptyState, SkeletonBox } from '@/components/comman/ui';
 import { ProductCoverFallback } from '@/components/comman/marketplace/ProductCoverFallback';
 import { apiGetMyOrders, type OrderLineItem, type ReturnStatus } from '@/api/services/orders';
+import { apiListMyRefundRequests } from '@/api/services/refundRequests';
 import { formatPrice } from '@/utils/formatPrice';
 import { AccountPageHeader } from './AccountPageHeader';
 import { localeDate } from '@/utils/localeTime';
@@ -31,12 +32,14 @@ export function ReturnsPage() {
     let alive = true;
     (async () => {
       const out: ReturnRow[] = [];
+      const seenOrders: Array<{ orderId: string; orderNumber: string; currency: string; createdAt: string; stores?: Array<{ items?: OrderLineItem[] }> }> = [];
       let page = 1;
       let pages: number;
       do {
         const res = await apiGetMyOrders({ page, limit: 50 });
         pages = res.data.pagination?.totalPages ?? 1;
         for (const o of res.data.orders ?? []) {
+          seenOrders.push(o as never);
           for (const s of o.stores ?? []) {
             for (const it of s.items ?? []) {
               if (it.returnStatus && it.returnStatus !== 'none') {
@@ -47,6 +50,24 @@ export function ReturnsPage() {
         }
         page += 1;
       } while (page <= pages && page <= 6);
+      // "Request a refund" on an order creates a refund request (a different record from an item return): list those too.
+      // A failure here must not hide the returns above, so it is swallowed.
+      try {
+        const rr = await apiListMyRefundRequests();
+        for (const r of rr.data ?? []) {
+          const order = seenOrders.find(o => o.orderId === r.orderId);
+          const items = (order?.stores ?? []).flatMap(s => s.items ?? []).filter(it => r.itemIds.includes(it.itemId));
+          const first = items[0];
+          const name = first ? (items.length > 1 ? `${first.name} +${items.length - 1} more` : first.name) : 'Refund request';
+          out.push({
+            key: `refund-${r._id}`, orderId: r.orderId, orderNumber: order?.orderNumber ?? '', currency: order?.currency ?? 'PKR',
+            date: r.createdAt,
+            item: { ...(first ?? ({} as OrderLineItem)), name, quantity: items.reduce((n, it) => n + it.quantity, 0) || 1, totalPrice: items.reduce((n, it) => n + it.totalPrice, 0) },
+            status: r.status === 'pending' ? 'requested' : r.status,
+          });
+        }
+        out.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      } catch { /* keep the item returns */ }
       if (alive) { setRows(out); setError(''); }
     })().catch(err => { if (alive) setError(err instanceof Error ? err.message : 'Could not load your returns.'); });
     return () => { alive = false; };
@@ -69,7 +90,7 @@ export function ReturnsPage() {
           <EmptyState
             icon={<Undo2 size={26} className="text-brand-orange opacity-55" />}
             title="No return requests"
-            description="When you request a return from one of your delivered orders, it will show up here."
+            description="When you request a return or a refund from one of your orders, it will show up here."
             action={{ label: 'Go to orders', onClick: () => navigate('/account/orders') }}
           />
         </Card>

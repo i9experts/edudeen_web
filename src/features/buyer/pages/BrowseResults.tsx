@@ -275,6 +275,10 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const from = total === 0 ? 0 : (state.page - 1) * PAGE_SIZE + 1;
   const to = Math.min(total, state.page * PAGE_SIZE);
+  // An old link / bookmark with ?page= beyond the last page: land on the last page instead of "29–9 of 9" and an empty list.
+  useEffect(() => {
+    if (!loading && !error && total > 0 && state.page > pages) update({ page: pages === 1 ? undefined : pages }, true, true);
+  }, [loading, error, total, state.page, pages, update]);
 
   return (
     <div className="bg-white min-h-full">

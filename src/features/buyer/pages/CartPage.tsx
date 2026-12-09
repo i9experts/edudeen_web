@@ -1,5 +1,6 @@
 import { PremiumChip, PremiumTeaser, usePremiumView } from '@/components/comman/marketplace/PremiumBits';
 import { useState, useCallback, useRef, useEffect } from 'react';
+import { percentOff } from '@/utils/saleMath';
 import { Link, useNavigate } from 'react-router-dom';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useCartContext } from '@/contexts/CartContext';
@@ -369,7 +370,7 @@ export function CartPage() {
               <span className="relative flex size-16 items-center justify-center rounded-full bg-brand-pale-orange mb-4">
                 <ShoppingBag size={26} className="text-brand-orange" />
               </span>
-              <p className="relative text-[19px] font-bold text-carbon mb-1">Your cart is empty</p>
+              <h1 className="relative text-[19px] font-bold text-carbon mb-1">Your cart is empty</h1>
               <p className="relative text-[13px] text-slate max-w-[360px] leading-[1.6] mb-5">
                 Nothing here yet — explore books, Quran and Islamic learning, courses, and worksheets from verified educators.
               </p>
@@ -532,6 +533,7 @@ export function CartPage() {
                           <>
                             {price === 0 ? 'Free' : <>{formatPrice(price, displayCurrency)} each</>}
                             {item.listPrice != null && convert(item.listPrice, item.currency) > price + 0.005 && <s className="text-[#8a8780]">{formatPrice(convert(item.listPrice, item.currency), displayCurrency)}</s>}
+                            {item.listPrice != null && (() => { const pct = percentOff(price, convert(item.listPrice, item.currency)); return pct ? <span className="rounded bg-[#fdecec] px-1.5 py-[1px] text-[12px] font-bold text-error"><bdi>-{pct}%</bdi></span> : null; })()}
                             {showTeaser && !item.onCampaign && <PremiumTeaser percent={item.premiumPercent} seller={item.premiumSellerPercent} platform={item.premiumPlatformPercent} link />}
                           </>
                         )}

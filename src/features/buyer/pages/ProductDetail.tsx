@@ -625,7 +625,7 @@ function RelatedCard({ id, name, image, price: nativePrice, compareAtPrice: nati
           <p className="text-[12px] text-slate mt-[2px]">
             {sold != null && sold > 0 ? `${sold} ${nativePrice === 0 ? 'enrolled' : 'sold'}` : ''}
             {sold != null && sold > 0 && reviewCount != null && reviewCount > 0 ? ' · ' : ''}
-            {reviewCount != null && reviewCount > 0 ? `${reviewCount} reviews` : ''}
+            {reviewCount != null && reviewCount > 0 ? `${reviewCount} ${reviewCount === 1 ? 'review' : 'reviews'}` : ''}
           </p>
         ) : null}
       </div>
@@ -1164,7 +1164,7 @@ export function ProductDetail() {
                         className="flex items-center gap-[3px] cursor-pointer text-inherit no-underline hover:underline"
                       >
                         • <Star size={11} className="text-brand-orange fill-brand-orange" />
-                        {product.averageRating.toFixed(1)} ({product.totalRatings} reviews)
+                        {product.averageRating.toFixed(1)} ({product.totalRatings} {product.totalRatings === 1 ? 'review' : 'reviews'})
                       </a>
                     )}
                     {product.purchaseCount > 0 && <span className="text-slate">• {product.purchaseCount} {isFreeAvail ? 'enrolled' : 'sold'}</span>}
@@ -1380,7 +1380,7 @@ export function ProductDetail() {
                   </div>
 
                   {/* Trust row */}
-                  <div className="rounded-xl border border-bone bg-cream/60 px-4 py-3 mb-4 grid grid-cols-2 gap-3">
+                  <div className="rounded-xl border border-bone bg-cream/60 px-4 py-3 mb-4 grid grid-cols-1 gap-3">
                     <div className="flex items-center gap-[8px] min-w-0">
                       <div className="w-8 h-8 rounded-full bg-white border border-bone flex items-center justify-center shrink-0">
                         <ShieldCheck size={14} className="text-brand-orange" />
@@ -1504,7 +1504,7 @@ export function ProductDetail() {
                             {(storeData?.averageRating ?? product.averageRating ?? 0).toFixed(1)}
                           </span>
                           <span className="text-[12px] text-slate">
-                            ({storeData?.reviewCount ?? product.totalRatings ?? 0} reviews)
+                            ({storeData?.reviewCount ?? product.totalRatings ?? 0} {(storeData?.reviewCount ?? product.totalRatings ?? 0) === 1 ? 'review' : 'reviews'})
                           </span>
                         </div>
                         {storeData?.description && (

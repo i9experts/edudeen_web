@@ -223,7 +223,8 @@ export function useMessages(conversationId: string | null) {
   }
 
   async function markSeen(messageId: string) {
-    if (!conversationId) return;
+    // An optimistic message that has not been saved yet has a temporary id: the server would answer 400.
+    if (!conversationId || messageId.startsWith('temp-')) return;
     await apiMarkMessageSeen(messageId, conversationId);
   }
 

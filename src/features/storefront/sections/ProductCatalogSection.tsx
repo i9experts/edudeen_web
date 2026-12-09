@@ -268,7 +268,7 @@ export function ProductCatalogSection({ settings }: { settings: ProductCatalogSe
                     </button>
                     {!p.activeCampaign && pr.pct > 0 && (
                       <div className="absolute top-[7px] start-[7px] sm:top-3 sm:start-3">
-                        <span className="px-[6px] py-[2px] rounded-md text-[12px] font-bold leading-none bg-error text-white">-{pr.pct}%</span>
+                        <span className="px-[6px] py-[2px] rounded-md text-[12px] font-bold leading-none bg-error text-white"><bdi>-{pr.pct}%</bdi></span>
                       </div>
                     )}
                     {p.activeCampaign && (

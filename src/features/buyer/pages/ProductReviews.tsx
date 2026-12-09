@@ -489,7 +489,7 @@ export function ProductReviewsSection({ productId, storeName, canReview }: Produ
           {hasReviews && (
             <Badge color="green" size="md">
               <ShieldCheck size={13} />
-              {stats!.totalReviews} Verified Reviews
+              {stats!.totalReviews} Verified {stats!.totalReviews === 1 ? 'Review' : 'Reviews'}
             </Badge>
           )}
           {isLoggedIn && !hasOwnReview && canReview !== false && (
