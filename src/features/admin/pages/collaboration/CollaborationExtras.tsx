@@ -132,7 +132,7 @@ export function SecurityTab() {
   const [limits, setLimits] = useState({ usd: '', pkr: '' });
   useEffect(() => { if (settings) setLimits({ usd: String(settings.approvalThresholdUSD || ''), pkr: String(settings.approvalThresholdPKR || '') }); }, [settings?.approvalThresholdUSD, settings?.approvalThresholdPKR]); // eslint-disable-line react-hooks/exhaustive-deps
   const signOutMe = async () => { if (!window.confirm('Sign out of every device, including this one?')) return; try { await apiSignOutMe(); window.location.href = '/admin/login'; } catch (e) { toast.error(err(e, 'Could not sign out.')); } };
-  const saveSettings = async (patch: Partial<Pick<StaffSafetySettings, 'approvalsEnabled' | 'approvalKinds' | 'approvalThresholdUSD' | 'approvalThresholdPKR' | 'emailCodeRequired' | 'deviceCodeRequired'>>) => {
+  const saveSettings = async (patch: Partial<Pick<StaffSafetySettings, 'approvalsEnabled' | 'approvalKinds' | 'approvalThresholdUSD' | 'approvalThresholdPKR' | 'deviceCodeRequired'>>) => {
     try { setSettings((await apiSaveStaffSettings(patch)).data); toast.success('Saved'); } catch (e) { toast.error(err(e, 'Could not save.')); }
   };
 
@@ -167,12 +167,8 @@ export function SecurityTab() {
 
       {isOwner && settings && (
         <div className="bg-white border border-bone rounded-xl px-5 py-4">
-          <p className="text-[14px] font-bold text-carbon m-0">Staff sign-in code</p>
-          <p className="text-[13px] text-slate mt-1 mb-3">Off by default. When on, staff who have no authenticator app must enter a 6-digit code e-mailed to them at every sign-in (needs working e-mail).</p>
-          <label className="flex items-center gap-2 text-[13px] font-semibold text-carbon cursor-pointer">
-            <input type="checkbox" className="accent-brand-orange" checked={settings.emailCodeRequired} onChange={e => saveSettings({ emailCodeRequired: e.target.checked })} /> Require e-mail code for staff
-          </label>
-          <p className="text-[13px] text-slate mt-4 mb-2">Buyers and sellers: ask for an e-mailed code when they sign in from a new device. Off by default.</p>
+          <p className="text-[14px] font-bold text-carbon m-0">New-device sign-in code</p>
+          <p className="text-[13px] text-slate mt-1 mb-3">Buyers and sellers: ask for an e-mailed code when they sign in from a new device. Off by default (needs working e-mail).</p>
           <label className="flex items-center gap-2 text-[13px] font-semibold text-carbon cursor-pointer">
             <input type="checkbox" className="accent-brand-orange" checked={settings.deviceCodeRequired} onChange={e => saveSettings({ deviceCodeRequired: e.target.checked })} /> Require e-mail code on a new device (buyers &amp; sellers)
           </label>
