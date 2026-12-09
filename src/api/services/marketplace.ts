@@ -262,6 +262,8 @@ export interface BrowseParams {
   age?:           number;
   /** Exact class (constants/classLevels.ts value), e.g. "class-3". */
   classValue?:    string;
+  /** End of a class band: with classValue "class-3" and classTo "class-5" = every product for classes 3 to 5. */
+  classTo?:       string;
   /** Only listings an admin has featured. */
   featured?:      boolean;
   /** Online course listings only. */
@@ -290,6 +292,7 @@ export function apiBrowseProducts(p: BrowseParams) {
   if (p.curriculum) params.set('curriculum', p.curriculum);
   if (p.age != null) params.set('age', String(p.age));
   if (p.classValue) params.set('class', p.classValue);
+  if (p.classValue && p.classTo) params.set('classTo', p.classTo);
   if (p.featured) params.set('featured', '1');
   if (p.format) params.set('format', p.format);
   if (p.exact) params.set('exact', '1');
