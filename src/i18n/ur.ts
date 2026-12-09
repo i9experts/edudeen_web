@@ -236,6 +236,7 @@ export const UR: Record<string, string> = {
   'Books, Quran learning, courses and worksheets from educators you can trust.': 'قابلِ اعتماد اساتذہ سے کتابیں، قرآن کی تعلیم، کورسز اور ورک شیٹس۔',
   'Browse resources': 'وسائل دیکھیں',
   'Browse all resources': 'تمام وسائل دیکھیں',
+  'Browse all classes': 'تمام جماعتیں دیکھیں',
   'Secure Payments': 'محفوظ ادائیگیاں',
   'Fast Delivery': 'تیز ڈیلیوری',
   'Learn anywhere': 'کہیں بھی سیکھیں',
