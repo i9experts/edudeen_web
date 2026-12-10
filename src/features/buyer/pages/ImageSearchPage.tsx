@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useRef, useState } from 'react';
+﻿import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Camera, ImageOff, RefreshCw } from 'lucide-react';
 import { usePageTitle } from '@/hooks/usePageTitle';
@@ -6,17 +6,19 @@ import { BuyerNavbar, Footer, EmptyState } from '@/components/comman/ui';
 import { ResourceCard, ResourceCardSkeleton } from '@/components/comman/marketplace/ResourceCard';
 import { apiSearchByImage, type ImageSearchResponse } from '@/api/services/search';
 import type { MarketplaceProduct } from '@/api/services/marketplace';
-import { shrinkPhoto, takePendingPhoto } from '@/utils/imageSearchPhoto';
+import { IMAGE_SEARCH_PHOTO_EVENT, takePendingPhoto } from '@/utils/imageSearchPhoto';
 import { useWishlistContext } from '@/contexts/WishlistContext';
 import { useT } from '@/contexts/languageCtx';
 
-/** `/image-search` â€” products that look like the buyer's photo, best match first. The photo lives in memory only. */
+const ImageSearchDialog = lazy(() => import('@/components/ai/ImageSearchDialog').then((m) => ({ default: m.ImageSearchDialog })));
+
+/** `/image-search` - products that look like the buyer's photo, best match first. The photo lives in memory only. */
 export function ImageSearchPage() {
   usePageTitle('Search by photo');
   const t = useT();
   const navigate = useNavigate();
   const { isWishlisted, toggleWishlist } = useWishlistContext();
-  const input = useRef<HTMLInputElement>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
   const photoRef = useRef<Blob | null>(null);
   const [preview, setPreview] = useState('');
   const [loading, setLoading] = useState(false);
@@ -37,17 +39,14 @@ export function ImageSearchPage() {
   }, [t]);
 
   // Photo handed over by the navbar camera button (React StrictMode runs effects twice: take() only returns it once).
+  // The same button fires an event when this page is already open (it does not remount then).
   useEffect(() => {
-    const photo = takePendingPhoto();
-    if (photo) void run(photo);
+    const take = () => { const photo = takePendingPhoto(); if (photo) void run(photo); };
+    take();
+    window.addEventListener(IMAGE_SEARCH_PHOTO_EVENT, take);
+    return () => window.removeEventListener(IMAGE_SEARCH_PHOTO_EVENT, take);
   }, [run]);
   useEffect(() => () => { setPreview((old) => { if (old) URL.revokeObjectURL(old); return ''; }); }, []);
-
-  const pick = async (file?: File | null) => {
-    if (!file) return;
-    try { await run(await shrinkPhoto(file)); } catch (e) { setError(e instanceof Error ? e.message : t('We could not open this photo. Try another one.')); }
-    if (input.current) input.current.value = '';
-  };
 
   const products = (result?.data?.products ?? []) as MarketplaceProduct[];
   const kw = result?.reading?.keywords ?? [];
@@ -76,7 +75,7 @@ export function ImageSearchPage() {
           icon={<Camera size={28} className="text-slate" />}
           title={t('Choose a photo to search')}
           description={t('Take or pick a photo of a book or learning item and we will show the closest matches first.')}
-          action={{ label: t('Choose a photo'), onClick: () => input.current?.click() }}
+          action={{ label: t('Choose a photo'), onClick: () => setDialogOpen(true) }}
         />
       );
     }
@@ -86,7 +85,7 @@ export function ImageSearchPage() {
           icon={<ImageOff size={28} className="text-slate" />}
           title={result.available ? t('No similar products found') : t('Search by photo is not available right now')}
           description={result.message ?? t('Try a clearer photo, or search by name.')}
-          action={{ label: t('Choose another photo'), onClick: () => input.current?.click() }}
+          action={{ label: t('Choose another photo'), onClick: () => setDialogOpen(true) }}
         />
       );
     }
@@ -117,13 +116,13 @@ export function ImageSearchPage() {
             {!!products.length && <p className="text-[13px] text-slate m-0">{products.length} {t('matches, closest first')}</p>}
             {kw.length > 0 && <p className="text-[12px] text-slate m-0 mt-1 truncate" translate="no">{kw.slice(0, 6).join(', ')}</p>}
           </div>
-          <button type="button" onClick={() => input.current?.click()} className="inline-flex items-center gap-2 h-11 px-4 rounded-full border border-bone bg-white text-[13px] text-charcoal cursor-pointer hover:bg-cream">
+          <button type="button" onClick={() => setDialogOpen(true)} className="inline-flex items-center gap-2 h-11 px-4 rounded-full border border-bone bg-white text-[13px] text-charcoal cursor-pointer hover:bg-cream">
             <RefreshCw size={14} /> {t('New photo')}
           </button>
-          <input ref={input} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => void pick(e.target.files?.[0])} />
         </div>
         {body()}
       </main>
+      {dialogOpen && <Suspense fallback={null}><ImageSearchDialog onClose={() => setDialogOpen(false)} onPhoto={(photo) => { setDialogOpen(false); void run(photo); }} /></Suspense>}
       <Footer />
     </div>
   );

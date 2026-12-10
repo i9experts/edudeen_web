@@ -127,3 +127,10 @@ export const apiAdminSetAiStoreOverride = (storeId: string, feature: string, ena
   client.put<never, Res<unknown>>('/api/admin/ai/store-overrides', { storeId, feature, enabled });
 export interface AiUsageRow { feature: string; calls: number; failed: number; tokensIn: number; tokensOut: number; estCostUsd: number; avgLatencyMs: number }
 export const apiAdminAiUsage = (days = 28) => client.get<never, Res<{ days: number; rows: AiUsageRow[] }>>(`/api/admin/ai/usage?days=${days}`);
+export interface ImageSearchBudget {
+  month: string; spentUsd: number; searches: number; limitUsd: number; autoOff: boolean; enabled: boolean;
+  percent: number; reached: boolean; autoOffAt: string | null;
+}
+export const apiAdminImageSearchBudget = () => client.get<never, Res<ImageSearchBudget>>('/api/admin/ai/image-search-budget');
+export const apiAdminSetImageSearchBudget = (body: { monthlyLimitUsd?: number; autoOff?: boolean; enable?: boolean }) =>
+  client.put<never, Res<ImageSearchBudget>>('/api/admin/ai/image-search-budget', body);

@@ -26,6 +26,9 @@ export async function shrinkPhoto(file: File, maxSide = 512): Promise<Blob> {
   }
 }
 
+/** Fired after a photo was handed over, so a results page that is already open can pick it up. */
+export const IMAGE_SEARCH_PHOTO_EVENT = 'edudeen:image-search-photo';
+
 /** The chosen photo travels to the results page in memory only (never in the URL, never stored). */
 let pending: Blob | null = null;
 export const setPendingPhoto = (b: Blob | null) => { pending = b; };

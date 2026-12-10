@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Toggle } from '@/components/comman/ui/Toggle';
 import { Button } from '@/components/comman/ui/Button';
 import { Input } from '@/components/comman/ui/Input';
+import { ImageSearchBudgetCard } from './ImageSearchBudgetCard';
 import {
   apiAdminAiConfig, apiAdminAiUsage, apiAdminSetAiFlag, apiAdminSetAiStoreOverride,
   type AdminAiConfig, type AiUsageRow,
@@ -67,6 +68,8 @@ export function AiFeatureSwitches() {
           <Toggle label="All AI features" checked={cfg.allEnabled} onChange={(v) => setFlag('__all', v)} />
         </div>
       </div>
+
+      <ImageSearchBudgetCard />
 
       {GROUPS.map((g) => (
         <div key={g.id}>
