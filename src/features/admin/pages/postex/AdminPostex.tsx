@@ -294,6 +294,7 @@ function Setup({ canEdit }: { canEdit: boolean }) {
   const [error, setError] = useState('');
   const [adding, setAdding] = useState(false);
   const [cities, setCities] = useState<string[] | null>(null);
+  const [cityError, setCityError] = useState('');
   const d = s.data;
 
   async function loadAddresses() {
@@ -360,10 +361,11 @@ function Setup({ canEdit }: { canEdit: boolean }) {
         </p>
         <div className="flex gap-2">
           <Button size="sm" variant="outline" loading={busy === 'cities'} disabled={!d?.configured}
-            onClick={async () => { setBusy('cities'); try { setCities((await apiPostexCities(canEdit)).data); void s.refetch(); } catch (e) { setError(errText(e, 'Could not read cities.')); } finally { setBusy(''); } }}>
+            onClick={async () => { setBusy('cities'); setCityError(''); try { setCities((await apiPostexCities(canEdit)).data); void s.refetch(); } catch (e) { setCities(null); setCityError(errText(e, 'Could not read cities.')); } finally { setBusy(''); } }}>
             {canEdit ? 'Refresh from PostEx' : 'Show cities'}</Button>
         </div>
         {cities && <p className="text-[12px] text-carbon m-0 max-h-[160px] overflow-y-auto">{cities.join(', ') || 'No cities returned.'}</p>}
+        {cityError && <p role="alert" className="text-[12px] text-error m-0">{cityError}</p>}
       </section>
 
       {adding && <NewWarehouse onClose={() => setAdding(false)} onDone={() => { setAdding(false); setAddresses(null); void s.refetch(); }} />}
