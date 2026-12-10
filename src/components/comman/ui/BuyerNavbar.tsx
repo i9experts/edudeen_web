@@ -1308,13 +1308,17 @@ export function BuyerNavbar({ variant = 'full', contextLabel, search, accentColo
             )}
 
             {!hideSearch && !mobileSearchOpen && (
-              <button
-                onClick={() => setMobileSearchOpen(true)}
-                aria-label="Search"
-                className="md:hidden ms-auto shrink-0 w-11 h-11 flex items-center justify-center rounded-full text-charcoal cursor-pointer hover:bg-cream transition-colors"
-              >
-                <Search size={16} />
-              </button>
+              <div className="md:hidden ms-auto shrink-0 flex items-center">
+                {/* Phones: the camera sits right in the header (the search box itself only opens after tapping the magnifier). */}
+                <ImageSearchButton className="!w-11 !h-11 text-charcoal" />
+                <button
+                  onClick={() => setMobileSearchOpen(true)}
+                  aria-label="Search"
+                  className="shrink-0 w-11 h-11 flex items-center justify-center rounded-full text-charcoal cursor-pointer hover:bg-cream transition-colors"
+                >
+                  <Search size={16} />
+                </button>
+              </div>
             )}
             {!hideSearch && mobileSearchOpen && (
               <button
