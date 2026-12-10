@@ -86,7 +86,8 @@ const StorefrontCustomPage = lazy(() => named(import('@/features/buyer/pages/Sto
 const CategoryBrowsePage   = lazy(() => named(import('@/features/storefront/pages/CategoryBrowsePage'),           'CategoryBrowsePage'));
 const CollectionDetailPage = lazy(() => named(import('@/features/storefront/pages/CollectionDetailPage'),         'CollectionDetailPage'));
 const SearchResultsPage    = lazy(() => named(import('@/features/storefront/pages/SearchResultsPage'),            'SearchResultsPage'));
-const ComparePage              = lazy(() => named(import('@/features/buyer/pages/ComparePage'),                       'ComparePage'));
+const ImageSearchPage          = lazy(() => named(import('@/features/buyer/pages/ImageSearchPage'), 'ImageSearchPage'));
+const ComparePage              = lazy(() =>named(import('@/features/buyer/pages/ComparePage'),                       'ComparePage'));
 const StorefrontBlogIndex  = lazy(() => named(import('@/features/buyer/pages/StorefrontBlogIndex'),              'StorefrontBlogIndex'));
 const StorefrontBlogPost   = lazy(() => named(import('@/features/buyer/pages/StorefrontBlogPost'),               'StorefrontBlogPost'));
 const StorefrontCartPage   = lazy(() => named(import('@/features/storefront/StorefrontCartPage'),                'StorefrontCartPage'));
@@ -385,6 +386,7 @@ const mainRouter = createBrowserRouter([
           { path: 'product/:slug',   loader: ({ params }) => { prefetchProduct(params.slug); return null; }, element:<FeatureMaintenance feature="product_page" variant="page"><ProductDetail /></FeatureMaintenance> },
           { path: 'search',          element: <SearchRedirect /> },
           { path: 'compare',         element: <FeatureMaintenance feature="product_page" variant="page"><ComparePage /></FeatureMaintenance> },
+          { path: 'image-search',    element: <FeatureMaintenance feature="search" variant="page"><ImageSearchPage /></FeatureMaintenance> },
           { path: 'c/:slug',         element: <CategoryRedirect /> },
           // Shareable class x subject listings (/browse/class-5/math): the same shop view as /?class=&category=.
           { path: 'browse/:class/:subject?', element: <BrowsePathPage /> },

@@ -34,6 +34,23 @@ export function apiSearchProducts(q: string, page = 1, limit = 20, opts: { sugge
   return req;
 }
 
+export interface ImageSearchReading { kind: string; title: string; subject: string; classLevel: string; keywords: string[] }
+export interface ImageSearchResponse {
+  success: boolean;
+  /** false = the feature is off / not configured (the page shows an 'unavailable' message). */
+  available: boolean;
+  message?: string;
+  reading?: ImageSearchReading;
+  data: { total: number; products: MarketplaceProduct[] };
+}
+
+/** POST /api/search/by-image — multipart photo; backend asks Claude to describe it (key stays on the server) and returns products best match first. */
+export function apiSearchByImage(file: Blob) {
+  const form = new FormData();
+  form.append('image', file, 'photo.jpg');
+  return client.post<never, ImageSearchResponse>('/api/search/by-image', form, { timeout: 45_000 });
+}
+
 export interface RecentSearchEntry { searchId: string; query: string }
 
 /** GET /api/search/recent — requires auth; per-account history synced across devices. */

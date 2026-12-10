@@ -30,6 +30,7 @@ import { useSellEntry } from '@/hooks/auth/useSellEntry';
 import { useHasSellerAccount } from '@/hooks/auth/useSellerAccount';
 import { isBuyerSession } from '@/hooks/auth/useIsBuyer';
 import { VoiceSearchButton } from '@/components/ai/VoiceSearchButton';
+import { ImageSearchButton } from '@/components/ai/ImageSearchButton';
 import { productImageFitClass } from '@/constants/imageFit';
 
 export interface BuyerNavbarSearchConfig {
@@ -652,6 +653,7 @@ export function SearchBox({
             </button>
           )}
           <VoiceSearchButton onText={(spoken) => { onChange(spoken); onSubmit(spoken); setOpen(false); onClose?.(); }} className="me-1" />
+          <ImageSearchButton className="me-1" onPicked={() => { setOpen(false); onClose?.(); }} />
           {!isLg && (
             <button
               type="button"
