@@ -56,8 +56,8 @@ export function ReturnShipmentModal({ existing, onClose, onSubmit }: {
       onClose={() => { if (!busy) onClose(); }}
       footer={
         <>
-          <Button variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
-          <Button onClick={submit} loading={busy}>Save tracking</Button>
+          <Button variant="outline" className="min-h-[44px] sm:min-h-0" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button className="min-h-[44px] sm:min-h-0" onClick={submit} loading={busy}>Save tracking</Button>
         </>
       }
     >

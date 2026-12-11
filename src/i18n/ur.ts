@@ -3045,6 +3045,7 @@ const urOr = (s: string) => UR[s] ?? s;
 export const UR_PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^Page (\d+) of (\d+)$/, m => `صفحہ ${m[1]} از ${m[2]}`],
   [/^For Class (\d+)$/, m => `کلاس ${m[1]} کے لیے`],
+  [/^Sent back via (.+?) · (.+)$/, m => `${m[1]} کے ذریعے واپس بھیجا · ${m[2]}`],
   // Store team: profile-menu line for a store the person was invited to.
   [/^Open as (.+)$/, m => `${({ Manager: 'مینیجر', 'Product editor': 'پروڈکٹ ایڈیٹر', 'Order handler': 'آرڈر ہینڈلر', Support: 'سپورٹ', Viewer: 'ناظر' } as Record<string, string>)[m[1]] ?? m[1]} کے طور پر کھولیں`],
   [/^Returnable within (\d+) days? of delivery\.$/, m => `ڈیلیوری کے ${m[1]} دن کے اندر واپسی ممکن`],
