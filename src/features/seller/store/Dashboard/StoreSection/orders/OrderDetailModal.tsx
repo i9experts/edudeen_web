@@ -3,7 +3,7 @@ import { addressLines } from '@/utils/address';
 import { Truck, CheckCheck, RefreshCw, Printer, Send } from 'lucide-react';
 import { apiRequestReview } from '@/api/services/rating';
 import { Modal, Button, Badge, StatusBadge, Input, SkeletonBox } from '@/components/comman/ui';
-import { apiMarkOrderPaid, apiSellerCancelOrder, apiUpdateOrderStatus } from '@/api/services/orders';
+import { apiMarkOrderPaid, apiReportDeliveryFailed, apiSellerCancelOrder, apiUpdateOrderStatus } from '@/api/services/orders';
 import { apiGetSellerOrderDetail, type SellerOrder, type SellerOrderDetail } from '@/api/services/product';
 import { formatPrice } from '@/utils/formatPrice';
 import { CodRiskBadge } from '@/components/ai/CodRiskBadge';
@@ -47,6 +47,12 @@ export const canCancel = (o: SellerOrder) =>
   needsShipping(o) && (o.status === 'pending' || o.status === 'processing') && (o.fulfillmentMode ?? 'seller') !== 'platform';
 
 export const canProcess =(o: SellerOrder) => o.status === 'pending';
+
+/** The seller may report a failed delivery on a shipped parcel they deliver (Edudeen-delivered parcels stay with the Edudeen team). */
+export const canReportFailed = (o: SellerOrder) =>
+  needsShipping(o) && o.status === 'shipped' && (o.fulfillmentMode ?? 'seller') !== 'platform';
+
+const FAIL_PRESETS = ['Buyer was not available', 'Address could not be found', 'Buyer did not answer the phone', 'Buyer refused the parcel'];
 
 export const paymentLabel = (t: string | null | undefined) =>
   !t ? '—' : t === 'cash_on_delivery' ? 'Cash on delivery' : t === 'stripe' ? 'Card' : t.replace(/_/g, ' ');
@@ -127,6 +133,9 @@ export function OrderDetailModal({ order, storeId, onClose, onUpdated, onOpenOrd
     setShipForm(prev => nextShipForm(prev, patch, 'url' in patch ? true : urlTouched));
     setShipErrors({});
   };
+  const [failing, setFailing]               = useState(false);
+  const [failReason, setFailReason]         = useState('');
+  const [failNote, setFailNote]             = useState('');
   const [cancelling, setCancelling]         = useState(false);
   const [cancelReason, setCancelReason]     = useState('');
   const [printOpen, setPrintOpen]           = useState(false);
@@ -174,6 +183,12 @@ export function OrderDetailModal({ order, storeId, onClose, onUpdated, onOpenOrd
   const markPaid = () =>
     // Marks only THIS store's package paid (the API needs storeId for multi-seller Cash on Delivery orders).
     run('paid', () => apiMarkOrderPaid(order.orderId, storeId), { isPaid: true });
+
+  const reportFailed = () => {
+    if (failReason.trim().length < 3) { setError('Tell the buyer briefly why the delivery failed (at least 3 characters).'); return; }
+    run('failed', () => apiReportDeliveryFailed(order.orderId, { storeId, reason: failReason.trim(), ...(failNote.trim() ? { note: failNote.trim() } : {}) })
+      .then(() => { setFailing(false); setFailReason(''); setFailNote(''); }), {});
+  };
 
   const confirmCancel = () => {
     if (cancelReason.trim().length < 5) { setError('Give the buyer a short reason (at least 5 characters).'); return; }
@@ -392,6 +407,38 @@ export function OrderDetailModal({ order, storeId, onClose, onUpdated, onOpenOrd
 
         {error && <p role="alert" className="text-[12.5px] text-error font-medium">{error}</p>}
 
+        {canReportFailed(order) && (detail?.deliveryIssues?.length ?? 0) > 0 && (
+          <section role="note" className="rounded-lg border border-[#FDDFA0] bg-[#FFF4DC] px-3 py-2">
+            <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-[#B36200] mb-1">Delivery attempts</p>
+            <ul className="list-none p-0 m-0 flex flex-col gap-1">
+              {detail!.deliveryIssues!.map((d, i) => (
+                <li key={i} className="text-[12.5px] text-carbon break-words">
+                  {d.at ? new Date(d.at).toLocaleDateString('en-PK', { dateStyle: 'medium' }) : ''} · {d.kind === 'rescheduled' ? 'Rescheduled' : d.kind === 'returned_to_sender' ? 'Returned to sender' : 'Failed'}{d.reason ? ` — ${d.reason}` : ''}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {failing && canReportFailed(order) && (
+          <section className="rounded-xl border border-bone p-3 flex flex-col gap-2">
+            <p className="text-[13px] font-semibold text-carbon">Report a failed delivery</p>
+            <p className="text-[12px] text-slate">The buyer is told you could not deliver and that you will contact them. This does not cancel or refund the order; if the parcel comes back, contact Edudeen support.</p>
+            <div className="flex flex-wrap gap-1.5">
+              {FAIL_PRESETS.map(p => (
+                <button key={p} type="button" onClick={() => { setFailReason(p); setError(''); }}
+                  className={`min-h-[44px] sm:min-h-0 text-[12.5px] font-semibold rounded-full px-3 py-1.5 border cursor-pointer ${failReason === p ? 'bg-brand-pale-orange text-brand-deep-orange border-brand-orange/40' : 'bg-white text-slate border-bone hover:bg-cream'}`}>{p}</button>
+              ))}
+            </div>
+            <Input label="Reason for the buyer *" value={failReason} onChange={e => { setFailReason(e.target.value); setError(''); }} maxLength={200} />
+            <Input label="Note (optional)" value={failNote} onChange={e => setFailNote(e.target.value)} maxLength={300} />
+            <div className="flex gap-2 justify-end">
+              <Button variant="outline" size="sm" onClick={() => { setFailing(false); setError(''); }} disabled={!!busy}>Back</Button>
+              <Button size="sm" onClick={reportFailed} loading={busy === 'failed'} disabled={!!busy}>Send report</Button>
+            </div>
+          </section>
+        )}
+
         {cancelling && canCancel(order) && (
           <section className="rounded-xl border border-bone p-3 flex flex-col gap-2">
             <p className="text-[13px] font-semibold text-carbon">Cancel this order?</p>
@@ -442,6 +489,9 @@ export function OrderDetailModal({ order, storeId, onClose, onUpdated, onOpenOrd
             <Button variant="outline" size="sm" onClick={() => changeStatus('processing')} loading={busy === 'processing'} disabled={!!busy} icon={<RefreshCw size={13} />}>
               Mark processing
             </Button>
+          )}
+          {canReportFailed(order) && !failing && (
+            <Button variant="outline" size="sm" onClick={() => { setFailing(true); setError(''); }} disabled={!!busy}>Delivery failed</Button>
           )}
           {needsShipping(order) && order.status === 'shipped' && (
             <Button variant="outline" size="sm" onClick={() => changeStatus('delivered')} loading={busy === 'delivered'} disabled={!!busy} icon={<Truck size={13} />}>

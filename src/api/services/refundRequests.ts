@@ -25,6 +25,8 @@ export interface RefundRequest {
   status:              RefundRequestStatus;
   /** Tracking-only step after approval. */
   followUp?:           FollowUpStep | null;
+  /** The parcel the buyer sent back (record only). */
+  returnShipment?:     { carrier: string; trackingNumber: string; note?: string | null; sentAt: string } | null;
   /** Set only once approved — in the buyer's order currency. */
   buyerRefundAmount:   number | null;
   buyerRefundCurrency: string | null;
@@ -97,6 +99,11 @@ export function apiCreateRefundRequest(payload: CreateRefundRequestPayload, idem
 /** GET /api/refund-request/mine — the buyer's own refund requests across all orders, newest first. */
 export function apiListMyRefundRequests() {
   return client.get<never, ApiResponse<RefundRequest[]>>(ENDPOINTS.REFUND_REQUEST.MINE);
+}
+
+/** POST /api/refund-request/:id/return-shipment — buyer records the parcel they sent back (approved request). Record only. */
+export function apiSendRefundReturnBack(id: string, payload: { carrier: string; trackingNumber: string; note?: string }) {
+  return client.post<never, ApiResponse<{ returnShipment: { carrier: string; trackingNumber: string; note?: string | null; sentAt: string } }>>(`/api/refund-request/${id}/return-shipment`, payload);
 }
 
 /** GET /api/refund-request/order/:orderId — newest first. */

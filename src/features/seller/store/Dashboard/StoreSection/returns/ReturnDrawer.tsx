@@ -14,6 +14,7 @@ import {
 } from '@/api/services/refundRequests';
 import { formatPrice } from '@/utils/formatPrice';
 import { safeHttpUrl } from '@/utils/safeRedirect';
+import { trackingHref } from '@/utils/carriers';
 
 const STATUS_STYLE: Record<SellerReturnDetail['status'], string> = {
   open:     'bg-amber-50 text-amber-700',
@@ -254,6 +255,21 @@ export function ReturnDrawer({ row, storeId, currency, onClose, onChanged }: {
               <section aria-label="Rejection reason" className="bg-red-50 rounded-[9px] px-3 py-2.5">
                 <p className="text-[12px] font-semibold text-error uppercase tracking-[0.05em] mb-1 mt-0">Why it was rejected</p>
                 <p className="text-[13px] text-charcoal m-0 break-words">{detail.rejectReason || 'No reason was recorded.'}</p>
+              </section>
+            )}
+
+            {detail.returnShipment && detail.items.some(i => i.type === 'physical') && (
+              <section aria-label="Return parcel" className="bg-[#EAF1F8] rounded-[9px] px-3 py-2.5">
+                <p className="text-[12px] font-semibold text-[#174771] uppercase tracking-[0.05em] mb-1 mt-0">Buyer sent it back</p>
+                <p className="text-[13px] text-charcoal m-0 break-words">
+                  {detail.returnShipment.carrier} · <span className="font-mono">{detail.returnShipment.trackingNumber}</span>
+                </p>
+                {detail.returnShipment.note && <p className="text-[12.5px] text-slate mt-1 mb-0 break-words">{detail.returnShipment.note}</p>}
+                {(() => {
+                  const href = trackingHref({ carrier: detail.returnShipment.carrier, trackingNumber: detail.returnShipment.trackingNumber });
+                  return href ? <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[44px] text-[13px] font-semibold text-brand-deep-orange hover:underline">Track on the courier's website</a> : null;
+                })()}
+                {!detail.followUp && <p className="text-[12px] text-slate mt-1 mb-0">When the parcel arrives, use "Mark item received" below.</p>}
               </section>
             )}
 

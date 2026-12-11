@@ -504,6 +504,8 @@ export const ENDPOINTS = {
     MARK_PAID:     (id: string) => `/api/orders/mark-paid/${id}`,
     UPDATE_STATUS: '/api/orders/update-status',
     SELLER_CANCEL: (id: string) => `/api/orders/seller-cancel/${id}`,
+    RETURN_SHIPMENT: (id: string) => `/api/orders/return-shipment/${id}`,
+    DELIVERY_FAILED: (id: string) => `/api/orders/delivery-failed/${id}`,
     DOWNLOAD_URL: '/api/orders/download-url',
 
     MY_ORDERS:       '/api/orders/my-orders',

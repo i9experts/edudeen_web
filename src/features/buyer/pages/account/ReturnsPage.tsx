@@ -3,8 +3,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Undo2 } from 'lucide-react';
 import { Badge, Button, Card, EmptyState, SkeletonBox } from '@/components/comman/ui';
 import { ProductCoverFallback } from '@/components/comman/marketplace/ProductCoverFallback';
-import { apiGetMyOrders, type OrderLineItem, type ReturnStatus } from '@/api/services/orders';
-import { apiListMyRefundRequests } from '@/api/services/refundRequests';
+import { apiGetMyOrders, apiSendReturnBack, type OrderLineItem, type ReturnStatus } from '@/api/services/orders';
+import { apiListMyRefundRequests, apiSendRefundReturnBack } from '@/api/services/refundRequests';
+import { ReturnShipmentModal } from '@/features/buyer/components/ReturnShipmentModal';
+import { useToast } from '@/contexts/ToastContext';
 import { formatPrice } from '@/utils/formatPrice';
 import { AccountPageHeader } from './AccountPageHeader';
 import { localeDate } from '@/utils/localeTime';
@@ -18,7 +20,15 @@ const RETURN_LABEL: Record<Exclude<ReturnStatus, 'none'>, { label: string; color
   rejected: { label: 'Rejected', color: 'red' },
 };
 
-interface ReturnRow { key: string; orderId: string; orderNumber: string; currency: string; date: string; item: OrderLineItem; status: Exclude<ReturnStatus, 'none'> }
+interface ReturnRow {
+  key: string; orderId: string; orderNumber: string; currency: string; date: string; item: OrderLineItem; status: Exclude<ReturnStatus, 'none'>;
+  /** What "I sent it back" needs: item return = store + item ids, refund request = its own id. */
+  send?: { kind: 'return'; storeId: string; itemId: string } | { kind: 'refund'; refundId: string };
+  physical?: boolean;
+  shipment?: { carrier: string; trackingNumber: string; note?: string | null } | null;
+  /** The seller already marked the item received (tracking can no longer be changed). */
+  received?: boolean;
+}
 
 /** Account → Returns: every item the buyer asked to return, with its status (built from the orders API, which carries `returnStatus` per item). */
 export function ReturnsPage() {
@@ -26,6 +36,8 @@ export function ReturnsPage() {
   const [rows, setRows] = useState<ReturnRow[] | null>(null);
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
+  const [sendFor, setSendFor] = useState<ReturnRow | null>(null);
+  const toast = useToast();
   const { pageItems, anchor: listTop, footer: pageFooter } = usePagedList(rows ?? [], 'account.returns');
 
   useEffect(() => {
@@ -43,7 +55,11 @@ export function ReturnsPage() {
           for (const s of o.stores ?? []) {
             for (const it of s.items ?? []) {
               if (it.returnStatus && it.returnStatus !== 'none') {
-                out.push({ key: `${o.orderId}-${it.itemId}`, orderId: o.orderId, orderNumber: o.orderNumber, currency: o.currency, date: o.createdAt, item: it, status: it.returnStatus });
+                out.push({
+                  key: `${o.orderId}-${it.itemId}`, orderId: o.orderId, orderNumber: o.orderNumber, currency: o.currency, date: o.createdAt, item: it, status: it.returnStatus,
+                  send: { kind: 'return', storeId: s.storeId, itemId: it.itemId },
+                  physical: it.type === 'physical', shipment: it.returnShipment ?? null, received: !!it.returnFollowUp,
+                });
               }
             }
           }
@@ -64,6 +80,9 @@ export function ReturnsPage() {
             date: r.createdAt,
             item: { ...(first ?? ({} as OrderLineItem)), name, quantity: items.reduce((n, it) => n + it.quantity, 0) || 1, totalPrice: items.reduce((n, it) => n + it.totalPrice, 0) },
             status: r.status === 'pending' ? 'requested' : r.status,
+            send: { kind: 'refund', refundId: r._id },
+            physical: items.length > 0 && items.some(it => it.type === 'physical'),
+            shipment: r.returnShipment ?? null, received: !!r.followUp,
           });
         }
         out.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
@@ -115,12 +134,41 @@ export function ReturnsPage() {
                   </div>
                   <Badge color={st.color} size="sm">{st.label}</Badge>
                   <Button variant="ghost" size="sm" to={`/account/orders/${r.orderId}`}>View order</Button>
+                  {r.status === 'approved' && r.physical && r.send && (
+                    <div className="basis-full flex flex-wrap items-center gap-2 ps-[60px] -mt-1">
+                      {r.received ? (
+                        <p className="text-[12.5px] text-[#1A6B35] m-0">The seller received your parcel.</p>
+                      ) : (
+                        <>
+                          <p className="text-[12.5px] text-slate m-0 min-w-0 break-words">
+                            {r.shipment ? `Sent back via ${r.shipment.carrier} · ${r.shipment.trackingNumber}` : 'Send the item back, then add your courier tracking number.'}
+                          </p>
+                          <Button variant="outline" size="sm" className="min-h-[44px] sm:min-h-0" onClick={() => setSendFor(r)}>
+                            {r.shipment ? 'Update tracking' : 'I sent it back'}
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  )}
                 </li>
               );
             })}
           </ul>
           <ListFooter {...pageFooter} label="returns" className="px-4 md:px-5 py-3 border-t border-bone" />
         </Card>
+      )}
+      {sendFor?.send && (
+        <ReturnShipmentModal
+          existing={sendFor.shipment}
+          onClose={() => setSendFor(null)}
+          onSubmit={async v => {
+            const s = sendFor.send!;
+            if (s.kind === 'return') await apiSendReturnBack(sendFor.orderId, { storeId: s.storeId, itemId: s.itemId, ...v });
+            else await apiSendRefundReturnBack(s.refundId, v);
+            toast.success('Tracking saved. The seller has been told.');
+            setReload(n => n + 1);
+          }}
+        />
       )}
     </div>
   );

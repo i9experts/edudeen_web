@@ -44,6 +44,9 @@ export interface OrderLineItem {
   /** Server's verified-purchase answer (same rule addReview enforces). */
   canReview?: boolean;
   returnStatus?: ReturnStatus;
+  /** The parcel the buyer sent back, and whether the seller already received it (older API builds omit these). */
+  returnShipment?: { carrier: string; trackingNumber: string; note?: string | null; sentAt: string } | null;
+  returnFollowUp?: 'item_received' | 'replacement_sent' | null;
 }
 
 export interface OrderStoreGroup {
@@ -223,6 +226,20 @@ export function apiSellerCancelOrder(orderId: string, storeId: string, reason: s
   return client.post<never, OrderActionResponse>(ENDPOINTS.ORDERS.SELLER_CANCEL(orderId), { storeId, reason });
 }
 
+/** Seller reports their own delivery attempt failed (record + tell the buyer; no money, no status change). */
+export function apiReportDeliveryFailed(orderId: string, payload: { storeId: string; reason: string; note?: string }) {
+  return client.post<never, OrderActionResponse>(ENDPOINTS.ORDERS.DELIVERY_FAILED(orderId), payload);
+}
+
+/** What the buyer records when they send an approved return back. */
+export interface ReturnShipmentPayload { carrier: string; trackingNumber: string; note?: string }
+export interface ReturnShipment { carrier: string; trackingNumber: string; note?: string | null; sentAt: string }
+
+/** POST /api/orders/return-shipment/:orderId — buyer records the parcel they sent back (item return). Record only. */
+export function apiSendReturnBack(orderId: string, payload: ReturnShipmentPayload & { storeId: string; itemId: string }) {
+  return client.post<never, { success: boolean; message?: string; data?: { returnShipment: ReturnShipment } }>(ENDPOINTS.ORDERS.RETURN_SHIPMENT(orderId), payload);
+}
+
 /** Admin cancels an order (every store's remaining items, or just `itemIds`) — no store ownership check, unlike the seller cancel above. */
 export function apiAdminCancelOrder(orderId: string, reason: string, itemIds?: string[]) {
   return client.post<never, OrderActionResponse>(ENDPOINTS.ORDERS.SELLER_CANCEL(orderId), { reason, itemIds });
@@ -349,6 +366,8 @@ export interface SellerReturnDetail {
   status: 'open' | 'approved' | 'rejected';
   followUp: 'item_received' | 'replacement_sent' | null;
   followUpNote: string | null;
+  /** The parcel the buyer sent back (carrier + tracking number), once recorded. */
+  returnShipment?: ReturnShipment | null;
   buyer: string;
   currency: string;
   items: { id: string; name: string; type: 'physical' | 'digital'; quantity: number; totalPrice: number; refundedAmount: number; downloadCount: number | null }[];

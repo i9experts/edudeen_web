@@ -812,6 +812,9 @@ export interface SellerOrderDetail {
   status:          string;
   cancelReason?:   string | null;
   cancelledAt?:    string | null;
+  /** Failed delivery attempts recorded on this package (by the seller or the Edudeen team). */
+  deliveryAttempts?: number;
+  deliveryIssues?: { kind: 'failed_attempt' | 'rescheduled' | 'returned_to_sender'; reason: string | null; note?: string | null; rescheduledFor?: string | null; at: string | null }[];
   /** Buyer feedback on delivery (record only). */
   buyerConfirmedAt?: string | null;
   notReceived?:    { at: string; reason: string | null; resolvedAt: string | null; open: boolean } | null;
