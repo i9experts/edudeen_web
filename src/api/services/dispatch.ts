@@ -19,6 +19,7 @@ export interface DispatchJob {
   amount: number;
   currency: string | null;
   buyerCity: string | null;
+  pickupPoint?: { name: string; city: string | null; courier: string | null } | null;
   status: DispatchStatus;
   createdAt: string;
   acknowledgedAt: string | null;

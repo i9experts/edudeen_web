@@ -203,7 +203,9 @@ function IncomingOrderModal({ job: current, storeId, waitingMore, now, soundOn, 
             ))}
           </ul>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-graphite">
-            {current.buyerCity && <span>Deliver to <strong className="text-carbon">{current.buyerCity}</strong></span>}
+            {current.pickupPoint
+              ? <span>Pickup point <strong className="text-carbon">{current.pickupPoint.courier ? `${current.pickupPoint.courier.toUpperCase()} · ` : ''}{current.pickupPoint.name}{current.pickupPoint.city ? `, ${current.pickupPoint.city}` : ''}</strong></span>
+              : current.buyerCity && <span>Deliver to <strong className="text-carbon">{current.buyerCity}</strong></span>}
             <span>Value <strong className="text-carbon">{formatMoney(current.amount, current.currency)}</strong></span>
             {current.paymentType === 'cash_on_delivery' && <span>Cash on delivery</span>}
           </div>
