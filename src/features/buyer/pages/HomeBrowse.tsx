@@ -13,6 +13,7 @@ import { isBrowseMode } from '@/utils/homeMode';
 import { classLabel } from '@/constants/classLevels';
 import { browsePath } from '@/utils/browsePath';
 import { useBrowsePath } from './browsePathCtx';
+import { GuidesForBrowse } from '../components/GuidesForBrowse';
 
 /**
  * The homepage IS the shop. When the URL carries a category / search / filter
@@ -121,6 +122,7 @@ export function HomeBrowse() {
           showMainCategories
           bannerPlacement="categoryHero"
           emptyHint="Sellers haven't listed anything in this category yet."
+          aside={pretty ? <GuidesForBrowse cls={pretty.cls} subject={entry.node.slug ?? pretty.subject} /> : undefined}
         />
       </FeatureMaintenance>
     );
@@ -136,6 +138,7 @@ export function HomeBrowse() {
         showMainCategories
         bannerPlacement="marketplaceHero"
         emptyHint="Check the spelling, or try a broader word like “maths” or “Quran”."
+        aside={pretty ? <GuidesForBrowse cls={pretty.cls} /> : undefined}
       />
     </FeatureMaintenance>
   );
