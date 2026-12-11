@@ -267,6 +267,17 @@ export function OrderDetailModal({ order, storeId, onClose, onUpdated, onOpenOrd
           </section>
         )}
 
+        {detail?.notReceived?.open && (
+          <section role="note" className="rounded-lg border border-[#FDDFA0] bg-[#FFF4DC] px-3 py-2">
+            <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-[#B36200] mb-1">Buyer says it was not received</p>
+            <p className="text-[13px] text-carbon break-words">{detail.notReceived.reason}</p>
+            <p className="text-[12px] text-slate mt-1">This package is marked delivered. Please check with the courier and contact the buyer. Edudeen has been told too.</p>
+          </section>
+        )}
+        {detail?.buyerConfirmedAt && (
+          <p className="text-[12px] text-[#1A6B35]">Buyer confirmed receipt on {new Date(detail.buyerConfirmedAt).toLocaleDateString()}.</p>
+        )}
+
         <section>
           <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-slate mb-1">Items</p>
           {detailLoading ? (

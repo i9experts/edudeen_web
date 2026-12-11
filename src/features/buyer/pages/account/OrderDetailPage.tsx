@@ -1,5 +1,6 @@
 import { trackingLine, trackingHref } from '@/utils/carriers';
 import { TrackingTimeline, canTrackPackage } from '@/features/buyer/components/TrackingTimeline';
+import { DeliveryFeedback } from '@/features/buyer/components/DeliveryFeedback';
 import { PickupCollectFrom, isPickupOrder } from '@/features/buyer/components/PickupCollectFrom';
 import { titleCaseName } from '@/utils/formatName';
 import { useEffect, useState } from 'react';
@@ -188,6 +189,12 @@ export function OrderDetailPage() {
                 <TrackingTimeline order={order} pkg={so} />
               </div>
             )}
+            <DeliveryFeedback
+              orderId={orderId}
+              pkg={so}
+              onChanged={() => setReloadKey(k => k + 1)}
+              title={sellers.length > 1 ? `Package ${sellers.indexOf(so) + 1} of ${sellers.length}${so.storeName ? ` · ${so.storeName}` : ''}` : undefined}
+            />
           </div>
           <ul className="divide-y divide-[#f5f4ef] list-none p-0 m-0">
             {so.items.map((it: any, i: number) => (

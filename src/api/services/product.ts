@@ -687,6 +687,8 @@ export interface SellerOrder {
   shipBy?: string | null;
   /** Same buyer + product set within 24 h (computed, advisory). */
   possibleDuplicate?: { orderId: string; orderNumber: string } | null;
+  /** The buyer reported this delivered package as not received (still open). */
+  notReceivedOpen?: boolean;
   /** 'pickup' = the parcel goes to a pickup point (absent / null = the buyer's home). */
   deliveryType?: 'pickup' | null;
   pickupPoint?: { name: string; city: string } | null;
@@ -810,6 +812,9 @@ export interface SellerOrderDetail {
   status:          string;
   cancelReason?:   string | null;
   cancelledAt?:    string | null;
+  /** Buyer feedback on delivery (record only). */
+  buyerConfirmedAt?: string | null;
+  notReceived?:    { at: string; reason: string | null; resolvedAt: string | null; open: boolean } | null;
   type:            'physical' | 'digital' | 'mixed';
   subtotal:        number;
   tracking:       { carrier: string | null; trackingNumber: string | null; trackingUrl: string | null; expectedDeliveryDate?: string | null; note?: string | null } | null;

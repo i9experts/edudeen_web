@@ -295,6 +295,7 @@ export function StoreOrderList() {
         <div className="flex flex-col items-start gap-1">
           <OrderIdCopy orderNumber={o.orderNumber} />
           <DuplicateChip other={o.possibleDuplicate} />
+          {o.notReceivedOpen && <span className="inline-flex items-center rounded-full border border-[#FDDFA0] bg-[#FFF4DC] px-2 py-0.5 text-[12px] font-bold text-[#B36200]">Buyer: not received</span>}
           <PickupOrderChip deliveryType={o.deliveryType} point={o.pickupPoint} />
           {o.status !== 'cancelled' && o.status !== 'completed' && <OrderHoldBanner hold={o.hold} compact />}
           {o.status !== 'cancelled' && o.status !== 'completed' && <OrderTrustChip trust={o.trust} />}
@@ -375,6 +376,7 @@ export function StoreOrderList() {
           <span className="text-[12px] text-slate whitespace-nowrap">{dateText(o)}</span>
         </div>
         {o.possibleDuplicate && <DuplicateChip other={o.possibleDuplicate} />}
+        {o.notReceivedOpen && <span className="inline-flex w-fit items-center rounded-full border border-[#FDDFA0] bg-[#FFF4DC] px-2 py-0.5 text-[12px] font-bold text-[#B36200]">Buyer: not received</span>}
         <PickupOrderChip deliveryType={o.deliveryType} point={o.pickupPoint} />
         {o.hold && o.status !== 'cancelled' && o.status !== 'completed' && <OrderHoldBanner hold={o.hold} compact />}
         {o.status !== 'cancelled' && o.status !== 'completed' && <OrderTrustChip trust={o.trust} />}

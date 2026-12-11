@@ -70,6 +70,12 @@ export interface OrderStoreGroup {
   codAmount?:      number;
   /** 'platform' = Edudeen's courier collects the cash; 'seller' = the seller's rider. */
   codCollector?:   'seller' | 'platform' | null;
+  /** "Received" / "Not received" (the API decides; older API builds omit these = no buttons). */
+  canConfirmReceived?:   boolean;
+  canReportNotReceived?: boolean;
+  buyerConfirmedAt?:     string | null;
+  notReceivedAt?:        string | null;
+  notReceivedOpen?:      boolean;
 }
 
 export interface OrderSummary {
@@ -284,6 +290,16 @@ export function apiGetOrderById(orderId: string) {
 /** POST /api/orders/cancel/:orderId — buyer cancels a whole order or specific items */
 export function apiCancelOrder(orderId: string, payload: CancelOrderPayload) {
   return client.post<never, CancelOrderResponse>(ENDPOINTS.ORDERS.CANCEL(orderId), payload);
+}
+
+/** POST /api/orders/confirm-received/:orderId — buyer confirms a delivered package arrived (record only). */
+export function apiConfirmReceived(orderId: string, storeId?: string) {
+  return client.post<never, { success: boolean; message?: string }>(ENDPOINTS.ORDERS.CONFIRM_RECEIVED(orderId), { ...(storeId ? { storeId } : {}) });
+}
+
+/** POST /api/orders/not-received/:orderId — buyer reports a package marked delivered as not received. */
+export function apiReportNotReceived(orderId: string, payload: { storeId?: string; reason: string }) {
+  return client.post<never, { success: boolean; message?: string }>(ENDPOINTS.ORDERS.NOT_RECEIVED(orderId), payload);
 }
 
 /** POST /api/orders/return-request/:orderId — buyer requests a return on delivered items */

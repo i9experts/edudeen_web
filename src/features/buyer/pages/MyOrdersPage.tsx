@@ -1,5 +1,6 @@
 import { isSelfCarrier } from '@/utils/carriers';
 import { TrackPackageModal, canTrackPackage } from '@/features/buyer/components/TrackingTimeline';
+import { DeliveryFeedback } from '@/features/buyer/components/DeliveryFeedback';
 import { titleCaseName } from '@/utils/formatName';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
@@ -517,6 +518,20 @@ function OrderCard({ order, onChanged }: { order: OrderSummary; onChanged: () =>
                   </div>
                 ))}
               </div>
+            </div>
+          )}
+          {/* Delivered? "Received" / "Not received" (the API decides who sees the buttons) */}
+          {!order.isFreeClaim && order.stores?.some(s => s.canConfirmReceived || s.canReportNotReceived || s.buyerConfirmedAt || s.notReceivedOpen) && (
+            <div className="px-4 md:px-5 pb-4 border-t border-bone -mt-px">
+              {order.stores.filter(s => s.fulfillmentType !== 'digital').map((s, n, physical) => (
+                <DeliveryFeedback
+                  key={s.storeId}
+                  orderId={order.orderId}
+                  pkg={s}
+                  onChanged={onChanged}
+                  title={physical.length > 1 ? `Package ${n + 1} of ${physical.length}${s.storeName ? ` · ${s.storeName}` : ''}` : undefined}
+                />
+              ))}
             </div>
           )}
           {trackIdx !== null && order.stores[trackIdx] && (() => {

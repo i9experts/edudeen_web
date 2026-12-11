@@ -510,6 +510,8 @@ export const ENDPOINTS = {
     BY_CHECKOUT:     (checkoutId: string) => `/api/orders/by-checkout/${checkoutId}`,
     GET_BY_ID:       (orderId: string) => `/api/orders/${orderId}`,
     CANCEL:          (orderId: string) => `/api/orders/cancel/${orderId}`,
+    CONFIRM_RECEIVED: (orderId: string) => `/api/orders/confirm-received/${orderId}`,
+    NOT_RECEIVED:    (orderId: string) => `/api/orders/not-received/${orderId}`,
     RETURN_REQUEST:  (orderId: string) => `/api/orders/return-request/${orderId}`,
     SELLER_RETURNS:  '/api/orders/returns',
     RETURN_ACTION:   (orderId: string) => `/api/orders/return-action/${orderId}`,
