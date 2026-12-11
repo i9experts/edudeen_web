@@ -18,6 +18,7 @@ import { apiReviewReplyDraft } from '@/api/services/aiFeatures';
 import { ReplyModal, ReportModal, TemplatesModal, RequestReviewsModal } from './ReviewModals';
 import { ReviewInsights } from './ReviewInsights';
 import { usePageSize } from '@/hooks/usePageSize';
+import { safeHttpUrl } from '@/utils/safeRedirect';
 
 const AVATAR_PALETTE = ['#FDECEA:#C0392B', '#EAF3FB:#2156A8', '#EAF7EF:#1E7A3C', '#FFF4E5:#B36200', '#E5F4FB:#1A6A8A'];
 function avatarStyle(name: string) {
@@ -197,6 +198,9 @@ export function StoreReviews() {
         ? <p className="text-[13px] text-charcoal leading-[1.5] line-clamp-2">{r.comments[0].text}</p>
         : <span className="text-[12px] text-slate italic">No comment</span>}
       {r.productTitle && <p className="text-[12px] text-slate mt-0.5 truncate">{r.productTitle}</p>}
+      {r.video?.url && (
+        <a href={safeHttpUrl(r.video.url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[12px] text-brand-royal underline mt-1 me-3">Watch video</a>
+      )}
       {(r.media ?? []).length > 0 && (
         <span className="inline-flex items-center gap-1 text-[12px] text-slate mt-1"><ImageIcon size={11} /> {r.media.length} photo{r.media.length > 1 ? 's' : ''}</span>
       )}

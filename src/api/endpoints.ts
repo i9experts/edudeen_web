@@ -477,6 +477,7 @@ export const ENDPOINTS = {
     PRIVATE_FILE_INIT: '/api/upload/private-file/init',
     PRIVATE_FILE_COMPLETE: '/api/upload/private-file/complete',
     PRODUCT_VIDEO: '/api/upload/product-video',
+    REVIEW_VIDEO: '/api/upload/review-video',
   },
 
   INVENTORY: {
@@ -494,6 +495,7 @@ export const ENDPOINTS = {
   PAYMENT: {
     COD:              '/api/payment/cod-payment',
     FREE_CHECKOUT:    '/api/payment/free-checkout',
+    WALLET:           '/api/payment/wallet',
     INITIATE_PAYMENT: '/api/payment/initiate-payment',
     STATUS:           '/api/payment/status',
   },

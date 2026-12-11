@@ -38,6 +38,17 @@ export interface CheckoutItem {
   premiumPlatformPercent?: number;
 }
 
+/** Snapshot of the pickup point kept on a checkout / order. */
+export interface OrderPickupPoint {
+  id: string;
+  name: string;
+  address: string;
+  city: string;
+  province?: string;
+  phone?: string;
+  hours?: string;
+}
+
 export interface Checkout {
   _id:               string;
   userId:            string;
@@ -45,12 +56,15 @@ export interface Checkout {
   currency:          string;
   items:             CheckoutItem[];
   shippingZoneId:    string | null;
+  /** 'pickup' = the buyer collects from a pickup point (absent / null = home delivery). */
+  deliveryType?:     'pickup' | null;
+  pickupPoint?:      OrderPickupPoint | null;
   paymentType:       string | null;
   paymentMethodId:   string | null;
   subtotal:          number;
   shippingFee:       number;
   /** Delivery charge per seller (one shipment each) in the checkout currency. */
-  shippingByStore?:  { storeId: string; fee?: number; shippingFee?: number; courier?: string | null; service?: string | null; etaDays?: number | null; source?: 'live' | 'slab' | 'zone' | 'self' }[];
+  shippingByStore?:  { storeId: string; fee?: number; shippingFee?: number; courier?: string | null; service?: string | null; etaDays?: number | null; source?: 'live' | 'slab' | 'zone' | 'self' | 'pickup' }[];
   taxAmount:         number;
   subscriberSavingsUSD?: number;
   couponCode?:       string | null;
@@ -141,6 +155,8 @@ interface RemoveGiftCardResponse { success: boolean; message: string; data: Remo
 export interface CreateCheckoutPayload {
   addressId?:      string;
   shippingZoneId?: string;
+  /** Collect from this pickup point instead of home delivery (physical items only; no COD). */
+  pickupPointId?:  string;
   // Cart is now store-scoped — required so the backend knows which of the
   // buyer's (possibly several, one-per-store) carts to check out from.
   storeId?:        string;

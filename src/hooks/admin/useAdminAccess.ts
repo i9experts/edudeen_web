@@ -71,7 +71,7 @@ const NAV_PERMISSION: Record<string, string | string[] | null> = {
   operations: ['operations.view', 'stores.operate'],
   dispatch: ['dispatch.view', 'dispatch.manage', 'stores.operate'], postex: ['dispatch.view', 'dispatch.manage', 'accounting.view', 'config.view'], riders: ['riders.manage', 'dispatch.view', 'dispatch.manage', 'accounting.view', 'accounting.approve'],
   'seller-credit': ['dispatch.view', 'dispatch.manage', 'managed.manage', 'accounting.view', 'accounting.prepare', 'accounting.approve'], 'team-performance': 'operations.view', moderation: 'moderation.view', messages: 'support.view',
-  orders: 'orders.view', refunds: 'orders.view', 'shipping-zones': 'config.view', marketplace: 'marketplace.view', categories: 'categories.manage',
+  orders: 'orders.view', refunds: 'orders.view', 'shipping-zones': 'config.view', 'pickup-points': 'config.view', marketplace: 'marketplace.view', categories: 'categories.manage',
   'platform-plans': 'plans.view', premium: 'plans.view', 'ar-studio': ['ar.view', 'ar.manage'], trust: ['trust.view', 'trust.manage'], marketing: 'marketing.view', 'email-alerts': 'marketing.view', picks: 'marketing.view',
   finance: 'finance.view', 'monthly-payouts': 'finance.view', 'manual-payments': 'payments.view', 'bank-payments': 'payments.view', 'fx-settings': 'finance.view',
   seo: 'seo.view', 'ai-studio': 'ai.manage', banners: 'content.view', 'home-cards': 'content.view', faqs: 'content.view', testimonials: 'content.view', announcements: 'content.view', academy: 'content.view',

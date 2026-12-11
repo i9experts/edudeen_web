@@ -47,9 +47,20 @@ function Sheet({ o, store, mode }: { o: SellerPrintOrder; store: { name: string;
         </div>
       </header>
 
+      {ship && o.deliveryType === 'pickup' && (
+        <p className="mt-3 rounded border-2 border-carbon px-3 py-1.5 text-center text-[14px] font-extrabold uppercase tracking-[0.08em]">PICKUP POINT ORDER</p>
+      )}
       <section className="grid grid-cols-2 gap-6 py-4 border-b border-bone">
         <div>
           <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-slate mb-1">{ship ? 'Ship to' : 'Buyer'}</p>
+          {ship && o.deliveryType === 'pickup' && o.pickupPoint ? (
+            <>
+              <p className="font-semibold" dir="auto">{o.pickupPoint.name}</p>
+              <p dir="auto">{[o.pickupPoint.address, o.pickupPoint.city].filter(Boolean).join(', ')}</p>
+              {o.pickupPoint.phone && <p dir="ltr" className="text-start">{o.pickupPoint.phone}</p>}
+              <p className="mt-1 text-slate" dir="auto"><span>Collected by </span>{[addr?.recipientName || o.customer.name, addr?.phoneNumber ? formatPhone(addr.phoneNumber) : ''].filter(Boolean).join(' · ')}</p>
+            </>
+          ) : (<>
           <p className="font-semibold" dir="auto">{addr?.recipientName || o.customer.name}</p>
           {ship && addr ? (
             <>
@@ -57,6 +68,7 @@ function Sheet({ o, store, mode }: { o: SellerPrintOrder; store: { name: string;
               {addr.phoneNumber && <p dir="ltr" className="text-start">{formatPhone(addr.phoneNumber)}</p>}
             </>
           ) : ship ? <p className="text-slate">No shipping address on this order.</p> : null}
+          </>)}
         </div>
         {mode === 'invoice' ? (
           <div>

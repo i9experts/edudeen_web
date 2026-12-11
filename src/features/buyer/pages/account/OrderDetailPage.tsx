@@ -1,4 +1,6 @@
-import { trackingLine } from '@/utils/carriers';
+import { trackingLine, trackingHref } from '@/utils/carriers';
+import { TrackingTimeline, canTrackPackage } from '@/features/buyer/components/TrackingTimeline';
+import { PickupCollectFrom, isPickupOrder } from '@/features/buyer/components/PickupCollectFrom';
 import { titleCaseName } from '@/utils/formatName';
 import { useEffect, useState } from 'react';
 import { safeHttpUrl } from '@/utils/safeRedirect';
@@ -26,7 +28,7 @@ import { localeDateTime } from '@/utils/localeTime';
 import { orderStatusLabel, isAvailedOrder } from '@/constants/statusLabels';
 
 const PAYMENT_LABEL: Record<string, string> = {
-  stripe: 'Card', cash_on_delivery: 'Cash on delivery', manual_bank_transfer: 'Bank transfer',
+  stripe: 'Card', cash_on_delivery: 'Cash on delivery', manual_bank_transfer: 'Bank transfer', wallet: 'Paid with wallet',
 };
 
 const fmt = (iso?: string | null) => (iso ? localeDateTime(new Date(iso), { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : null);
@@ -37,7 +39,7 @@ function Timeline({ order, so }: { order: OrderDetail; so: OrderDetail['sellerOr
   // Same step config as the orders list (account/orderProgress), scoped to this store's part of the order.
   const steps = buildOrderProgress({
     orderStatus: order.orderStatus, isPaid: order.isPaid || so.packageIsPaid === true, paymentType: order.paymentType, paymentStatus: order.paymentStatus,
-    createdAt: order.createdAt, paidAt: order.paidAt ?? null, stores: [so],
+    createdAt: order.createdAt, paidAt: order.paidAt ?? null, stores: [so], pickup: isPickupOrder(order),
   });
   return steps ? <OrderProgressTrack steps={steps} /> : null;
 }
@@ -165,7 +167,7 @@ export function OrderDetailPage() {
             {trackingLine(so.tracking) && (
               <span className="ms-auto inline-flex items-center gap-1 text-[12px] text-slate">
                 <Truck size={12} /> {trackingLine(so.tracking)}
-                {safeHttpUrl(so.tracking?.trackingUrl) && <a href={safeHttpUrl(so.tracking?.trackingUrl)} target="_blank" rel="noreferrer" className="text-brand-orange font-semibold ms-1">Track package</a>}
+                {safeHttpUrl(trackingHref(so.tracking)) && <a href={safeHttpUrl(trackingHref(so.tracking))} target="_blank" rel="noreferrer" className="text-brand-orange font-semibold ms-1">Track package</a>}
               </span>
             )}
           </div>
@@ -177,20 +179,13 @@ export function OrderDetailPage() {
             ) : (
               <>
                 <Timeline order={order} so={so} />
-                <OrderNextStep input={{ orderStatus: so.status === 'cancelled' ? 'cancelled' : order.orderStatus, isPaid: order.isPaid || so.packageIsPaid === true, paymentType: order.paymentType, paymentStatus: order.paymentStatus, stores: [so], shippingEstimate: order.shippingEstimate ?? null }} />
+                <OrderNextStep input={{ orderStatus: so.status === 'cancelled' ? 'cancelled' : order.orderStatus, isPaid: order.isPaid || so.packageIsPaid === true, paymentType: order.paymentType, paymentStatus: order.paymentStatus, stores: [so], shippingEstimate: order.shippingEstimate ?? null, pickup: isPickupOrder(order) }} />
               </>
             )}
-            {Array.isArray((so as any).trackingEvents) && (so as any).trackingEvents.length > 0 && (
+            {!order.isFreeClaim && so.status !== 'cancelled' && canTrackPackage(so) && (
               <div className="mt-4 pt-3 border-t border-bone">
-                <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-slate mb-1.5">{((so as { trackingEvents?: { source?: string }[] }).trackingEvents ?? []).some(ev => ev?.source === 'edudeen_rider') ? 'Delivery updates' : 'Courier updates'}</p>
-                <ul className="flex flex-col gap-1 list-none p-0 m-0">
-                  {[...(so as any).trackingEvents].reverse().map((ev: any, i: number) => (
-                    <li key={i} className="flex flex-wrap justify-between gap-x-3 text-[12.5px]">
-                      <span className="text-carbon">{ev.description || ev.status}{ev.location ? ` · ${ev.location}` : ''}</span>
-                      <span className="text-slate">{ev.at ? fmt(ev.at) : ''}</span>
-                    </li>
-                  ))}
-                </ul>
+                <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-slate mb-2">Track package</p>
+                <TrackingTimeline order={order} pkg={so} />
               </div>
             )}
           </div>
@@ -219,8 +214,13 @@ export function OrderDetailPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Card>
-          <p className="flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.08em] text-slate mb-2"><MapPin size={12} /> Delivery address</p>
-          {addr && Object.keys(addr).length ? (
+          <p className="flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.08em] text-slate mb-2"><MapPin size={12} /> {isPickupOrder(order) ? 'Pickup point' : 'Delivery address'}</p>
+          {isPickupOrder(order) && order.pickupPoint ? (
+            <>
+              <PickupCollectFrom point={order.pickupPoint} />
+              {addr?.recipientName && <p className="text-[12.5px] text-slate mt-2"><span>Collected by </span>{titleCaseName(addr.recipientName)}{addr.phoneNumber ? ` · ${formatPhone(addr.phoneNumber)}` : ''}</p>}
+            </>
+          ) : addr && Object.keys(addr).length ? (
             <p className="text-[13px] text-charcoal leading-relaxed">
               {titleCaseName(addr.recipientName)}{addr.phoneNumber ? ` · ${formatPhone(addr.phoneNumber)}` : ''}<br />
               {formatAddressLine(addr)}

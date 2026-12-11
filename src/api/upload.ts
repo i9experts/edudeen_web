@@ -39,6 +39,13 @@ export function apiUploadProductVideo(file: File, onProgress?: UploadProgress) {
   return client.post<never, UploadApiResponse<PublicUploadData & { posterUrl: string | null }>>(ENDPOINTS.UPLOAD.PRODUCT_VIDEO, fd, uploadConfig(onProgress));
 }
 
+/** Review video (buyer; mp4 / mov / webm, max 25 MB). Returns the video URL plus an auto poster frame. */
+export function apiUploadReviewVideo(file: File, onProgress?: UploadProgress) {
+  const fd = new FormData();
+  fd.append('file', file);
+  return client.post<never, UploadApiResponse<PublicUploadData & { posterUrl: string | null }>>(ENDPOINTS.UPLOAD.REVIEW_VIDEO, fd, uploadConfig(onProgress));
+}
+
 /** `purpose` scopes the private storage folder server-side (e.g. 'kyc_document'
  *  for seller-verification documents) — omit for the original digital-products
  *  upload flow, which keeps its existing default folder. */

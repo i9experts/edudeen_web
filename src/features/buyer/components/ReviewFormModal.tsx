@@ -1,9 +1,14 @@
-import { useState } from 'react';
+import { useState, type ChangeEvent } from 'react';
+import { Loader2, Play, Video, X } from 'lucide-react';
 import { StarRating, Button, ImageUpload, Modal } from '@/components/comman/ui';
-import { apiAddReview, apiEditReview, type ReviewUsedFor } from '@/api/services/rating';
+import { apiAddReview, apiEditReview, type ReviewUsedFor, type ReviewVideo } from '@/api/services/rating';
+import { apiUploadReviewVideo } from '@/api/upload';
+import { safeHttpUrl } from '@/utils/safeRedirect';
 import { REVIEW_USED_FOR } from '../utils/reviewUsedFor';
 import { useToast } from '@/contexts/ToastContext';
 import { ProductCoverFallback } from '@/components/comman/marketplace/ProductCoverFallback';
+
+const REVIEW_VIDEO_MAX_BYTES = 25 * 1024 * 1024;
 
 interface ReviewFormModalProps {
   mode:            'create' | 'edit';
@@ -12,6 +17,7 @@ interface ReviewFormModalProps {
   initialRating?:  number;
   initialComment?: string;
   initialMedia?:   string[];
+  initialVideo?:   ReviewVideo | null;
   initialUsedFor?: ReviewUsedFor | null;
   /** The product being reviewed (already known to the caller): shown at the top of the modal. */
   product?:        { name: string; image?: string | null } | null;
@@ -21,7 +27,7 @@ interface ReviewFormModalProps {
 
 export function ReviewFormModal({
   mode, productId, reviewId,
-  initialRating = 0, initialComment = '', initialMedia = [], initialUsedFor = null, product = null,
+  initialRating = 0, initialComment = '', initialMedia = [], initialVideo = null, initialUsedFor = null, product = null,
   onClose, onSaved,
 }: ReviewFormModalProps) {
   const [usedFor, setUsedFor]   = useState<ReviewUsedFor | null>(initialUsedFor);
@@ -32,9 +38,35 @@ export function ReviewFormModal({
   const [saving, setSaving]     = useState(false);
   const [error, setError]       = useState('');
   const [fieldErrs, setFieldErrs] = useState<{ rating?: string; comment?: string }>({});
+  const [video, setVideo]   = useState<ReviewVideo | null>(initialVideo);
+  const [photoUploading, setPhotoUploading] = useState(false);
+  const [videoUploading, setVideoUploading] = useState(false);
+  const [videoProgress, setVideoProgress]   = useState(0);
+  const [videoError, setVideoError]         = useState('');
   const toast = useToast();
 
+  async function pickVideo(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setVideoError('');
+    if (!/\.(mp4|mov|webm)$/i.test(file.name)) { setVideoError('Please choose an MP4, MOV or WebM video.'); return; }
+    if (file.size > REVIEW_VIDEO_MAX_BYTES) { setVideoError('This video is larger than 25 MB. Please choose a shorter clip.'); return; }
+    setVideoUploading(true); setVideoProgress(0);
+    try {
+      const res = await apiUploadReviewVideo(file, setVideoProgress);
+      setVideo({ url: res.data.url, posterUrl: res.data.posterUrl ?? null });
+    } catch (err) {
+      setVideoError(err instanceof Error ? err.message : 'The video could not be uploaded. Please try again.');
+    } finally {
+      setVideoUploading(false);
+    }
+  }
+
+  const uploading = photoUploading || videoUploading;
+
   async function submit() {
+    if (uploading) return;
     const errs: { rating?: string; comment?: string } = {};
     if (rating < 1) errs.rating = 'Please select a star rating.';
     if (mode === 'create' && comment.trim().length < 10) errs.comment = 'Please write at least 10 characters.';
@@ -45,9 +77,9 @@ export function ReviewFormModal({
     setSaving(true);
     try {
       if (mode === 'create' && productId) {
-        await apiAddReview({ productId, rating, comment: comment || undefined, media, isAnonymous, usedFor: usedFor ?? undefined });
+        await apiAddReview({ productId, rating, comment: comment || undefined, media, video: video ?? undefined, isAnonymous, usedFor: usedFor ?? undefined });
       } else if (mode === 'edit' && reviewId) {
-        await apiEditReview(reviewId, { rating, comment, media, usedFor: usedFor ?? undefined });
+        await apiEditReview(reviewId, { rating, comment, media, video, usedFor: usedFor ?? undefined });
       }
       toast.success(mode === 'create' ? 'Review submitted' : 'Review updated');
       onSaved();
@@ -67,7 +99,7 @@ export function ReviewFormModal({
       footer={
         <>
           <Button variant="outline" onClick={onClose} className="flex-1 min-w-0 justify-center">Cancel</Button>
-          <Button onClick={submit} loading={saving} className="flex-1 min-w-0 justify-center">
+          <Button onClick={submit} loading={saving} disabled={uploading} className="flex-1 min-w-0 justify-center">
             {mode === 'create' ? 'Submit Review' : 'Save Changes'}
           </Button>
         </>
@@ -109,7 +141,31 @@ export function ReviewFormModal({
       </div>
 
       <p className="text-[12px] font-semibold text-charcoal mb-2">Add photos <span className="font-normal text-slate">(optional)</span></p>
-      <ImageUpload value={media} onChange={setMedia} maxFiles={4} className="mb-4" />
+      <ImageUpload value={media} onChange={setMedia} maxFiles={4} alwaysShowRemove onUploadingChange={setPhotoUploading} className="mb-1" />
+      <p className="text-[12px] text-slate mb-4">Up to 4 photos (JPG, PNG or WebP).</p>
+
+      <p className="text-[12px] font-semibold text-charcoal mb-2">Add a short video <span className="font-normal text-slate">(optional)</span></p>
+      {video ? (
+        <div className="relative w-28 h-20 rounded-lg overflow-hidden border border-bone bg-charcoal mb-1">
+          {safeHttpUrl(video.posterUrl)
+            ? <img src={safeHttpUrl(video.posterUrl) as string} alt="" className="w-full h-full object-cover" />
+            : <video src={safeHttpUrl(video.url) ?? undefined} preload="metadata" muted className="w-full h-full object-cover" />}
+          <span className="absolute inset-0 flex items-center justify-center text-white pointer-events-none"><Play size={20} fill="currentColor" /></span>
+          <button type="button" aria-label="Remove video" onClick={() => setVideo(null)}
+            className="absolute top-0.5 end-0.5 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center">
+            <X size={12} />
+          </button>
+        </div>
+      ) : (
+        <label className={`inline-flex items-center gap-2 min-h-[44px] px-3 rounded-lg border-2 border-dashed border-bone text-[13px] text-slate mb-1 ${videoUploading ? 'cursor-wait opacity-70' : 'cursor-pointer hover:border-brand-orange hover:bg-brand-pale-orange'}`}>
+          {videoUploading ? <Loader2 size={16} className="animate-spin text-brand-orange" /> : <Video size={16} />}
+          {videoUploading ? `Uploading… ${videoProgress}%` : 'Add a short video'}
+          <input type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" className="hidden" disabled={videoUploading} onChange={pickVideo} />
+        </label>
+      )}
+      <p className="text-[12px] text-slate mb-1">One short clip, MP4, MOV or WebM, up to 25 MB.</p>
+      {videoError && <p role="alert" className="text-[12px] text-error mb-3">{videoError}</p>}
+      <div className="mb-4" />
 
       {mode === 'create' && (
         <label className="flex items-center gap-2 text-[12px] text-slate mb-4 cursor-pointer">

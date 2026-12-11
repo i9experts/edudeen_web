@@ -383,6 +383,21 @@ export function apiGetBestsellers(limit = 10) {
   return client.get<never, { success: boolean; data: { products: MarketplaceProduct[] } }>(`/api/products/bestsellers?limit=${limit}`);
 }
 
+export interface RecommendedResult { products: MarketplaceProduct[]; reason: string | null; reasonKind: 'viewed' | 'activity' | 'class' | null }
+/**
+ * "Recommended for you". Signed-in: GET (the API reads the buyer's own history). Guests: POST the products they
+ * viewed on this device (slugs). Empty products = nothing relevant (the rail stays hidden).
+ */
+export function apiGetRecommended(opts: { signedIn: boolean; viewedSlugs?: string[]; classValue?: string; limit?: number }) {
+  const limit = opts.limit ?? 24;
+  type Res = { success: boolean; data: RecommendedResult };
+  if (opts.signedIn) {
+    const q = opts.classValue ? `&class=${encodeURIComponent(opts.classValue)}` : '';
+    return client.get<never, Res>(`/api/products/recommended?limit=${limit}${q}`);
+  }
+  return client.post<never, Res>(`/api/products/recommended?limit=${limit}`, { viewedIds: (opts.viewedSlugs ?? []).slice(0, 20), class: opts.classValue });
+}
+
 /** GET /api/products/free-resources: free downloads (`freeKind: 'free'`) then paid products that offer a free sample (`'sample'`). */
 export function apiGetFreeResources(limit = 10) {
   return client.get<never, { success: boolean; data: { products: (MarketplaceProduct & { freeKind?: 'free' | 'sample' })[] } }>(`/api/products/free-resources?limit=${limit}`);

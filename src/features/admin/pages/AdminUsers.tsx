@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { StaffNotes } from '@/features/admin/components/StaffNotes';
 import { ExportCsvButton } from '@/features/admin/components/ExportCsvButton';
+import { AdminWalletSection } from '@/features/admin/components/AdminWalletSection';
 import { useSearchParams } from 'react-router-dom';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useAdminUsersStats, useAdminUsersList, useAdminUserActions, useAdminUserDetail } from '@/hooks/admin/useAdminUsers';
@@ -123,6 +124,7 @@ function AccountDetailModal({ account, onClose, onChanged }: { account: AccountR
           <DetailField label="Plan"><span className="capitalize">{account.plan}</span></DetailField>
           <DetailField label="Joined">{formatDate(account.createdAt)}</DetailField>
           {account.role === 'buyer' && <PremiumSection account={account} />}
+          {account.role === 'buyer' && <AdminWalletSection userId={account.id} />}
           {detailLoading ? (
             Array.from({ length: 4 }).map((_, i) => <SkeletonBox key={i} height={34} rounded="6px" />)
           ) : detail ? (

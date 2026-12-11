@@ -12,15 +12,20 @@ interface Props {
   /** Courier/service/ETA the buyer was charged for (set at checkout). A courier here locks the choice. */
   quoted?: { courier: string | null; service: string | null; etaDays: number | null; source: string } | null;
   onBooked: (s: BookedShipment) => void;
+  /** Pickup order: the buyer chose an office. A courier office locks the courier and books "hold at office". */
+  pickup?: { courier?: string | null; name?: string; city?: string } | null;
 }
+
+const COURIER_LABEL: Record<string, string> = { tcs: 'TCS', leopards: 'Leopards', postex: 'PostEx' };
 
 /**
  * Optional courier booking. Renders nothing when no courier integration is configured, so manual
  * tracking (the default) is unchanged. After booking, the tracking number is handed back so the
  * seller can press "Mark as shipped" as usual.
  */
-export function CourierBooking({ orderId, storeId, existing, quoted, onBooked }: Props) {
-  const locked = quoted?.courier ?? null;
+export function CourierBooking({ orderId, storeId, existing, quoted, onBooked, pickup }: Props) {
+  const pickupCourier = pickup?.courier && COURIER_LABEL[pickup.courier] ? pickup.courier : null;
+  const locked = pickupCourier ?? quoted?.courier ?? null;
   const [couriers, setCouriers] = useState<CourierOption[] | null>(null);
   const [courier, setCourier] = useState('');
   const [weight, setWeight] = useState('0.5');
@@ -43,6 +48,10 @@ export function CourierBooking({ orderId, storeId, existing, quoted, onBooked }:
   }, [locked]);
 
   if (!couriers || couriers.length === 0) return null;
+  // An Edudeen partner point (no courier office) cannot be booked through a courier: the seller hands it over and types the tracking.
+  if (pickup && !pickupCourier) return null;
+  // A courier office whose integration is not set up here: manual tracking below is the way.
+  if (pickupCourier && !couriers.some(c => c.id === pickupCourier)) return null;
 
   const label = booked?.labelUrl ?? existing?.labelUrl ?? null;
   const tracking = booked?.trackingNumber ?? existing?.trackingNumber ?? null;
@@ -63,7 +72,15 @@ export function CourierBooking({ orderId, storeId, existing, quoted, onBooked }:
 
   return (
     <div className="rounded-lg border border-bone bg-cream px-3 py-3 flex flex-col gap-2.5">
-      <p className="text-[12.5px] font-semibold text-carbon">Book with a courier (optional)</p>
+      <p className="text-[12.5px] font-semibold text-carbon">
+        {pickupCourier ? `Book with ${COURIER_LABEL[pickupCourier]} to the buyer's office` : 'Book with a courier (optional)'}
+      </p>
+      {pickupCourier && !tracking && (
+        <p className="text-[12px] text-slate m-0">
+          The buyer will collect this from <span translate="no" className="font-medium text-carbon">{[pickup?.name, pickup?.city].filter(Boolean).join(', ')}</span>.
+          One click books it as "hold at office" with the buyer's name and phone, and fills in the tracking number for you.
+        </p>
+      )}
       {tracking ? (
         <p className="text-[12.5px] text-carbon">
           Booked. Tracking number <b>{tracking}</b>
@@ -91,7 +108,7 @@ export function CourierBooking({ orderId, storeId, existing, quoted, onBooked }:
           <Button variant="outline" size="sm" onClick={book} loading={busy} icon={<PackagePlus size={13} />}>Book shipment</Button>
         </div>
       )}
-      {locked && !tracking && (
+      {locked && !tracking && !pickupCourier && (
         <p className="text-[12px] text-slate">
           The buyer was charged for this courier{quoted?.service ? ` (${quoted.service}` : ''}{quoted?.service && quoted?.etaDays ? `, about ${quoted.etaDays} days` : ''}{quoted?.service ? ')' : ''}, so it can't be changed.
         </p>

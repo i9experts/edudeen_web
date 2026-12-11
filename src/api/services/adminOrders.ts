@@ -106,6 +106,8 @@ export interface AdminOrderDetail {
     recipientName?: string; phoneNumber?: string; addressLine1?: string; addressLine2?: string | null;
     city?: string; state?: string; zipCode?: string; country?: string | null;
   } | null;
+  deliveryType?: 'pickup' | null;
+  pickupPoint?: { id?: string; name?: string; address?: string; city?: string; province?: string; phone?: string; hours?: string } | null;
   sellerOrders: AdminSellerOrder[];
   subtotal: number;
   shippingFee: number;

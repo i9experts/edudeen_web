@@ -32,6 +32,8 @@ export interface ModerationReportRow {
   details: string | null;
   /** Review reports: the order the review belongs to (when the buyer reviewed from an order). */
   orderId?: string | null;
+  /** Review photos + short video (review reports only). */
+  reviewMedia?: { photos: string[]; video: { url: string; posterUrl: string | null } | null };
   reporterRole?: string;
   status: 'pending' | 'reviewed' | 'resolved';
   riskLevel: RiskLevel;

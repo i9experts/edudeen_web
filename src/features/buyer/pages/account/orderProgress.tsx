@@ -30,6 +30,8 @@ export interface ProgressInput {
   stores?:        ProgressStoreInput[];
   /** Admin's zone text at checkout (e.g. '2-3 days'); an estimate counted from order placement. */
   shippingEstimate?: string | null;
+  /** Collected from a pickup point (order.deliveryType === 'pickup'): the last steps read "Ready for pickup". */
+  pickup?: boolean;
 }
 
 export interface ProgressStep {
@@ -41,7 +43,7 @@ export interface ProgressStep {
   state: 'done' | 'active' | 'todo';
 }
 
-const FULFILMENT_RANK: Record<string, number> = {
+export const FULFILMENT_RANK: Record<string, number> = {
   pending: 0, processing: 1, partially_shipped: 1, shipped: 2, delivered: 3, completed: 3,
 };
 
@@ -51,7 +53,7 @@ function latest(dates: (string | null | undefined)[]): string | null {
   return valid.reduce((a, b) => (new Date(a) > new Date(b) ? a : b));
 }
 
-function isPhysicalStore(s: ProgressStoreInput) {
+export function isPhysicalStore(s: ProgressStoreInput) {
   if (s.fulfillmentType === 'digital') return false;
   if (s.items && s.items.length > 0 && s.items.every(i => i.type === 'digital')) return false;
   return true;
@@ -89,8 +91,8 @@ export function buildOrderProgress(o: ProgressInput): ProgressStep[] | null {
     { key: 'placed', label: 'Placed', icon: ClipboardCheck, date: o.createdAt ?? null, state: 'done' },
     paymentStep,
     { key: 'processing', label: 'Processing', icon: Box,          date: null,        state: 'todo' },
-    { key: 'shipped',    label: 'Shipped',    icon: Truck,        date: shippedAt,   state: 'todo' },
-    { key: 'delivered',  label: 'Delivered',  icon: CheckCircle2, date: deliveredAt, state: 'todo' },
+    { key: 'shipped',    label: o.pickup ? 'Sent to point' : 'Shipped',  icon: Truck,        date: shippedAt,   state: 'todo' },
+    { key: 'delivered',  label: o.pickup ? 'Ready for pickup' : 'Delivered', icon: CheckCircle2, date: deliveredAt, state: 'todo' },
   ];
 
   if (!paymentDone || isPending) return steps; // pending = only Placed (+ Paid) done; nothing ships before payment
@@ -121,6 +123,11 @@ export function describeNextStep(o: ProgressInput): string | null {
   if (o.orderStatus === 'completed') rank = 3;
   else if (live.length > 0) rank = Math.min(...live.map(s => FULFILMENT_RANK[s.status] ?? 0));
   else rank = FULFILMENT_RANK[o.orderStatus] ?? 0;
+  if (o.pickup) {
+    if (rank >= 3) return 'Your order is ready at the pickup point. Show your order number to collect it.';
+    if (rank === 2) return 'Your order is on its way to the pickup point. We will let you know when it is ready to collect.';
+    return 'The seller is preparing your order. It will be sent to your pickup point.';
+  }
   if (rank >= 3) return 'Delivered. We hope you enjoy it. You can leave a review any time.';
   const estimate = o.shippingEstimate?.trim()
     ? ` Estimated delivery: ${o.shippingEstimate.trim()} from the day you placed the order.`

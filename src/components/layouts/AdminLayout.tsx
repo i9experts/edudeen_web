@@ -52,6 +52,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { id: 'orders',        Icon: ShoppingBag,     label: 'Orders',          path: '/admin/orders'        },
   { id: 'refunds',       Icon: Undo2,           label: 'Refunds',         path: '/admin/refunds'       },
   { id: 'shipping-zones',Icon: Truck,           label: 'Shipping Zones',  path: '/admin/shipping-zones' },
+  { id: 'pickup-points', Icon: Store,           label: 'Pickup points',   path: '/admin/pickup-points' },
   { id: 'marketplace',   Icon: Store,           label: 'Listings',        path: '/admin/marketplace'   },
   { id: 'categories',    Icon: FolderTree,      label: 'Categories',      path: '/admin/categories'    },
   { id: 'marketing',     Icon: Tag,             label: 'Marketing',       path: '/admin/marketing'     },
@@ -120,7 +121,7 @@ interface AdminModule {
 export const ADMIN_MODULES: AdminModule[] = [
   { id: 'overview',  label: 'Overview',             Icon: LayoutDashboard, ids: ['overview'] },
   { id: 'sellers',   label: 'Sellers',              Icon: Building2,       ids: ['dispatch', 'postex', 'riders', 'seller-credit', 'operations', 'stores', 'my-stores', 'team-performance'] },
-  { id: 'commerce',  label: 'Commerce',             Icon: Store,           ids: ['orders', 'trust', 'marketplace', 'categories', 'refunds', 'shipping-zones', 'platform-plans', 'premium', 'ar-studio'] },
+  { id: 'commerce',  label: 'Commerce',             Icon: Store,           ids: ['orders', 'trust', 'marketplace', 'categories', 'refunds', 'shipping-zones', 'pickup-points', 'platform-plans', 'premium', 'ar-studio'] },
   { id: 'people',    label: 'Users & Communication', Icon: Users,          ids: ['users', 'leads', 'moderation', 'messages', 'collaboration'] },
   { id: 'growth',    label: 'Growth',                Icon: TrendingUp,     ids: ['marketing', 'email-alerts', 'picks', 'learning-paths', 'seo', 'ai-studio'] },
   { id: 'finance',   label: 'Finance',               Icon: DollarSign,     ids: ['finance', 'monthly-payouts', 'manual-payments', 'bank-payments', 'seller-kyc', 'fx-settings'] },

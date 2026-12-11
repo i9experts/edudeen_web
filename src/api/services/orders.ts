@@ -1,5 +1,6 @@
 import client from '../client';
 import type { CodAdvanceSummary } from './trust';
+import type { OrderPickupPoint } from './checkout';
 import { ENDPOINTS } from '../endpoints';
 import { API_BASE_URL } from '@/api/apiBase';
 
@@ -55,6 +56,12 @@ export interface OrderStoreGroup {
   tracking?:       { carrier: string; trackingNumber?: string | null; trackingUrl?: string | null; expectedDeliveryDate?: string | null; note?: string | null } | null;
   shippedAt?:      string | null;
   deliveredAt?:    string | null;
+  cancelledAt?:    string | null;
+  storeName?:      string | null;
+  /** Courier / rider updates (older API builds omit it on the list). */
+  trackingEvents?: { status: string | null; description: string | null; location: string | null; at: string | null; source: string }[];
+  /** Failed attempts, reschedules, return to sender (older API builds omit it on the list). */
+  deliveryIssues?: { kind: 'failed_attempt' | 'rescheduled' | 'returned_to_sender'; reason?: string | null; rescheduledFor?: string | null; at?: string | null }[];
   /** Multi-seller Cash on Delivery: each seller package is paid in cash separately. Absent on legacy orders. */
   packageIsPaid?:  boolean;
   /** Part of this package's cash-on-delivery the buyer already paid online (Trust & Safety advance). */
@@ -83,6 +90,9 @@ export interface OrderSummary {
   currency:         string;
   shippingAddress:  Record<string, unknown>;
   shippingEstimate?: string | null;
+  /** 'pickup' = collected from a pickup point (absent / null = home delivery). */
+  deliveryType?:    'pickup' | null;
+  pickupPoint?:     OrderPickupPoint | null;
   stores:          OrderStoreGroup[];
   createdAt:        string;
   paidAt?:          string | null;
@@ -115,7 +125,9 @@ export interface OrderDetail {
   currency:        string;
   shippingAddress: Record<string, unknown>;
   shippingEstimate?: string | null;
-  sellerOrders:  (OrderStoreGroup & { _id?: string; storeName?: string | null; storeSlug?: string | null; storeContactEmail?: string | null; storeContactPhone?: string | null; sellerName?: string | null })[];
+  deliveryType?:   'pickup' | null;
+  pickupPoint?:    OrderPickupPoint | null;
+  sellerOrders: (OrderStoreGroup & { _id?: string; storeName?: string | null; storeSlug?: string | null; storeContactEmail?: string | null; storeContactPhone?: string | null; sellerName?: string | null })[];
   couponCode?:     string | null;
   couponDiscountTotal?: number;
   giftCardDiscountTotal?: number;

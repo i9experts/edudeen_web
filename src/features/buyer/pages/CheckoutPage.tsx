@@ -7,6 +7,7 @@ import { useBuyNowCart } from '@/hooks/useBuyNowCart';
 import { apiAddToCart } from '@/api/services/cart';
 import { TokenStorage } from '@/api/services/auth';
 import { useShippingZones } from '@/hooks/shipping/useShippingZones';
+import { usePickupPoints, usePickupCities } from '@/hooks/shipping/usePickupPoints';
 import { shippingZoneLabel, zonesForAddress, type ShippingZone } from '@/api/services/shipping';
 
 // Offered only while no shipping zones exist at all, so a physical order can
@@ -24,7 +25,7 @@ const dedupeAddressParts = formatAddress;
 const zonePrice = (z: ShippingZone) => (z._id === STANDARD_DELIVERY._id ? shippingFeeLabel(null) : shippingFeeLabel(z.shippingPrice, 'PKR'));
 import { apiGetMyAddresses, type Address, type AddressPayload } from '@/api/services/address';
 import { apiCreateCheckout, apiApplyCoupon, apiRemoveCoupon, apiApplyGiftCard, apiRemoveGiftCard, type Checkout, type CheckoutSummary, type CheckoutCodInfo } from '@/api/services/checkout';
-import { apiPlaceCodOrder, apiPlaceFreeOrder, apiInitiatePayment, apiGetPaymentStatus } from '@/api/services/payment';
+import { apiPlaceCodOrder, apiPlaceFreeOrder, apiPlaceWalletOrder, apiInitiatePayment, apiGetPaymentStatus } from '@/api/services/payment';
 import {
   apiGetManualPaymentBankDetails, apiSubmitManualPayment,
   type ManualPaymentBankDetails, type ManualPaymentOrderSummary,
@@ -33,6 +34,7 @@ import { apiGetCurrentRates } from '@/api/services/exchangeRate';
 import { Button } from '@/components/comman/ui/Button';
 import { SkeletonBox, BuyerNavbar, Breadcrumb } from '@/components/comman/ui';
 import { StripeCardPayment, isStripeConfigured } from '@/features/buyer/components/StripeCardPayment';
+import { PickupPointPicker } from '@/features/buyer/components/PickupPointPicker';
 import { HostedPayButton } from '@/features/buyer/components/HostedPayButton';
 import { CodPhoneConfirm } from '@/features/buyer/components/CodPhoneConfirm';
 import { GiftOptions } from '@/features/buyer/components/GiftOptions';
@@ -43,7 +45,7 @@ import {
   MapPin, Truck, CreditCard, CheckCircle2,
   ChevronRight, AlertCircle, PackageCheck,
   Banknote, ShieldCheck, ArrowDownCircle, Download, Clock, Loader2,
-  SplitSquareHorizontal, Landmark,
+  SplitSquareHorizontal, Landmark, Wallet,
 } from 'lucide-react';
 import { PremiumChip } from '@/components/comman/marketplace/PremiumBits';
 import { usePremium } from '@/hooks/usePremium';
@@ -356,7 +358,8 @@ const PAYMENT_LABELS: Record<string, { label: string; desc: string; Icon: React.
   // amounts wherever this is rendered (see the payment-method list below).
   split:            { label: 'Card + Cash on Delivery', desc: 'Pay for digital items now, physical items on delivery', Icon: SplitSquareHorizontal },
   manual_bank_transfer: { label: 'Bank Transfer', desc: 'Transfer to our account and upload your receipt', Icon: Landmark },
-  jazzcash:         { label: 'JazzCash',             desc: 'Pay with your JazzCash wallet or card', Icon: Banknote },
+  wallet:           { label: 'Edudeen Wallet',       desc: 'Pay the full amount from your wallet balance', Icon: Wallet },
+  jazzcash:         { label: 'JazzCash',            desc: 'Pay with your JazzCash wallet or card', Icon: Banknote },
   easypaisa:        { label: 'Easypaisa',            desc: 'Pay with your Easypaisa wallet or card', Icon: Banknote },
 };
 
@@ -535,6 +538,26 @@ export function CheckoutPage() {
   const { zones, loading: zonesLoading, error: zonesError, refetch: refetchZones } = useShippingZones();
   const [selectedZoneId, setSelectedZoneId] = useState<string | null>(null);
   const [shippingDropOpen, setShippingDropOpen] = useState(false);
+
+  // Pickup points in the address's city: an extra way to receive physical items (never chosen automatically).
+  const [deliveryMode, setDeliveryMode] = useState<'home' | 'pickup'>('home');
+  const [selectedPickupId, setSelectedPickupId] = useState<string | null>(null);
+  // The buyer may collect in another city (e.g. near work): default = their address city when it has points, else the first city that has.
+  const { cities: pickupCities, loading: pickupCitiesLoading } = usePickupCities(!isDigital && loggedIn);
+  const [pickupCityChoice, setPickupCityChoice] = useState<string | null>(null);
+  const addrCityKey = (selectedAddr?.city ?? '').trim().toLowerCase();
+  const pickupCity =
+    pickupCityChoice && pickupCities.some(c => c.city.toLowerCase() === pickupCityChoice.toLowerCase()) ? pickupCityChoice
+    : pickupCities.find(c => c.city.toLowerCase() === addrCityKey)?.city ?? pickupCities[0]?.city ?? '';
+  const { points: pickupPoints, loading: pickupPointsLoading } = usePickupPoints(pickupCity, !isDigital && loggedIn);
+  const pickupLoading = pickupCitiesLoading || pickupPointsLoading;
+  const pickupAvailable = !isDigital && pickupCities.length > 0;
+  const selectedPickup = deliveryMode === 'pickup' ? pickupPoints.find(p => p._id === selectedPickupId) ?? null : null;
+  // A point that is no longer offered (other city, deactivated) can't stay selected.
+  useEffect(() => {
+    if (selectedPickupId && !pickupLoading && !pickupPoints.some(p => p._id === selectedPickupId)) setSelectedPickupId(null);
+    if (!pickupLoading && pickupPoints.length === 0 && deliveryMode === 'pickup') setDeliveryMode('home');
+  }, [pickupPoints, pickupLoading, selectedPickupId, deliveryMode]);
 
   // Close either dropdown on an outside click or Escape — matches the
   // click-outside/Escape convention every other dropdown in this app follows.
@@ -758,7 +781,7 @@ export function CheckoutPage() {
         // enabled (the backend accepts it for digital items — it's a
         // Stripe-equivalent pay-up-front rail, see
         // PaymentService.manualBankTransferPayment). Never COD.
-        setAllowedMethods((res.data.allowedPaymentMethods ?? []).filter(m => m === 'free' || m === 'stripe' || m === 'manual_bank_transfer' || isHostedProvider(m)));
+        setAllowedMethods((res.data.allowedPaymentMethods ?? []).filter(m => m === 'free' || m === 'wallet' || m === 'stripe' || m === 'manual_bank_transfer' || isHostedProvider(m)));
         setStep(3);
       })
       .catch(err => {
@@ -901,7 +924,8 @@ export function CheckoutPage() {
 
   // Exactly one delivery option: the Shipping step is hidden (display only) and the option is shown as a line inside the
   // Address step, so the buyer sees 3 steps. Several options (or none) keep the normal 4 steps.
-  const singleShip = !isDigital && !zonesLoading && !zonesError && matchingZones.length === 1;
+  // When pickup points exist for this city the step stays: it is where the buyer chooses home delivery or pickup.
+  const singleShip = !isDigital && !zonesLoading && !zonesError && matchingZones.length === 1 && !pickupAvailable;
   const shipZone = singleShip ? matchingZones[0] : null;
   const stepNo = (n: number) => (singleShip && n > 2 ? n - 1 : n);
   const stepTotal = singleShip ? 3 : 4;
@@ -922,11 +946,13 @@ export function CheckoutPage() {
   useEffect(() => {
     if (fastTrackTried.current) return;
     if (!loggedIn || cartLoading || addrLoading || zonesLoading || zonesError || profileLoading) return;
+    // Pickup points still loading: wait. Points available: the buyer picks home delivery or pickup, never skipped silently.
+    if (selectedAddr && pickupLoading) return;
     if (buyNow && buyNowCart.legacy) return;
     if (cartItems.length === 0 || hasDigital || step !== 1 || checkout) return;
     fastTrackTried.current = true;
     const addr = selectedAddr;
-    if (!addr || !addr.isDefault || matchingZones.length !== 1) return;
+    if (!addr || !addr.isDefault || matchingZones.length !== 1 || pickupAvailable) return;
     const zoneId = matchingZones[0]._id;
     setFastTracking(true);
     apiCreateCheckout({
@@ -940,6 +966,7 @@ export function CheckoutPage() {
         const methods = (res.data.allowedPaymentMethods ?? []).filter(m => m === 'free' || m === 'stripe' || m === 'cash_on_delivery' || m === 'manual_bank_transfer' || isHostedProvider(m));
         const usable = methods.filter(m => !(m === 'stripe' && !isStripeConfigured()));
         if (usable.length !== 1) return; // a real choice (or none): normal stepper
+        if ((res.data.allowedPaymentMethods ?? []).includes('wallet')) return; // wallet is a second choice: let the buyer see it
         // Never skip the payment step for a method the buyer has not confirmed before.
         if (readConfirmedMethod() !== usable[0]) return;
         setClientSecret(null);
@@ -956,7 +983,7 @@ export function CheckoutPage() {
       .catch(() => { /* quiet: the buyer continues with the stepper */ })
       .finally(() => setFastTracking(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loggedIn, cartLoading, addrLoading, zonesLoading, zonesError, profileLoading, selectedAddr, matchingZones.length, cartItems.length, hasDigital, step, checkout]);
+  }, [loggedIn, cartLoading, addrLoading, zonesLoading, zonesError, profileLoading, pickupLoading, selectedAddr, matchingZones.length, cartItems.length, hasDigital, step, checkout]);
 
   // Once a checkout exists the server's figures are the only source of truth:
   // it converts every line into the checkout currency and has already taken
@@ -1083,6 +1110,7 @@ export function CheckoutPage() {
     }
     setSelectedAddr(addr);
     setSelectedZoneId(null);
+    if (selectedAddr?._id !== addr._id) { setDeliveryMode('home'); setSelectedPickupId(null); }
     setAddrDropOpen(false);
   };
 
@@ -1112,15 +1140,19 @@ export function CheckoutPage() {
 
   // `zoneOverride`: the single delivery option, when the Shipping step is hidden (same API call as before).
   const handleContinueToPayment = async (zoneOverride?: string) => {
+    // Pickup: the point's flat fee replaces the zone fee (the address still gives the buyer's name + phone).
+    const pickupId = !zoneOverride && deliveryMode === 'pickup' ? selectedPickup?._id ?? null : null;
     const zoneId = zoneOverride ?? selectedZoneId;
-    if (!selectedAddr || !zoneId) return;
+    if (!selectedAddr || (!zoneId && !pickupId)) return;
     if (zoneOverride) setSelectedZoneId(zoneOverride);
     setCreatingCheckout(true);
     setCheckoutError('');
     try {
       const res = await apiCreateCheckout({
         addressId: selectedAddr._id,
-        ...(zoneId !== STANDARD_DELIVERY._id && { shippingZoneId: zoneId }),
+        ...(pickupId
+          ? { pickupPointId: pickupId }
+          : zoneId !== STANDARD_DELIVERY._id && { shippingZoneId: zoneId as string }),
         storeId: checkoutStoreId,
         ...(buyNow && { buyNow }),
         ...(checkoutItemsPayload && { items: checkoutItemsPayload }),
@@ -1138,7 +1170,7 @@ export function CheckoutPage() {
       // fallback that actually completes an order right now. Manual bank
       // transfer is offered whenever the backend lists it (admin-enabled);
       // split (card + COD) stays hidden for now.
-      setAllowedMethods((res.data.allowedPaymentMethods ?? []).filter(m => m === 'free' || m === 'stripe' || m === 'cash_on_delivery' || m === 'manual_bank_transfer' || isHostedProvider(m)));
+      setAllowedMethods((res.data.allowedPaymentMethods ?? []).filter(m => m === 'free' || m === 'wallet' || m === 'stripe' || m === 'cash_on_delivery' || m === 'manual_bank_transfer' || isHostedProvider(m)));
       setStep(3);
     } catch (err) {
       setCheckoutError(checkoutErrorMessage(err));
@@ -1150,7 +1182,7 @@ export function CheckoutPage() {
   // Cash on Delivery only — card payment is handled by StripeCardPayment +
   // handleStripeConfirmed instead, since it has its own form/submit button.
   const handlePlaceOrder = async () => {
-    if (!checkout || (selectedMethod !== 'cash_on_delivery' && selectedMethod !== 'free')) return;
+    if (!checkout || (selectedMethod !== 'cash_on_delivery' && selectedMethod !== 'free' && selectedMethod !== 'wallet')) return;
     if (placeInFlight.current) return; // a fast double-tap must not send two requests before the button re-renders as loading
     placeInFlight.current = true;
     setPlacing(true);
@@ -1158,7 +1190,9 @@ export function CheckoutPage() {
     try {
       const res = selectedMethod === 'free'
         ? await apiPlaceFreeOrder({ checkoutId: checkout._id })
-        : await apiPlaceCodOrder({ checkoutId: checkout._id });
+        : selectedMethod === 'wallet'
+          ? await apiPlaceWalletOrder({ checkoutId: checkout._id })
+          : await apiPlaceCodOrder({ checkoutId: checkout._id });
       await finishCheckoutCart();
       navigate(`/order-success?checkout=${checkout._id}`, { state: { orders: res.data.orders } });
     } catch (err) {
@@ -1339,9 +1373,9 @@ export function CheckoutPage() {
                       )
                     ) : isHostedProvider(selectedMethod) && checkout ? (
                       <HostedPayButton provider={selectedMethod} checkoutId={checkout._id} label={PAYMENT_LABELS[selectedMethod].label} />
-                    ) : selectedMethod === 'free' ? (
+                    ) : selectedMethod === 'free' || selectedMethod === 'wallet' ? (
                       <Button variant="primary" size="lg" loading={placing} icon={!placing && <PackageCheck size={16} />} onClick={handlePlaceOrder} className="gap-2 w-full justify-center">
-                        {placing ? 'Placing Order…' : 'Place free order'}
+                        {placing ? 'Placing Order…' : selectedMethod === 'wallet' ? 'Pay with wallet' : 'Place free order'}
                       </Button>
                     ) : digitalPaymentBlocked ? (
                       <DigitalPaymentNotice physicalCount={physicalItemCount} onPhysicalOnly={switchToPhysicalOnly} onBack={() => navigate('/cart')} />
@@ -1592,7 +1626,7 @@ export function CheckoutPage() {
                       <div>
                         <Button
                           variant="primary" size="sm"
-                          disabled={!selectedAddr}
+                          disabled={!selectedAddr || (pickupLoading && !!shipZone)}
                           loading={!!shipZone && creatingCheckout}
                           onClick={shipZone ? () => { void handleContinueToPayment(shipZone._id); } : handleContinueToShipping}
                           className="gap-1"
@@ -1646,6 +1680,29 @@ export function CheckoutPage() {
                     </div>
                   ) : (
                     <div className="flex flex-col gap-4">
+                      {pickupAvailable && (
+                        <PickupPointPicker
+                          currency={checkoutCur}
+                          cities={pickupCities}
+                          city={pickupCity}
+                          addressCity={selectedAddr?.city ?? ''}
+                          onCity={c => { setPickupCityChoice(c); setSelectedPickupId(null); }}
+                          loading={pickupPointsLoading}
+                          points={pickupPoints}
+                          mode={deliveryMode}
+                          onMode={m => {
+                            if (m === deliveryMode) return;
+                            // The checkout (if any) was priced for the other way of receiving: drop it so the fee can't carry over.
+                            setCheckout(null); setSummary(null); setCodInfo(null); setAllowedMethods([]); setSelectedMethod(null);
+                            setClientSecret(null); setClientSecretMode(null); setChargeAmount(null); setInitiatePaymentErr(''); setPlaceError('');
+                            setCheckoutError('');
+                            setDeliveryMode(m);
+                          }}
+                          selectedId={selectedPickupId}
+                          onSelect={setSelectedPickupId}
+                        />
+                      )}
+                      {(!pickupAvailable || deliveryMode === 'home') && (<>
                       {matchingZones.length === 0 && (
                         <div role="alert" className="flex items-start gap-2 text-[12.5px] text-charcoal bg-cream border border-bone rounded-[8px] px-3 py-3">
                           <AlertCircle size={14} className="mt-[1px] flex-shrink-0 text-brand-orange" />
@@ -1735,6 +1792,7 @@ export function CheckoutPage() {
                           </div>
                         )}
                       </div>
+                      </>)}
 
                       {checkoutError && (
                         <CheckoutErrorBox message={checkoutError} onRetry={() => { void handleContinueToPayment(); }} busy={creatingCheckout} />
@@ -1743,7 +1801,7 @@ export function CheckoutPage() {
                       <div>
                         <Button
                           variant="primary" size="sm"
-                          disabled={!selectedZoneId}
+                          disabled={deliveryMode === 'pickup' ? !selectedPickup : !selectedZoneId}
                           loading={creatingCheckout}
                           iconRight={!creatingCheckout && <ChevronRight size={14} />}
                           onClick={() => { void handleContinueToPayment(); }}
@@ -1757,7 +1815,15 @@ export function CheckoutPage() {
                 </div>
               )}
 
-              {step > 2 && selectedZone && (
+              {step > 2 && selectedPickup && (
+                <div className="px-5 py-3 text-[13px] text-carbon">
+                  <span className="font-medium"><span>Pick up at </span><span translate="no">{selectedPickup.name}</span></span>
+                  {' — '}
+                  {shippingLabel}
+                  <span className="block text-slate mt-[2px]" translate="no">{[selectedPickup.address, selectedPickup.city].filter(Boolean).join(', ')}</span>
+                </div>
+              )}
+              {step > 2 && selectedZone && !selectedPickup && (
                 <div className="px-5 py-3 text-[13px] text-carbon">
                   <span className="font-medium">{zoneTitle(selectedZone)}</span>
                   {' — '}
@@ -1900,12 +1966,23 @@ export function CheckoutPage() {
                 <div className="p-5">
                   {/* Recap — everything the buyer picked in steps 1-3, one place */}
                   <div className="rounded-[10px] border border-bone bg-cream px-4 py-3 mb-4 flex flex-col gap-2.5">
+                    {selectedPickup ? (
+                      <div className="flex justify-between gap-3 text-[12.5px]">
+                        <span className="text-slate flex-shrink-0">Collect from</span>
+                        <span className="font-medium text-carbon text-end" translate="no">
+                          {selectedPickup.name} — {[selectedPickup.address, selectedPickup.city].filter(Boolean).join(', ')}
+                          {selectedPickup.hours && <span className="block text-[11px] font-normal text-slate">{selectedPickup.hours}</span>}
+                          <span className="block text-[11px] font-normal text-slate">{titleCaseName(selectedAddr?.recipientName)}</span>
+                        </span>
+                      </div>
+                    ) : (
                     <div className="flex justify-between gap-3 text-[12.5px]">
                       <span className="text-slate flex-shrink-0">Deliver to</span>
                       <span className="font-medium text-carbon text-end">
                         {titleCaseName(selectedAddr?.recipientName)} — {dedupeAddressParts([selectedAddr?.addressLine1, selectedAddr?.city, selectedAddr?.state])}
                       </span>
                     </div>
+                    )}
                     <div className="flex justify-between gap-3 text-[12.5px]">
                       <span className="text-slate flex-shrink-0">Phone</span>
                       <span className="font-medium text-carbon text-end" translate="no">{selectedAddr?.phoneNumber?.trim() ? maskPhone(selectedAddr.phoneNumber) : '—'}</span>
@@ -1914,8 +1991,8 @@ export function CheckoutPage() {
                     <div className="flex justify-between gap-3 text-[12.5px]">
                       <span className="text-slate flex-shrink-0">Delivery</span>
                       <span className="font-medium text-carbon text-end">
-                        {selectedZone ? `${zoneTitle(selectedZone)} · ${shippingLabel}` : '—'}
-                        {selectedZone?.estimatedDeliveryTime && <span className="block text-[11px] font-normal text-slate"><span>Estimated </span><span translate="no">{selectedZone.estimatedDeliveryTime}</span></span>}
+                        {selectedPickup ? <><span>Pickup point</span>{` · ${shippingLabel}`}</> : selectedZone ? `${zoneTitle(selectedZone)} · ${shippingLabel}` : '—'}
+                        {!selectedPickup && selectedZone?.estimatedDeliveryTime &&<span className="block text-[11px] font-normal text-slate"><span>Estimated </span><span translate="no">{selectedZone.estimatedDeliveryTime}</span></span>}
                         {(checkout?.shippingByStore?.length ?? 0) === 1 && <DeliveryVia line={checkout!.shippingByStore![0]} block />}
                       </span>
                     </div>
@@ -2027,7 +2104,7 @@ export function CheckoutPage() {
                       onClick={handlePlaceOrder}
                       className="gap-2 w-full justify-center"
                     >
-                      {placing ? 'Placing Order…' : selectedMethod === 'free' ? 'Place free order' : selectedMethod === 'cash_on_delivery' ? 'Place order' : 'Confirm & Pay'}
+                      {placing ? 'Placing Order…' : selectedMethod === 'free' ? 'Place free order' : selectedMethod === 'wallet' ? 'Pay with wallet' : selectedMethod === 'cash_on_delivery' ? 'Place order' : 'Confirm & Pay'}
                     </Button>
                   )}
                 </div>

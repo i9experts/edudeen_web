@@ -145,7 +145,7 @@ function OrderDetailModal({ id, onClose, onChanged }: { id: string; onClose: () 
   const physicalOpen = !!order && order.sellerOrders.some(so => so.fulfillmentType !== 'digital' && (so.status === 'pending' || so.status === 'processing'));
   const anyShipped = !!order && order.sellerOrders.some(shippedPhysical);
   const canRefund = !!order && order.totalAmount > 0 && refundablePackages(order).some(so => order.isPaid || so.packageIsPaid);
-  const canEditAddress = !!order && live && !!order.shippingAddress && physicalOpen && !order.sellerOrders.some(so => ['shipped', 'delivered', 'completed'].includes(so.status) || !!so.shipment?.trackingNumber);
+  const canEditAddress = !!order && live && !!order.shippingAddress && order.deliveryType !== 'pickup' && physicalOpen && !order.sellerOrders.some(so => ['shipped', 'delivered', 'completed'].includes(so.status) || !!so.shipment?.trackingNumber);
   const moreItems: ActionMenuItem[] = !order ? [] : [
     ...(live ? [{ label: 'Flag order…', icon: <Flag size={14} />, onClick: () => openAction('flag') }] : []),
     ...(live && order.paymentType === 'cash_on_delivery' ? [{ label: 'Log COD confirmation call…', onClick: () => openAction('codCall') }] : []),
@@ -247,7 +247,14 @@ function OrderDetailModal({ id, onClose, onChanged }: { id: string; onClose: () 
             </div>
             <div className="rounded-lg border border-bone px-3 py-2">
               <p className="text-[12px] uppercase tracking-[0.06em] text-slate font-semibold mb-1">Ship to</p>
-              {order.shippingAddress ? (
+              {order.deliveryType === 'pickup' && order.pickupPoint ? (
+                <p className="text-charcoal">
+                  <span className="font-semibold">Pickup point order</span> · {order.pickupPoint.name}<br />
+                  {[order.pickupPoint.address, order.pickupPoint.city].filter(Boolean).join(', ')}
+                  {order.pickupPoint.phone ? ` · ${order.pickupPoint.phone}` : ''}<br />
+                  Collected by {order.shippingAddress?.recipientName}{order.shippingAddress?.phoneNumber ? ` · ${order.shippingAddress.phoneNumber}` : ''}
+                </p>
+              ) : order.shippingAddress ? (
                 <p className="text-charcoal">
                   {order.shippingAddress.recipientName}{order.shippingAddress.phoneNumber ? ` · ${order.shippingAddress.phoneNumber}` : ''}<br />
                   {[order.shippingAddress.addressLine1, order.shippingAddress.addressLine2, order.shippingAddress.city, order.shippingAddress.state, order.shippingAddress.zipCode].filter(Boolean).join(', ')}

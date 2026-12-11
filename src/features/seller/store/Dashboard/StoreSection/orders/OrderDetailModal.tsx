@@ -11,6 +11,7 @@ import { CourierBooking } from './CourierBooking';
 import { PostexParcel } from './PostexParcel';
 import { OrderHoldBanner } from './OrderHoldBanner';
 import { OrderIdCopy } from './OrderIdCopy';
+import { PickupOrderBanner } from './PickupOrderBits';
 import { ShipFields, EMPTY_SHIP_FORM, nextShipForm } from './ShipFields';
 import { buildTrackingPayload, carrierChoiceFor, OTHER_CARRIER, shipFormErrors, trackingLine, type ShipForm } from '@/utils/carriers';
 
@@ -310,8 +311,10 @@ export function OrderDetailModal({ order, storeId, onClose, onUpdated, onOpenOrd
 
         {needsShipping(order) && !detailLoading && !detailError && (
           <section>
-            <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-slate mb-1">Shipping address</p>
-            {detail?.shippingAddress ? (
+            <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-slate mb-1">{detail?.deliveryType === 'pickup' ? 'Ship to' : 'Shipping address'}</p>
+            {detail?.deliveryType === 'pickup' && detail.pickupPoint ? (
+              <PickupOrderBanner point={detail.pickupPoint} buyerName={detail.shippingAddress?.recipientName} buyerPhone={detail.shippingAddress?.phoneNumber} />
+            ) : detail?.shippingAddress ? (
               <div className="text-[13px] text-carbon leading-[1.5] py-1">
                 <p className="font-semibold">{detail.shippingAddress.recipientName}</p>
                 <p>{addressLines(detail.shippingAddress).street}</p>
@@ -345,6 +348,7 @@ export function OrderDetailModal({ order, storeId, onClose, onUpdated, onOpenOrd
                 storeId={storeId}
                 existing={detail?.shipment}
                 quoted={detail?.shippingCourier}
+                pickup={detail?.deliveryType === 'pickup' ? (detail.pickupPoint as { courier?: string | null; name?: string; city?: string } | null) : null}
                 onBooked={s => {
                   const choice = carrierChoiceFor(s.carrier);
                   setUrlTouched(true);

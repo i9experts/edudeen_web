@@ -1,4 +1,4 @@
-import { type ChangeEvent } from 'react';
+import { useEffect, type ChangeEvent } from 'react';
 import { Camera, Plus, Upload, Loader2, X, File as FileIcon } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useUpload } from '@/hooks/upload/useUpload';
@@ -17,12 +17,18 @@ interface ImageUploadProps {
   className?: string;
   /** Pictures narrower than this are enlarged automatically before upload (banners). */
   autoUpscaleBelow?: number;
+  /** Opt-in: the remove button is always visible (touch screens have no hover) and slightly larger. */
+  alwaysShowRemove?: boolean;
+  /** Opt-in: tells the parent while a file is uploading (to disable Submit). */
+  onUploadingChange?: (uploading: boolean) => void;
 }
 
 export function ImageUpload({
   value, onChange, maxFiles = 1, accept = 'image/png,image/jpeg,image/webp', className, autoUpscaleBelow,
+  alwaysShowRemove, onUploadingChange,
 }: ImageUploadProps) {
   const { upload, uploading, error } = useUpload('public');
+  useEffect(() => { onUploadingChange?.(uploading); }, [uploading, onUploadingChange]);
 
   const handleFile = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -71,9 +77,12 @@ export function ImageUpload({
           <button aria-label="Close"
             type="button"
             onClick={() => remove(i)}
-            className="absolute top-0.5 end-0.5 w-5 h-5 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+            className={clsx(
+              'absolute top-0.5 end-0.5 rounded-full bg-black/60 text-white flex items-center justify-center transition-opacity',
+              alwaysShowRemove ? 'w-6 h-6' : 'w-5 h-5 opacity-0 group-hover:opacity-100',
+            )}
           >
-            <X size={10} />
+            <X size={alwaysShowRemove ? 12 : 10} />
           </button>
         </div>
       ))}

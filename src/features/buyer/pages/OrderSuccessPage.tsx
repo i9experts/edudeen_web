@@ -13,6 +13,7 @@ import {
 import type { PlacedOrder, OrderItem, OrderDeliveryAddress } from '@/api/services/payment';
 import { DigitalItemAccess, BoughtFormatBadge, useDeliveryFormat } from '@/features/buyer/components/DigitalItemAccess';
 import { NextUpRail } from '@/features/buyer/components/NextUpRail';
+import { PickupCollectFrom } from '@/features/buyer/components/PickupCollectFrom';
 import { clsx } from 'clsx';
 import { Button } from '@/components/comman/ui/Button';
 import { BuyerNavbar, Footer } from '@/components/comman/ui';
@@ -133,6 +134,7 @@ function OrderTimeline({ order }: { order: PlacedOrder }) {
     createdAt:   order.orderDate,
     paidAt:      order.paymentDate,
     shippingEstimate: order.shippingEstimate ?? null,
+    pickup:      order.deliveryType === 'pickup',
   };
   const steps = buildOrderProgress(input);
   if (!steps) {
@@ -219,7 +221,10 @@ function OrderCard({ order }: { order: PlacedOrder }) {
             </div>
           </section>
         )}
-        {!allDigital && order.deliveryAddress && <AddressSection addr={order.deliveryAddress} />}
+        {!allDigital && order.deliveryType === 'pickup' && order.pickupPoint && (
+          <section className="pt-4 mt-1 border-t border-bone"><PickupCollectFrom point={order.pickupPoint} /></section>
+        )}
+        {!allDigital && order.deliveryAddress && order.deliveryType !== 'pickup' && <AddressSection addr={order.deliveryAddress} />}
         {!allDigital && <OrderTimeline order={order} />}
       </div>
 
@@ -403,6 +408,8 @@ function toPlacedOrder(o: MyOrderSummary): PlacedOrder {
     orderId: o.orderId, orderNumber: o.orderNumber, orderDate: o.createdAt, paymentDate: o.paidAt ?? null,
     paymentMethod: o.paymentType, isPaid: o.isPaid, orderStatus: o.orderStatus, currency: o.currency,
     shippingEstimate: o.shippingEstimate ?? null,
+    deliveryType: o.deliveryType ?? null,
+    pickupPoint: o.pickupPoint ?? null,
     paymentStatus: o.paymentStatus,
     packages: o.stores.map(s => ({ storeId: s.storeId, status: s.status, packageIsPaid: s.packageIsPaid, codAmount: s.codAmount, advancePaid: s.advancePaid })),
     deliveryAddress: {

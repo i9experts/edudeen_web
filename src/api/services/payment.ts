@@ -49,6 +49,9 @@ export interface PlacedOrder {
   deliveryAddress: OrderDeliveryAddress;
   /** Zone delivery estimate text snapshotted at checkout (e.g. '2-3 days'); absent for digital orders. */
   shippingEstimate?: string | null;
+  /** 'pickup' = collected from a pickup point (absent / null = home delivery). */
+  deliveryType?:   'pickup' | null;
+  pickupPoint?:    { id: string; name: string; address: string; city: string; province?: string; phone?: string; hours?: string } | null;
   items:           OrderItem[];
   summary:         OrderSummary;
   /** 'unpaid' | 'partially_paid' | 'paid' ... (partially_paid = multi-seller COD with some packages paid). */
@@ -115,6 +118,13 @@ export function apiPlaceCodOrder(payload: CodPaymentPayload) {
 export function apiPlaceFreeOrder(payload: CodPaymentPayload) {
   return client.post<never, CodPaymentResponse>(ENDPOINTS.PAYMENT.FREE_CHECKOUT, payload, {
     headers: { 'Idempotency-Key': keyFor('free', payload.checkoutId) },
+  });
+}
+
+/** POST /api/payment/wallet — pays the WHOLE checkout from the buyer's wallet (same currency as the checkout). */
+export function apiPlaceWalletOrder(payload: CodPaymentPayload) {
+  return client.post<never, CodPaymentResponse>(ENDPOINTS.PAYMENT.WALLET, payload, {
+    headers: { 'Idempotency-Key': keyFor('wallet', payload.checkoutId) },
   });
 }
 

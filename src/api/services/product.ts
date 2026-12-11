@@ -687,6 +687,9 @@ export interface SellerOrder {
   shipBy?: string | null;
   /** Same buyer + product set within 24 h (computed, advisory). */
   possibleDuplicate?: { orderId: string; orderNumber: string } | null;
+  /** 'pickup' = the parcel goes to a pickup point (absent / null = the buyer's home). */
+  deliveryType?: 'pickup' | null;
+  pickupPoint?: { name: string; city: string } | null;
   /** Edudeen has put the order on hold: don't ship until it is released (shipping is refused meanwhile). */
   hold?: SellerOrderHold | null;
   /** Trust & Safety's cash-on-delivery risk when the order was placed. */
@@ -801,6 +804,9 @@ export interface SellerOrderDetail {
   codCollector?:   'seller' | 'platform' | null;
   customer:        SellerOrderCustomer & { phone: string | null };
   shippingAddress: SellerOrderShippingAddress | null;
+  /** 'pickup' = the buyer collects from a pickup point; `shippingAddress` is then the POINT's address (with the buyer's name + phone). */
+  deliveryType?:   'pickup' | null;
+  pickupPoint?:    { id: string; name: string; address: string; city: string; province?: string; phone?: string; hours?: string } | null;
   status:          string;
   cancelReason?:   string | null;
   cancelledAt?:    string | null;
@@ -840,6 +846,8 @@ export interface SellerPrintOrder {
   codAmount: number | null; subtotal: number | null; shippingFee: number | null;
   customer: { name: string; phone: string | null };
   shippingAddress: SellerOrderShippingAddress | null;
+  deliveryType?: 'pickup' | null;
+  pickupPoint?: { id: string; name: string; address: string; city: string; province?: string; phone?: string; hours?: string } | null;
   items: { name: string; sku: string | null; type: string; options: { name: string; value: string }[]; licenseType: string | null; quantity: number; price: number | null; totalPrice: number | null; status: string | null }[];
 }
 

@@ -83,6 +83,16 @@ export interface TrackingLike {
   note?: string | null;
 }
 
+/** Safe external tracking link: the seller's own link first, else the carrier template. undefined = none (e.g. M&P, Trax, self delivery). */
+export function trackingHref(t?: TrackingLike | null): string | undefined {
+  if (!t) return undefined;
+  const own = (t.trackingUrl ?? '').trim();
+  if (own && isHttpUrl(own)) return own;
+  if (isSelfCarrier(t.carrier)) return undefined;
+  const tpl = trackingUrlFor(carrierChoiceFor(t.carrier), t.trackingNumber ?? '');
+  return tpl || undefined;
+}
+
 /** One readable line for a shipped parcel; never blank or "undefined". null = nothing to show. */
 export function trackingLine(t?: TrackingLike | null): string | null {
   if (!t) return null;

@@ -7,7 +7,7 @@ import { clsx } from 'clsx';
 import {
   LayoutDashboard, ShoppingBag, Heart, Star, Baby,
   MessageSquare, Landmark, Download,
-  User, Shield, MapPin, Bell, Crown, Undo2, Gift,
+  User, Shield, MapPin, Bell, Crown, Undo2, Gift, Wallet,
   ChevronLeft, PanelLeftClose, PanelLeftOpen, type LucideIcon,
 } from 'lucide-react';
 import { useWishlistContext } from '@/contexts/WishlistContext';
@@ -86,6 +86,7 @@ export function useNavGroups(): NavGroup[] {
         { id: 'addresses',     label: t('Addresses'),      Icon: MapPin,    path: 'addresses' },
         { id: 'children',      label: t('My Children'),    Icon: Baby,      path: 'children' },
         { id: 'premium',       label: t('Premium'),        Icon: Crown,     path: 'premium' },
+        { id: 'wallet',        label: t('Wallet'),         Icon: Wallet,    path: 'wallet' },
         ...(referralsOn ? [{ id: 'referrals', label: t('Refer & Earn'), Icon: Gift, path: 'referrals' }] : []),
       ],
     },
@@ -263,7 +264,7 @@ const ACCOUNT_TITLES: Record<string, string> = {
   dashboard: 'My Dashboard', orders: 'My Orders', returns: 'Returns & refunds', downloads: 'My Library',
   wishlist: 'Saved Items', reviews: 'My Reviews', payments: 'Bank Transfers', messages: 'Messages',
   notifications: 'Notifications', profile: 'My Profile', security: 'Login & Security',
-  addresses: 'My Addresses', children: 'My Children', premium: 'Edudeen Premium', referrals: 'Refer & Earn',
+  addresses: 'My Addresses', children: 'My Children', premium: 'Edudeen Premium', wallet: 'Wallet', referrals: 'Refer & Earn',
 };
 
 // ── Layout ────────────────────────────────────────────────────────────────────

@@ -10,7 +10,7 @@ import { formatAddressLine, formatPhone } from '@/utils/formatAddress';
 import { localeDate } from '@/utils/localeTime';
 
 const PAYMENT_LABEL: Record<string, string> = {
-  stripe: 'Card', cash_on_delivery: 'Cash on delivery', manual_bank_transfer: 'Bank transfer',
+  stripe: 'Card', cash_on_delivery: 'Cash on delivery', manual_bank_transfer: 'Bank transfer', wallet: 'Paid with wallet',
 };
 
 /**
@@ -70,8 +70,11 @@ export function InvoicePage() {
             <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-slate mb-1">Billed to</p>
             <p className="font-semibold">{addr?.recipientName || buyer?.name || 'Customer'}</p>
             {buyer?.email && <p>{buyer.email}</p>}
-            {addr?.addressLine1 && <p className="text-graphite">{formatAddressLine(addr)}</p>}
+            {addr?.addressLine1 && order.deliveryType !== 'pickup' && <p className="text-graphite">{formatAddressLine(addr)}</p>}
             {addr?.phoneNumber && <p className="text-graphite">{formatPhone(addr.phoneNumber)}</p>}
+            {order.deliveryType === 'pickup' && order.pickupPoint && (
+              <p className="text-graphite mt-1"><span className="font-semibold">Collect from: </span>{[order.pickupPoint.name, order.pickupPoint.address, order.pickupPoint.city].filter(Boolean).join(', ')}{order.pickupPoint.hours ? ` (${order.pickupPoint.hours})` : ''}</p>
+            )}
           </div>
           <div>
             <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-slate mb-1">Sold by</p>

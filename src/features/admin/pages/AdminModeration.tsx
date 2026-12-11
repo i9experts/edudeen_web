@@ -10,7 +10,8 @@ import type { TableColumn } from '@/components/comman/ui';
 import type { BadgeColor } from '@/types';
 import { AnalyticsErrorState } from '@/components/comman/analytics/AnalyticsErrorState';
 import { formatDate } from '@/components/comman/analytics/format';
-import { AlertCircle, AlertTriangle, Info, SearchX, Eye, Check, Trash2, ShieldCheck, ClipboardCheck, Loader2 } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Info, SearchX, Eye, Check, Trash2, ShieldCheck, ClipboardCheck, Loader2, Play } from 'lucide-react';
+import { safeHttpUrl } from '@/utils/safeRedirect';
 import { useToast } from '@/contexts/ToastContext';
 import type { LucideIcon } from 'lucide-react';
 import { usePageSize } from '@/hooks/usePageSize';
@@ -38,6 +39,33 @@ const RISK_OPTIONS = [
 function RiskBadge({ risk }: { risk: RiskLevel }) {
   const r = RISK[risk];
   return <Badge color={r.color} size="sm"><r.Icon size={10} /> {r.label}</Badge>;
+}
+
+/** Photos + video attached to a reported review (open in a new tab). */
+function ReviewMediaThumbs({ media }: { media?: ModerationReportRow['reviewMedia'] }) {
+  const photos = (media?.photos ?? []).map(u => safeHttpUrl(u)).filter((u): u is string => !!u);
+  const video = media?.video ? safeHttpUrl(media.video.url) : null;
+  const poster = media?.video?.posterUrl ? safeHttpUrl(media.video.posterUrl) : null;
+  if (photos.length === 0 && !video) return null;
+  return (
+    <div>
+      <p className="text-[12px] font-medium text-graphite mb-1">Photos and video in the review</p>
+      <div className="flex flex-wrap gap-2">
+        {photos.map((u, i) => (
+          <a key={u} href={u} target="_blank" rel="noopener noreferrer" className="block w-16 h-16 rounded-lg overflow-hidden border border-bone">
+            <img src={u} alt={`Review photo ${i + 1}`} loading="lazy" className="w-full h-full object-cover" />
+          </a>
+        ))}
+        {video && (
+          <a href={video} target="_blank" rel="noopener noreferrer" aria-label="Open review video"
+            className="relative block w-16 h-16 rounded-lg overflow-hidden border border-bone bg-charcoal">
+            {poster && <img src={poster} alt="" loading="lazy" className="w-full h-full object-cover" />}
+            <span className="absolute inset-0 flex items-center justify-center text-white"><Play size={20} fill="currentColor" /></span>
+          </a>
+        )}
+      </div>
+    </div>
+  );
 }
 
 // ── Report detail modal ───────────────────────────────────────────────────────
@@ -108,6 +136,7 @@ function ReportDetailModal({ report, onClose, onDone, onRemove }: {
             {report.orderId && (
               <Link to={`/admin/orders?order=${report.orderId}`} target="_blank" className="text-[13px] text-brand-royal underline">View the order</Link>
             )}
+            <ReviewMediaThumbs media={report.reviewMedia} />
             <p className="text-[12px] text-slate bg-cream border border-bone rounded-md px-2.5 py-2">
               Dismissing closes this report and keeps the review published. Removing hides the review and updates the product's and store's star rating.
               {report.reporterRole === 'seller' ? ' The seller is told your decision and note.' : ''}

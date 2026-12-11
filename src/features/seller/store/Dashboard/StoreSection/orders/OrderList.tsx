@@ -37,6 +37,7 @@ import { FreeClaimsCard } from './FreeClaimsCard';
 import { orderAgeText, shipByBadge } from './shipByBadge';
 import { OrderIdCopy } from './OrderIdCopy';
 import { DuplicateChip } from '@/components/comman/ui/DuplicateChip';
+import { PickupOrderChip } from './PickupOrderBits';
 import { formatMoney } from '@/utils/currency';
 import {
   OrderDetailModal, edudeenCollects, EDUDEEN_COD_NOTE, canMarkPaid, canComplete, canProcess, canShip, paymentLabel,
@@ -294,6 +295,7 @@ export function StoreOrderList() {
         <div className="flex flex-col items-start gap-1">
           <OrderIdCopy orderNumber={o.orderNumber} />
           <DuplicateChip other={o.possibleDuplicate} />
+          <PickupOrderChip deliveryType={o.deliveryType} point={o.pickupPoint} />
           {o.status !== 'cancelled' && o.status !== 'completed' && <OrderHoldBanner hold={o.hold} compact />}
           {o.status !== 'cancelled' && o.status !== 'completed' && <OrderTrustChip trust={o.trust} />}
         </div>
@@ -373,6 +375,7 @@ export function StoreOrderList() {
           <span className="text-[12px] text-slate whitespace-nowrap">{dateText(o)}</span>
         </div>
         {o.possibleDuplicate && <DuplicateChip other={o.possibleDuplicate} />}
+        <PickupOrderChip deliveryType={o.deliveryType} point={o.pickupPoint} />
         {o.hold && o.status !== 'cancelled' && o.status !== 'completed' && <OrderHoldBanner hold={o.hold} compact />}
         {o.status !== 'cancelled' && o.status !== 'completed' && <OrderTrustChip trust={o.trust} />}
         <div className="flex items-center gap-2.5 min-w-0">

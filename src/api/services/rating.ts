@@ -14,6 +14,9 @@ export interface SellerReply {
   updatedAt: string;
 }
 
+/** One short review video (absent / null on reviews without one). */
+export interface ReviewVideo { url: string; posterUrl: string | null }
+
 export interface Review {
   _id:                string;
   userId:              string;
@@ -24,7 +27,8 @@ export interface Review {
   rating:              number | null;
   comments:            ReviewComment[];
   media:               string[];
-  isAnonymous:         boolean;
+  video?:              ReviewVideo | null;
+  isAnonymous:        boolean;
   isVerifiedPurchase:  boolean;
   sellerReply:         SellerReply | null;
   isFlagged:           boolean;
@@ -40,6 +44,7 @@ export interface AddReviewPayload {
   comment?:          string;
   isAnonymous?:      boolean;
   media?:            string[];
+  video?:            ReviewVideo | null;
   usedFor?:          ReviewUsedFor;
 }
 
@@ -49,6 +54,8 @@ export interface EditReviewPayload {
   rating?:  number;
   comment?: string;
   media?:   string[];
+  /** null removes the video. */
+  video?:   ReviewVideo | null;
   usedFor?: ReviewUsedFor;
 }
 
@@ -65,6 +72,7 @@ export interface MyReviewEntry {
   rating:             number | null;
   comments:           ReviewComment[];
   media:              string[];
+  video?:             ReviewVideo | null;
   isVerifiedPurchase: boolean;
   sellerReply:        SellerReply | null;
   createdAt:          string;
@@ -77,6 +85,7 @@ export interface ProductReviewEntry {
   rating:             number | null;
   comments:           ReviewComment[];
   media:              string[];
+  video?:             ReviewVideo | null;
   isVerifiedPurchase: boolean;
   usedFor?:           ReviewUsedFor | null;
   sellerReply:        SellerReply | null;
@@ -103,6 +112,7 @@ export interface StoreReviewEntry {
   rating:             number | null;
   comments:           ReviewComment[];
   media:              string[];
+  video?:             ReviewVideo | null;
   isVerifiedPurchase: boolean;
   sellerReply:        SellerReply | null;
   isFlagged:          boolean;

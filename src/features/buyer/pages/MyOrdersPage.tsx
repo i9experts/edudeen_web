@@ -1,4 +1,5 @@
-import { trackingLine, isSelfCarrier } from '@/utils/carriers';
+import { isSelfCarrier } from '@/utils/carriers';
+import { TrackPackageModal, canTrackPackage } from '@/features/buyer/components/TrackingTimeline';
 import { titleCaseName } from '@/utils/formatName';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
@@ -22,6 +23,7 @@ import { DigitalItemAccess, BoughtFormatBadge, useDeliveryFormat, useAllCourses 
 import { formatPrice, formatItemPrice } from '@/utils/formatPrice';
 import { ApproxPrice } from '@/components/comman/ui/ApproxPrice';
 import { formatAddress, formatPhone } from '@/utils/formatAddress';
+import { PickupCollectFrom, isPickupOrder } from '@/features/buyer/components/PickupCollectFrom';
 import { ProductCoverFallback } from '@/components/comman/marketplace/ProductCoverFallback';
 import { useToast } from '@/contexts/ToastContext';
 import { buildOrderProgress, OrderProgressTrack, OrderNextStep, isMultiPackageCod, PackagePayBadge } from './account/orderProgress';
@@ -157,6 +159,7 @@ function OrderTimeline({ order }: { order: OrderSummary }) {
     paidAt:        order.paidAt ?? null,
     stores:        order.stores,
     shippingEstimate: order.shippingEstimate ?? null,
+    pickup:        isPickupOrder(order),
   };
   const steps = buildOrderProgress(input);
   if (!steps) return null;
@@ -273,6 +276,7 @@ function OrderCard({ order, onChanged }: { order: OrderSummary; onChanged: () =>
   const toast = useToast();
   const navigate = useNavigate();
   const [expanded, setExpanded] = useState(false);
+  const [trackIdx, setTrackIdx] = useState<number | null>(null);
   const [modal, setModal] = useState<'cancel' | 'return' | null>(null);
 
   const items = (order.stores ?? []).flatMap(s => s.items ?? []);
@@ -375,7 +379,7 @@ function OrderCard({ order, onChanged }: { order: OrderSummary; onChanged: () =>
           <p className="text-[12px] text-slate">
             {localeDate(new Date(order.createdAt), { day: 'numeric', month: 'short', year: 'numeric' })}
             {' · '}{items.length} item{items.length !== 1 ? 's' : ''}
-            {' · '}{order.paymentType.replace(/_/g, ' ')}
+            {' · '}{order.paymentType === 'wallet' ? 'Paid with wallet' : order.paymentType.replace(/_/g, ' ')}
           </p>
         </div>
 
@@ -460,7 +464,12 @@ function OrderCard({ order, onChanged }: { order: OrderSummary; onChanged: () =>
           )}
 
           {/* Delivery address */}
-          {!allDigital && addr && (
+          {!allDigital && isPickupOrder(order) && order.pickupPoint && (
+            <div className="px-4 md:px-5 pb-4 pt-3 border-t border-bone">
+              <PickupCollectFrom point={order.pickupPoint} />
+            </div>
+          )}
+          {!allDigital && addr && !isPickupOrder(order) && (
             <div className="px-4 md:px-5 pb-4 pt-3 border-t border-bone">
               <div className="flex items-center gap-1.5 mb-3">
                 <MapPin size={11} className="text-slate" />
@@ -485,34 +494,43 @@ function OrderCard({ order, onChanged }: { order: OrderSummary; onChanged: () =>
           )}
 
           {/* Shipment tracking — one entry per store that has shipped */}
-          {order.stores?.some(s => trackingLine(s.tracking)) && (
+          {!order.isFreeClaim && order.stores?.some(s => s.status !== 'cancelled' && canTrackPackage(s)) && (
             <div className="px-4 md:px-5 pb-4 pt-3 border-t border-bone">
               <div className="flex items-center gap-1.5 mb-3">
                 <Truck size={11} className="text-slate" />
                 <p className="text-[12px] font-bold text-slate uppercase tracking-[0.07em]">Tracking</p>
               </div>
               <div className="flex flex-col gap-2">
-                {order.stores.filter(s => trackingLine(s.tracking)).map(s => (
+                {order.stores.filter(s => s.status !== 'cancelled' && canTrackPackage(s)).map(s => (
                   <div key={s.storeId} className="bg-cream rounded-[9px] px-3 md:px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
                     <div className="min-w-0">
-                      <p className="text-[12px] font-semibold text-charcoal">{isSelfCarrier(s.tracking!.carrier) ? 'Delivered by the seller' : (s.tracking!.carrier || 'Courier')}</p>
-                      <p className="text-[12px] text-slate break-all">{[s.tracking!.trackingNumber, s.tracking!.expectedDeliveryDate ? `Expected by ${localeDate(new Date(s.tracking!.expectedDeliveryDate), { dateStyle: 'medium' })}` : ''].filter(Boolean).join(' · ')}</p>
+                      <p className="text-[12px] font-semibold text-charcoal">{isSelfCarrier(s.tracking?.carrier) ? 'Delivered by the seller' : (s.tracking?.carrier || 'Courier')}</p>
+                      <p className="text-[12px] text-slate break-all">{[s.tracking?.trackingNumber, s.tracking?.expectedDeliveryDate ? `Expected by ${localeDate(new Date(s.tracking.expectedDeliveryDate), { dateStyle: 'medium' })}` : ''].filter(Boolean).join(' · ') || (s.deliveredAt ? 'Delivered' : 'On its way')}</p>
                     </div>
-                    {s.tracking!.trackingUrl && /^https?:\/\//i.test(s.tracking!.trackingUrl) && (
-                      <a
-                        href={s.tracking!.trackingUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[12px] font-semibold text-brand-orange hover:underline shrink-0"
-                      >
-                        Track package
-                      </a>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => setTrackIdx(order.stores.indexOf(s))}
+                      className="inline-flex items-center gap-1 min-h-[44px] px-3 rounded-lg border border-bone bg-white text-[12.5px] font-bold text-brand-orange cursor-pointer hover:border-brand-orange shrink-0"
+                    >
+                      <Truck size={13} /> Track package
+                    </button>
                   </div>
                 ))}
               </div>
             </div>
           )}
+          {trackIdx !== null && order.stores[trackIdx] && (() => {
+            const physical = order.stores.filter(st => st.fulfillmentType !== 'digital');
+            const s = order.stores[trackIdx];
+            const n = physical.indexOf(s);
+            return (
+              <TrackPackageModal
+                order={order}
+                packages={[{ pkg: s, title: physical.length > 1 && n >= 0 ? `Package ${n + 1} of ${physical.length}${s.storeName ? ` · ${s.storeName}` : ''}` : undefined }]}
+                onClose={() => setTrackIdx(null)}
+              />
+            );
+          })()}
 
           {/* Price summary */}
           <div className="px-4 md:px-5 py-3 bg-cream border-t border-bone flex flex-col gap-[6px]">

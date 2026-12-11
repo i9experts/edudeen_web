@@ -25,8 +25,9 @@ import { useCartContext } from '@/contexts/CartContext';
 import { useWishlistContext } from '@/contexts/WishlistContext';
 import { Avatar } from '@/components/comman/ui/Avatar';
 import {
-  BuyerNavbar, Footer, SkeletonBox, StoreFeatureCard,
+  BuyerNavbar, Footer, SkeletonBox, StoreFeatureCard, getRecentlyViewed,
 } from '@/components/comman/ui';
+import { TokenStorage } from '@/api/services/auth';
 import { ResourceCard, ResourceCardSkeleton } from '@/components/comman/marketplace/ResourceCard';
 import { ScrollRow } from '@/components/comman/ui/ScrollRow';
 import { FlashSaleCard } from '@/components/comman/marketplace/FlashSaleCard';
@@ -62,7 +63,7 @@ import { useHomeCards } from '@/hooks/useHomeCards';
 import { useHasPlacementBanners } from '@/hooks/useHasPlacementBanners';
 import { ProductShelf } from '@/features/buyer/components/home/ProductShelf';
 import { BundlesShelf } from '@/features/buyer/components/home/BundlesShelf';
-import { useHomeShelves } from '@/features/buyer/components/home/useHomeShelves';
+import { useHomeShelves, useRecommended } from '@/features/buyer/components/home/useHomeShelves';
 import { CollectionRows } from '@/features/buyer/components/home/CollectionRows';
 import { resolveCatalogueView, withView, VIEW_STORAGE_KEY, type CatalogueView } from '@/features/buyer/components/home/collectionView';
 import { dedupeInOrder, soldLabel, railSize, isRailEligible, MIN_RAIL_ITEMS } from '@/features/buyer/components/home/homeRules';
@@ -264,15 +265,17 @@ function HomeLanding() {
   // Bestsellers, Free resources, Featured by Edudeen, and each curated shelf. The catalogue grid at the bottom
   // ("Browse everything") is the complete list and is deliberately left out of this.
   const homeShelves = useHomeShelves();
+  const recommended = useRecommended();
   const unique = dedupeInOrder<string, MarketplaceProduct>(
-    ['flash', 'bestsellers', 'featured', ...shelves.map(s => `shelf-${s._id}`)],
+    ['flash', 'bestsellers', 'recommended', 'featured', ...shelves.map(s => `shelf-${s._id}`)],
     {
       flash: flashDeals.map(d => d.product),
       bestsellers: homeShelves.bestsellers.items.filter(isRailEligible),
+      recommended: recommended.items.filter(isRailEligible),
       featured: featured.filter(isRailEligible),
       ...Object.fromEntries(shelves.map(s => [`shelf-${s._id}`, s.products.filter(isRailEligible)])),
     },
-    { bestsellers: 8, featured: 5, ...Object.fromEntries(shelves.map(s => [`shelf-${s._id}`, 5])) },
+    { bestsellers: 8, recommended: 8, featured: 5, ...Object.fromEntries(shelves.map(s => [`shelf-${s._id}`, 5])) },
   );
 
   // ── Catalogue section filters ──
@@ -570,7 +573,25 @@ function HomeLanding() {
     return () => { cancelled = true; };
   }, []);
 
-
+  // Compact card shared by the horizontal rails (Bestsellers, Recommended for you).
+  const renderRailCard = (p: MarketplaceProduct) => {
+    const dv = (p.variants ?? []).find(v => v.isDefault) ?? p.variants?.[0];
+    const vId = dv?._id ?? '';
+    return (
+      <FlashSaleCard
+        key={p._id}
+        compact
+        product={p}
+        onClick={handleCardClick}
+        isAdding={adding === vId}
+        addToCartFailed={addToCartFailedId === vId}
+        onAddToCart={handleAddToCart}
+        isWishlisted={isWishlisted(p._id, vId)}
+        isWishlisting={wishlisting === vId}
+        onToggleWishlist={handleToggleWishlist}
+      />
+    );
+  };
 
   return (
     <div className="bg-white min-h-full">
@@ -689,25 +710,16 @@ function HomeLanding() {
           action={{ label: 'View all', onClick: () => navigate('/?sort=popularity') }}
           items={unique.bestsellers.length >= MIN_RAIL_ITEMS ? unique.bestsellers.slice(0, railSize(unique.bestsellers.length)) : []} loading={homeShelves.bestsellers.loading}
           layout="scroll"
-          renderCard={(p) => {
-            const dv = (p.variants ?? []).find(v => v.isDefault) ?? p.variants?.[0];
-            const vId = dv?._id ?? '';
-            return (
-              <FlashSaleCard
-                key={p._id}
-                compact
-                product={p}
-                onClick={handleCardClick}
-                isAdding={adding === vId}
-                addToCartFailed={addToCartFailedId === vId}
-                onAddToCart={handleAddToCart}
-                isWishlisted={isWishlisted(p._id, vId)}
-                isWishlisting={wishlisting === vId}
-                onToggleWishlist={handleToggleWishlist}
-              />
-            );
-          }}
+          renderCard={renderRailCard}
           note={p => { const s = soldLabel(p.purchaseCount); return s ? <p className="text-[12px] text-slate mt-1 mb-0">{s}</p> : null; }}
+        />
+        {/* ── Recommended for you: rule-based from this buyer's history (hidden with < 4 items / no history) ── */}
+        <ProductShelf
+          eyebrow="Picked for you" title="Recommended for you" sub={recommended.reason ?? undefined}
+          items={unique.recommended.length >= MIN_RAIL_ITEMS ? unique.recommended.slice(0, railSize(unique.recommended.length)) : []}
+          loading={recommended.loading && (TokenStorage.isLoggedIn() || getRecentlyViewed().length > 0)}
+          layout="scroll"
+          renderCard={renderRailCard}
         />
         {/* ── Picked for the active child (My children): right under Bestsellers ── */}
         <PickedForChildRail renderCard={renderResourceCard} />

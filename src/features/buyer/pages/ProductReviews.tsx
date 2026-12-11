@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { titleCaseName } from '@/utils/formatName';
 import {
-  ShieldCheck, Pencil, Trash2, Star, ThumbsUp, ImageIcon, ChevronLeft, ChevronRight, X, Store, AlertTriangle,
+  ShieldCheck, Pencil, Trash2, Star, ThumbsUp, ImageIcon, ChevronLeft, ChevronRight, X, Store, AlertTriangle, Play,
 } from 'lucide-react';
+import { safeHttpUrl } from '@/utils/safeRedirect';
 import { StarRating, Button, Badge, SkeletonBox, Pagination, FilterDropdown, Modal } from '@/components/comman/ui';
 import { useFocusTrap } from '@/components/comman/ui/useFocusTrap';
 import { TokenStorage } from '@/api/services/auth';
@@ -118,6 +119,29 @@ function ReviewPhotoStrip({ media, onOpen }: { media: string[]; onOpen: (index: 
   );
 }
 
+// ── Review video: poster + play, then a plain <video controls> inline ──────────────
+function ReviewVideoPlayer({ video }: { video: { url: string; posterUrl: string | null } }) {
+  const [playing, setPlaying] = useState(false);
+  const src = safeHttpUrl(video.url);
+  const poster = safeHttpUrl(video.posterUrl);
+  if (!src) return null;
+  if (playing) {
+    return (
+      <video src={src} poster={poster} controls autoPlay playsInline preload="metadata"
+        className="mt-3 w-full max-w-[420px] max-h-[320px] rounded-lg bg-black" />
+    );
+  }
+  return (
+    <button type="button" onClick={() => setPlaying(true)} aria-label="Play review video"
+      className="relative mt-3 block w-[160px] h-[100px] sm:w-[200px] sm:h-[120px] rounded-lg overflow-hidden border border-bone bg-charcoal cursor-pointer p-0">
+      {poster && <img loading="lazy" decoding="async" src={poster} alt="" className="w-full h-full object-cover" />}
+      <span className="absolute inset-0 flex items-center justify-center">
+        <span className="w-10 h-10 rounded-full bg-black/60 text-white flex items-center justify-center"><Play size={18} fill="currentColor" /></span>
+      </span>
+    </button>
+  );
+}
+
 // ── Rating summary hero: average score + distribution bars + photo/clear filters ──
 interface RatingSummaryCardProps {
   stats: ProductReviewStats;
@@ -190,7 +214,7 @@ function RatingSummaryCard({
                   : 'bg-white text-slate border-bone hover:bg-cream'
                 }`}
             >
-              <ImageIcon size={12} /> With Photos
+              <ImageIcon size={12} /> With photos &amp; video
             </button>
           )}
           {usedForOptions.length > 0 && (
@@ -299,6 +323,7 @@ function ReviewCard({ review: r, storeName, onToggleHelpful, onEdit, onDelete, o
       {r.media?.length > 0 && (
         <ReviewPhotoStrip media={r.media} onOpen={onOpenPhoto} />
       )}
+      {r.video?.url && <ReviewVideoPlayer video={r.video} />}
 
       {r.sellerReply && (
         <div className="mt-3 ms-2 ps-3 border-s-[3px] border-brand-orange/30">
@@ -387,12 +412,12 @@ export function ProductReviewsSection({ productId, storeName, canReview }: Produ
     if (!hasOwnReview) setShowWrite(true);
   }, [loading, isLoggedIn, hasOwnReview]);
 
-  const hasPhotoReviews = useMemo(() => allReviews.some(r => r.media?.length > 0), [allReviews]);
+  const hasPhotoReviews = useMemo(() => allReviews.some(r => r.media?.length > 0 || !!r.video?.url), [allReviews]);
 
   const filteredSorted = useMemo(() => {
     let list = allReviews;
     if (ratingFilter) list = list.filter(r => r.rating === ratingFilter);
-    if (withPhotosOnly) list = list.filter(r => r.media?.length > 0);
+    if (withPhotosOnly) list = list.filter(r => r.media?.length > 0 || !!r.video?.url);
     if (usedForFilter) list = list.filter(r => r.usedFor === usedForFilter);
     return [...list].sort((a, b) => {
       if (sortBy === 'highest') return (b.rating ?? 0) - (a.rating ?? 0);
@@ -597,6 +622,7 @@ export function ProductReviewsSection({ productId, storeName, canReview }: Produ
           initialRating={editingReview.rating ?? 0}
           initialComment={editingReview.comments?.[0]?.text ?? ''}
           initialMedia={editingReview.media}
+          initialVideo={editingReview.video ?? null}
           initialUsedFor={editingReview.usedFor ?? null}
           onClose={() => setEditingReview(null)}
           onSaved={() => { setEditingReview(null); setRefreshKey(k => k + 1); }}

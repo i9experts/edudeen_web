@@ -102,6 +102,7 @@ const OrderPrint           = lazy(() => named(import('@/features/seller/store/Da
 const OrderInvoice         = lazy(() => named(import('@/features/buyer/pages/account/InvoicePage'),            'InvoicePage'));
 const LearnHubPage         = lazy(() => named(import('@/features/buyer/pages/LearnPages'),                     'LearnHubPage'));
 const LearnLevelPage       = lazy(() => named(import('@/features/buyer/pages/LearnPages'),                     'LearnLevelPage'));
+const AccountWallet        = lazy(() => named(import('@/features/buyer/pages/account/WalletAccount'),           'WalletAccount'));
 const AccountPremium       = lazy(() => named(import('@/features/buyer/pages/account/PremiumAccount'),          'PremiumAccount'));
 const PremiumLanding        = lazy(() => named(import('@/features/buyer/pages/PremiumPage'),                     'PremiumPage'));
 const AccountChildren      = lazy(() => named(import('@/features/buyer/pages/account/MyChildren'),             'MyChildren'));
@@ -188,6 +189,7 @@ const AdminMessagesHub    = lazy(() => named(import('@/features/admin/pages/Admi
 const AdminMarketplace   = lazy(() => named(import('@/features/admin/pages/AdminMarketplace'),                  'AdminMarketplace'));
 const AdminLeads         = lazy(() => named(import('@/features/admin/pages/AdminLeads'),                        'AdminLeads'));
 const AdminRefunds       = lazy(() => named(import('@/features/admin/pages/AdminRefunds'),                      'AdminRefunds'));
+const AdminPickupPoints = lazy(() => named(import('@/features/admin/pages/AdminPickupPoints'),                  'AdminPickupPoints'));
 const AdminShippingZones = lazy(() => named(import('@/features/admin/pages/AdminShippingZones'),                'AdminShippingZones'));
 const AdminOrders        = lazy(() => named(import('@/features/admin/pages/AdminOrders'),                       'AdminOrders'));
 const AdminCategories    = lazy(() => named(import('@/features/admin/pages/AdminCategories'),                    'AdminCategories'));
@@ -353,6 +355,7 @@ const mainRouter = createBrowserRouter([
               { path: 'downloads',     element: <AccountDownloads /> },
               { path: 'children',      element: <AccountChildren /> },
               { path: 'premium',       element: <AccountPremium /> },
+              { path: 'wallet',        element: <AccountWallet /> },
               { path: 'wishlist',      element: <FeatureMaintenance feature="cart"><AccountWishlist /></FeatureMaintenance> },
               { path: 'reviews',       element: <FeatureMaintenance feature="reviews"><AccountReviews /></FeatureMaintenance> },
               { path: 'payments',      element: <AccountPayments /> },
@@ -540,6 +543,7 @@ const mainRouter = createBrowserRouter([
           { path: 'messages',     element: <AdminMessagesHub /> },
           { path: 'leads',        element: <RequirePermission nav="leads"><RequireRole role="admin"><AdminLeads /></RequireRole></RequirePermission> },
           { path: 'refunds',      element: <RequirePermission nav="refunds"><RequireRole role="admin"><AdminRefunds /></RequireRole></RequirePermission> },
+          { path: 'pickup-points', element: <RequirePermission nav="pickup-points"><RequireRole role="admin"><AdminPickupPoints /></RequireRole></RequirePermission> },
           { path: 'shipping-zones', element: <RequirePermission nav="shipping-zones"><RequireRole role="admin"><AdminShippingZones /></RequireRole></RequirePermission> },
           { path: 'picks', element: <RequirePermission nav="picks"><RequireRole role="admin"><AdminShelves /></RequireRole></RequirePermission> },
           { path: 'learning-paths', element: <RequirePermission nav="learning-paths"><RequireRole role="admin"><AdminLearningPaths /></RequireRole></RequirePermission> },
