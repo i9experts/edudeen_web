@@ -96,7 +96,8 @@ export function DeliveryFeedback({
           )}
           {canConfirm && pkg.autoCompleteAt && (
             <p className="text-[12px] text-slate w-full">
-              {`If you do nothing, this order completes on ${localeDate(new Date(pkg.autoCompleteAt), { dateStyle: 'medium' })}.`}
+              <span>If you do nothing, this order completes on</span>{' '}
+              <span>{localeDate(new Date(pkg.autoCompleteAt), { dateStyle: 'medium' })}</span>
             </p>
           )}
         </div>
