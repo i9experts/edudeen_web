@@ -17,7 +17,7 @@ export function DeliveryFeedback({
   orderId, pkg, onChanged, title,
 }: {
   orderId: string;
-  pkg: Pick<OrderStoreGroup, 'storeId' | 'canConfirmReceived' | 'canReportNotReceived' | 'buyerConfirmedAt' | 'notReceivedAt' | 'notReceivedOpen'>;
+  pkg: Pick<OrderStoreGroup, 'storeId' | 'canConfirmReceived' | 'canReportNotReceived' | 'buyerConfirmedAt' | 'notReceivedAt' | 'notReceivedOpen' | 'autoCompleteAt'>;
   onChanged: () => void;
   /** Shown when the order has several packages ("Package 1 of 2"). */
   title?: string;
@@ -93,6 +93,11 @@ export function DeliveryFeedback({
             <Button size="sm" variant="outline" className="min-h-[44px] sm:min-h-0" onClick={() => { setError(''); setOpen(true); }} disabled={busy}>
               <PackageX size={14} /> Not received
             </Button>
+          )}
+          {canConfirm && pkg.autoCompleteAt && (
+            <p className="text-[12px] text-slate w-full">
+              {`If you do nothing, this order completes on ${localeDate(new Date(pkg.autoCompleteAt), { dateStyle: 'medium' })}.`}
+            </p>
           )}
         </div>
       )}

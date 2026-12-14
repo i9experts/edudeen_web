@@ -79,6 +79,8 @@ export interface OrderStoreGroup {
   buyerConfirmedAt?:     string | null;
   notReceivedAt?:        string | null;
   notReceivedOpen?:      boolean;
+  /** When a delivered, paid package completes by itself (null = never). */
+  autoCompleteAt?:       string | null;
   /** Pickup-point handover of this package (pickup orders only; older API builds omit it). `code` = buyer only, while waiting. */
   pickup?:               PickupHandoverView | null;
 }

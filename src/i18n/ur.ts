@@ -3216,6 +3216,7 @@ export const UR_PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^Package (\d+): (.+)$/, m => `پیکج ${m[1]}: ${m[2]}`],
   [/^Reported on (.+)\.$/, m => `${m[1]} کو رپورٹ کیا گیا۔`],
   [/^You confirmed receipt on (.+)$/, m => `آپ نے ${m[1]} کو پیکج ملنے کی تصدیق کی`],
+  [/^If you do nothing, this order completes on (.+)\.$/, m => `اگر آپ کچھ نہ کریں تو یہ آرڈر ${m[1]} کو مکمل ہو جائے گا۔`],
   [/^Pay (.+) on delivery$/, m => `ڈیلیوری پر ${m[1]} ادا کریں`],
   [new RegExp(`^${M} (\\d{4})$`, 'i'), m => `${MONTHS[m[1]]} ${m[2]}`],
   [new RegExp(`^${M} (\\d{1,2}), (\\d{4}), (\\d{1,2}:\\d{2}) (am|pm)$`, 'i'), m => `${m[2]} ${MONTHS[m[1]]} ${m[3]}، ${ampm(m[5], m[4])} ${m[4]}`],

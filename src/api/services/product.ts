@@ -798,6 +798,8 @@ export interface SellerOrderDetail {
   reviewRequestedAt?: string | null;
   /** Pickup-point handover state (pickup orders only). The collection code is never included. */
   pickup?: PickupHandoverView | null;
+  /** When a delivered, paid package completes by itself (null = never). */
+  autoCompleteAt?: string | null;
   orderId:         string;
   orderNumber:     string;
   date:            string;

@@ -345,6 +345,12 @@ export function OrderDetailModal({ order, storeId, onClose, onUpdated, onOpenOrd
           />
         )}
 
+        {detail?.autoCompleteAt && (
+          <p className="text-[12.5px] text-slate rounded-[10px] bg-[#F4F7FA] px-3 py-2" role="status">
+            {`Completes automatically on ${new Date(detail.autoCompleteAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} unless a problem is reported. Your earnings are credited then.`}
+          </p>
+        )}
+
         {needsShipping(order) && !detailLoading && !detailError && (
           <section>
             <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-slate mb-1">{detail?.deliveryType === 'pickup' ? 'Ship to' : 'Shipping address'}</p>
