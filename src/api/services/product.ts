@@ -3,6 +3,7 @@ import type { OrderTrust } from './trust';
 import { ENDPOINTS } from '../endpoints';
 import type { PublicStoreProduct } from './store';
 import type { PostexShipment } from './postex';
+import type { PickupHandoverView } from './orders';
 
 // ── Education taxonomy ──────────────────────────────────────────────────────────
 
@@ -795,6 +796,8 @@ export interface SellerOrderShippingAddress {
 
 export interface SellerOrderDetail {
   reviewRequestedAt?: string | null;
+  /** Pickup-point handover state (pickup orders only). The collection code is never included. */
+  pickup?: PickupHandoverView | null;
   orderId:         string;
   orderNumber:     string;
   date:            string;

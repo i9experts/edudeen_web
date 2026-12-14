@@ -1,6 +1,7 @@
 import client from '../client';
 import type { CodAdvanceSummary } from './trust';
 import type { AddressPayload } from './address';
+import type { PickupHandoverView } from './orders';
 
 export type AdminOrderStatus = 'pending' | 'processing' | 'partially_shipped' | 'completed' | 'cancelled';
 export type AdminPaymentStatus = 'unpaid' | 'partially_paid' | 'pending_verification' | 'paid' | 'failed' | 'refunded';
@@ -67,6 +68,8 @@ export interface AdminOrderItem {
 }
 
 export interface AdminSellerOrder {
+  /** Pickup-point handover state (pickup orders only). The collection code is never sent to the team. */
+  pickup?: PickupHandoverView | null;
   id: string;
   storeId: string;
   storeName: string;

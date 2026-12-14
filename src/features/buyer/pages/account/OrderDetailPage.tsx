@@ -1,6 +1,7 @@
 import { trackingLine, trackingHref } from '@/utils/carriers';
 import { TrackingTimeline, canTrackPackage } from '@/features/buyer/components/TrackingTimeline';
 import { DeliveryFeedback } from '@/features/buyer/components/DeliveryFeedback';
+import { PickupHandoverCard } from '@/features/buyer/components/PickupHandoverCard';
 import { PickupCollectFrom, isPickupOrder } from '@/features/buyer/components/PickupCollectFrom';
 import { titleCaseName } from '@/utils/formatName';
 import { useEffect, useState } from 'react';
@@ -189,6 +190,11 @@ export function OrderDetailPage() {
                 <TrackingTimeline order={order} pkg={so} />
               </div>
             )}
+            <PickupHandoverCard
+              pkg={so}
+              point={order.pickupPoint}
+              title={sellers.length > 1 ? `Package ${sellers.indexOf(so) + 1} of ${sellers.length}${so.storeName ? ` · ${so.storeName}` : ''}` : undefined}
+            />
             <DeliveryFeedback
               orderId={orderId}
               pkg={so}

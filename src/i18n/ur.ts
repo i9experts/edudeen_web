@@ -3016,6 +3016,12 @@ export const UR: Record<string, string> = {
   'No pickup points match. Try another courier or clear the search.': 'کوئی پک اپ پوائنٹ نہیں ملا۔ کوئی اور کورئیر آزمائیں یا تلاش صاف کریں۔',
   'Could not load your wallet.': 'آپ کا والیٹ لوڈ نہیں ہو سکا۔',
   'Could not load more.': 'مزید لوڈ نہیں ہو سکا۔',
+  // Pickup-point handover (buyer card)
+  'Your parcel is ready for collection': 'آپ کا پارسل وصولی کے لیے تیار ہے',
+  'Show this code at the point': 'یہ کوڈ پوائنٹ پر دکھائیں',
+  'This parcel was not collected in time': 'یہ پارسل وقت پر وصول نہیں کیا گیا',
+  'It goes back to the seller. Please contact support if you still want it.': 'یہ سیلر کو واپس چلا جاتا ہے۔ اگر آپ پھر بھی چاہتے ہیں تو سپورٹ سے رابطہ کریں۔',
+  'This parcel went back to the seller. Contact support if you need help with this order.': 'یہ پارسل سیلر کو واپس چلا گیا۔ اس آرڈر میں مدد کے لیے سپورٹ سے رابطہ کریں۔',
 };
 
 const MONTHS: Record<string, string> = {
@@ -3046,6 +3052,8 @@ export const UR_PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^Page (\d+) of (\d+)$/, m => `صفحہ ${m[1]} از ${m[2]}`],
   [/^For Class (\d+)$/, m => `کلاس ${m[1]} کے لیے`],
   [/^Sent back via (.+?) · (.+)$/, m => `${m[1]} کے ذریعے واپس بھیجا · ${m[2]}`],
+  [/^Collect it before (.+) and bring your ID\. Do not share this code with anyone else\.$/, m => `${m[1]} سے پہلے وصول کریں اور اپنا شناختی کارڈ ساتھ لائیں۔ یہ کوڈ کسی اور کو نہ بتائیں۔`],
+  [/^You collected this parcel on (.+)$/, m => `آپ نے یہ پارسل ${m[1]} کو وصول کیا`],
   // Store team: profile-menu line for a store the person was invited to.
   [/^Open as (.+)$/, m => `${({ Manager: 'مینیجر', 'Product editor': 'پروڈکٹ ایڈیٹر', 'Order handler': 'آرڈر ہینڈلر', Support: 'سپورٹ', Viewer: 'ناظر' } as Record<string, string>)[m[1]] ?? m[1]} کے طور پر کھولیں`],
   [/^Returnable within (\d+) days? of delivery\.$/, m => `ڈیلیوری کے ${m[1]} دن کے اندر واپسی ممکن`],

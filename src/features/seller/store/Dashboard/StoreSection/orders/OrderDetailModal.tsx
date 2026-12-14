@@ -12,6 +12,7 @@ import { PostexParcel } from './PostexParcel';
 import { OrderHoldBanner } from './OrderHoldBanner';
 import { OrderIdCopy } from './OrderIdCopy';
 import { PickupOrderBanner } from './PickupOrderBits';
+import { PickupHandoverControls } from './PickupHandoverControls';
 import { ShipFields, EMPTY_SHIP_FORM, nextShipForm } from './ShipFields';
 import { buildTrackingPayload, carrierChoiceFor, OTHER_CARRIER, shipFormErrors, trackingLine, type ShipForm } from '@/utils/carriers';
 
@@ -334,6 +335,15 @@ export function OrderDetailModal({ order, storeId, onClose, onUpdated, onOpenOrd
             </ul>
           )}
         </section>
+
+        {detail?.deliveryType === 'pickup' && detail.pickup && order.status !== 'cancelled' && order.status !== 'pending' && order.status !== 'processing' && (
+          <PickupHandoverControls
+            orderId={order.orderId}
+            storeId={storeId}
+            pickup={detail.pickup}
+            onDone={() => { onUpdated(order.orderId, {}); setDetailKey(k => k + 1); }}
+          />
+        )}
 
         {needsShipping(order) && !detailLoading && !detailError && (
           <section>

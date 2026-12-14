@@ -1,6 +1,7 @@
 import { isSelfCarrier } from '@/utils/carriers';
 import { TrackPackageModal, canTrackPackage } from '@/features/buyer/components/TrackingTimeline';
 import { DeliveryFeedback } from '@/features/buyer/components/DeliveryFeedback';
+import { PickupHandoverCard } from '@/features/buyer/components/PickupHandoverCard';
 import { titleCaseName } from '@/utils/formatName';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
@@ -518,6 +519,19 @@ function OrderCard({ order, onChanged }: { order: OrderSummary; onChanged: () =>
                   </div>
                 ))}
               </div>
+            </div>
+          )}
+          {/* Pickup point: where the parcel waits + the collection code (only while it is ready) */}
+          {order.stores?.some(s => s.pickup && s.pickup.state !== 'none') && (
+            <div className="px-4 md:px-5 pb-4 border-t border-bone -mt-px">
+              {order.stores.filter(s => s.fulfillmentType !== 'digital').map((s, n, physical) => (
+                <PickupHandoverCard
+                  key={s.storeId}
+                  pkg={s}
+                  point={order.pickupPoint}
+                  title={physical.length > 1 ? `Package ${n + 1} of ${physical.length}${s.storeName ? ` · ${s.storeName}` : ''}` : undefined}
+                />
+              ))}
             </div>
           )}
           {/* Delivered? "Received" / "Not received" (the API decides who sees the buttons) */}

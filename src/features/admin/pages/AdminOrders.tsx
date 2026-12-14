@@ -12,6 +12,7 @@ import {
   RefundModal, GoodwillModal, HoldModal, ReleaseModal, FlagModal, CodCallModal, AddressModal, FailedDeliveryModal, RescheduleModal,
   ReturnToSenderModal, TrackingModal, StartReturnModal, ReopenModal, OrderTimeline,
 } from '@/features/admin/components/orders/OrderActionModals';
+import { PickupHandoverAdmin } from '@/features/admin/components/orders/PickupHandoverAdmin';
 import { FLAG_LABEL, shippedPhysical, refundablePackages } from '@/features/admin/components/orders/orderActionHelpers';
 import { DateField } from '@/components/comman/ui/DateField';
 import { AdminStudioHeader, ADMIN_GUTTER } from '@/features/admin/components/studio';
@@ -309,6 +310,9 @@ function OrderDetailModal({ id, onClose, onChanged }: { id: string; onClose: () 
                   </span>
                 )}
               </div>
+              {order.deliveryType === 'pickup' && so.pickup && so.status !== 'cancelled' && so.status !== 'pending' && so.status !== 'processing' && (
+                <PickupHandoverAdmin orderId={id} storeId={so.storeId} pickup={so.pickup} onDone={actionDone} />
+              )}
               <ul className="divide-y divide-bone">
                 {so.items.map((it, i) => (
                   <li key={`${it.productId}-${i}`} className="flex items-center gap-3 px-3 py-2">

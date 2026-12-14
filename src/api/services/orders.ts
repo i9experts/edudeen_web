@@ -79,6 +79,21 @@ export interface OrderStoreGroup {
   buyerConfirmedAt?:     string | null;
   notReceivedAt?:        string | null;
   notReceivedOpen?:      boolean;
+  /** Pickup-point handover of this package (pickup orders only; older API builds omit it). `code` = buyer only, while waiting. */
+  pickup?:               PickupHandoverView | null;
+}
+
+export type PickupState = 'none' | 'ready' | 'collected' | 'expired' | 'returned';
+export interface PickupHandoverView {
+  state:        PickupState;
+  readyAt:      string | null;
+  deadlineAt:   string | null;
+  collectedAt:  string | null;
+  returnedAt:   string | null;
+  code?:        string | null;
+  /** Seller / admin views only. */
+  canMarkReady?:    boolean;
+  canRecordReturn?: boolean;
 }
 
 export interface OrderSummary {
@@ -229,6 +244,21 @@ export function apiSellerCancelOrder(orderId: string, storeId: string, reason: s
 /** Seller reports their own delivery attempt failed (record + tell the buyer; no money, no status change). */
 export function apiReportDeliveryFailed(orderId: string, payload: { storeId: string; reason: string; note?: string }) {
   return client.post<never, OrderActionResponse>(ENDPOINTS.ORDERS.DELIVERY_FAILED(orderId), payload);
+}
+
+/** POST /api/orders/pickup-ready/:orderId — the parcel reached the pickup point (seller own package, or admin). */
+export function apiMarkPickupReady(orderId: string, storeId?: string) {
+  return client.post<never, OrderActionResponse>(ENDPOINTS.ORDERS.PICKUP_READY(orderId), { ...(storeId ? { storeId } : {}) });
+}
+
+/** POST /api/orders/pickup-collected/:orderId — admin checks the buyer's 6-digit code at the point. */
+export function apiCollectPickup(orderId: string, payload: { code: string; storeId?: string }) {
+  return client.post<never, OrderActionResponse>(ENDPOINTS.ORDERS.PICKUP_COLLECTED(orderId), payload);
+}
+
+/** POST /api/orders/pickup-returned/:orderId — seller records an uncollected parcel came back (after the deadline). */
+export function apiPickupReturned(orderId: string, storeId: string) {
+  return client.post<never, OrderActionResponse>(ENDPOINTS.ORDERS.PICKUP_RETURNED(orderId), { storeId });
 }
 
 /** What the buyer records when they send an approved return back. */

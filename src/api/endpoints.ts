@@ -506,6 +506,9 @@ export const ENDPOINTS = {
     SELLER_CANCEL: (id: string) => `/api/orders/seller-cancel/${id}`,
     RETURN_SHIPMENT: (id: string) => `/api/orders/return-shipment/${id}`,
     DELIVERY_FAILED: (id: string) => `/api/orders/delivery-failed/${id}`,
+    PICKUP_READY:     (id: string) => `/api/orders/pickup-ready/${id}`,
+    PICKUP_COLLECTED: (id: string) => `/api/orders/pickup-collected/${id}`,
+    PICKUP_RETURNED:  (id: string) => `/api/orders/pickup-returned/${id}`,
     DOWNLOAD_URL: '/api/orders/download-url',
 
     MY_ORDERS:       '/api/orders/my-orders',
