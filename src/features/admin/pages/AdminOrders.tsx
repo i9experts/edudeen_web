@@ -20,8 +20,8 @@ import { BulkDecisionModal } from '@/features/admin/components/BulkDecisionModal
 import { CreateManualOrderModal } from '@/features/admin/components/CreateManualOrderModal';
 import { useBulkRunner } from '@/hooks/admin/useBulkRunner';
 import {
-  apiAdminListOrders, apiAdminGetOrder, apiAdminUnflagOrder, apiAdminResendConfirmation, apiAdminHoldOrder, apiAdminReleaseOrder,
-  type AdminFlagKind, type AdminOrderView, type AdminOrderRow, type AdminOrderDetail, type AdminSellerOrder, type AdminOrdersQuery, type AdminOrderStatus, type AdminPaymentStatus, type AdminPaymentType,
+  apiAdminListOrders, apiAdminOrderExceptionCounts, apiAdminGetOrder, apiAdminUnflagOrder, apiAdminResendConfirmation, apiAdminHoldOrder, apiAdminReleaseOrder,
+  type AdminExceptionCounts, type AdminFlagKind, type AdminOrderView, type AdminOrderRow, type AdminOrderDetail, type AdminSellerOrder, type AdminOrdersQuery, type AdminOrderStatus, type AdminPaymentStatus, type AdminPaymentType,
 } from '@/api/services/adminOrders';
 import { ADVANCE_STATUS_LABEL } from '@/api/services/trust';
 import { apiMarkOrderPaid, apiAdminCancelOrder, apiUpdateOrderStatus } from '@/api/services/orders';
@@ -55,6 +55,14 @@ const VIEWS: { value: AdminOrderView; label: string }[] = [
   { value: 'flagged', label: 'Flagged' },
   { value: 'delivery_issue', label: 'Delivery problem' },
   { value: 'refunded', label: 'Refunded' },
+  { value: 'late_dispatch', label: 'Late to ship' },
+  { value: 'not_received', label: 'Buyer says not received' },
+  { value: 'pickup_uncollected', label: 'Pickup not collected' },
+];
+const EXCEPTION_CHIPS: { value: 'late_dispatch' | 'not_received' | 'pickup_uncollected'; label: string; hint: string }[] = [
+  { value: 'late_dispatch', label: 'Late to ship', hint: 'Paid or COD parcels the seller has not shipped by the ship-by date' },
+  { value: 'not_received', label: 'Buyer says not received', hint: 'The buyer reported a delivered parcel as not received (still open)' },
+  { value: 'pickup_uncollected', label: 'Pickup not collected', hint: 'Pickup parcels left at the point past the collection deadline' },
 ];
 
 type OrderAction = 'refund' | 'goodwill' | 'hold' | 'release' | 'flag' | 'codCall' | 'address' | 'failedDelivery' | 'reschedule' | 'rto' | 'tracking' | 'startReturn' | 'reopen';
@@ -504,6 +512,14 @@ export function AdminOrders() {
     return () => { alive = false; clearTimeout(t); };
   }, [query, reload]);
 
+  // Delivery-exception chip counts (quiet: a failed read just hides the numbers).
+  const [exCounts, setExCounts] = useState<AdminExceptionCounts | null>(null);
+  useEffect(() => {
+    let alive = true;
+    apiAdminOrderExceptionCounts().then(res => { if (alive) setExCounts(res.data); }).catch(() => { if (alive) setExCounts(null); });
+    return () => { alive = false; };
+  }, [reload]);
+
   // A selection only makes sense for the page of rows it was made on.
   const reset = (fn: () => void) => { fn(); setPage(1); setSelected(new Set()); };
 
@@ -555,6 +571,28 @@ export function AdminOrders() {
             <button type="button" onClick={() => { const next = new URLSearchParams(params); next.delete('store'); setParams(next, { replace: true }); setPage(1); }} className="font-semibold underline bg-transparent border-none cursor-pointer text-brand-royal">Show all orders</button>
           </div>
         )}
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Delivery exceptions">
+          <span className="text-[12px] font-bold uppercase tracking-[0.08em] text-slate me-1">Delivery exceptions</span>
+          {EXCEPTION_CHIPS.map(c => {
+            const on = view === c.value;
+            const n = exCounts?.[c.value];
+            return (
+              <button
+                key={c.value}
+                type="button"
+                title={c.hint}
+                aria-pressed={on}
+                onClick={() => reset(() => setView(on ? '' : c.value))}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] font-semibold cursor-pointer min-h-[36px] ${on ? 'bg-carbon text-white border-carbon' : 'bg-white text-carbon border-bone hover:bg-cream'}`}
+              >
+                <span>{c.label}</span>
+                {n !== undefined && (
+                  <span className={`rounded-full px-1.5 text-[11.5px] tabular-nums ${on ? 'bg-white/20 text-white' : n > 0 ? 'bg-error/10 text-error' : 'bg-bone text-slate'}`}>{n}</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
         <div className="bg-white border border-bone rounded-xl overflow-hidden">
           <div className="flex items-center gap-[10px] px-5 py-[14px] border-b border-bone flex-wrap">
             <SearchInput value={search} onChange={v => reset(() => setSearch(v))} placeholder="Order no., buyer, email or phone" className="flex-1 min-w-[260px] max-w-[420px]" />

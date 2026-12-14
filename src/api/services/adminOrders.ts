@@ -7,7 +7,8 @@ export type AdminOrderStatus = 'pending' | 'processing' | 'partially_shipped' | 
 export type AdminPaymentStatus = 'unpaid' | 'partially_paid' | 'pending_verification' | 'paid' | 'failed' | 'refunded';
 export type AdminPaymentType = 'cash_on_delivery' | 'stripe' | 'manual_bank_transfer';
 
-export type AdminOrderView = 'on_hold' | 'flagged' | 'delivery_issue' | 'refunded';
+export type AdminOrderView = 'on_hold' | 'flagged' | 'delivery_issue' | 'refunded' | 'late_dispatch' | 'not_received' | 'pickup_uncollected';
+export type AdminExceptionCounts = Record<'late_dispatch' | 'not_received' | 'pickup_uncollected', number>;
 export type AdminFlagKind = 'suspicious' | 'fraud' | 'cod_risk' | 'other';
 export type CodOutcome = 'confirmed' | 'no_answer' | 'refused' | 'wrong_number';
 export type ManualRefundMethod = 'cash' | 'bank_transfer' | 'jazzcash' | 'easypaisa' | 'other';
@@ -144,6 +145,11 @@ export function apiAdminListOrders(query: AdminOrdersQuery = {}) {
   return client.get<never, ApiResponse<{ items: AdminOrderRow[]; total: number; page: number; limit: number; byPaymentStatus: Record<string, number> }>>(
     '/api/admin/orders', { params: query },
   );
+}
+
+/** GET /api/admin/orders/exception-counts — counts for the delivery-exception chips (cached ~45 s on the API). */
+export function apiAdminOrderExceptionCounts() {
+  return client.get<never, ApiResponse<AdminExceptionCounts>>('/api/admin/orders/exception-counts');
 }
 
 export function apiAdminGetOrder(id: string) {
