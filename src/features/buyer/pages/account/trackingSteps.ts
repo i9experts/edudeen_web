@@ -119,7 +119,9 @@ export function buildTrackingSteps(order: TrackOrderInput, pkg: TrackPackageInpu
   });
 
   // Real courier / rider updates + delivery issues, in time order.
-  const deliveredDone = rank >= 3;
+  // Pickup order: the parcel waiting at the point (readyAt set) completes the "Ready for pickup" step.
+  const readyAtPoint = pickup && !!pkg.pickup?.readyAt;
+  const deliveredDone = rank >= 3 || readyAtPoint;
   const seen = new Set<string>();
   type Mid = TrackStep & { t: number };
   const mid: Mid[] = [];
@@ -180,7 +182,7 @@ export function buildTrackingSteps(order: TrackOrderInput, pkg: TrackPackageInpu
       key: 'delivered',
       label: pickup ? 'Ready for pickup' : self ? (deliveredDone ? 'Delivered by the seller' : 'Delivery by the seller') : 'Delivered',
       detail: deliveredDone ? undefined : expected ?? undefined,
-      at: deliveredDone && validDate(pkg.deliveredAt) ? pkg.deliveredAt! : null,
+      at: readyAtPoint && validDate(pkg.pickup?.readyAt) ? pkg.pickup!.readyAt! : deliveredDone && validDate(pkg.deliveredAt) ? pkg.deliveredAt! : null,
       state: deliveredDone ? 'done' : 'todo',
       icon: 'delivered',
     });

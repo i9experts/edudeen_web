@@ -37,7 +37,7 @@ export function PickupCollectFrom({ point, compact, className }: { point: Pickup
       {addr && <p className="flex items-start gap-1.5 text-carbon mt-1.5 mb-0"><MapPin size={12} className="text-slate mt-[2px] shrink-0" /><span translate="no">{addr}</span></p>}
       {point.hours && <p className="flex items-start gap-1.5 text-slate mt-1 mb-0"><Clock size={12} className="mt-[2px] shrink-0" /><span translate="no">{point.hours}</span></p>}
       {point.phone && <p className="flex items-start gap-1.5 text-slate mt-1 mb-0"><Phone size={12} className="mt-[2px] shrink-0" /><span translate="no">{point.phone}</span></p>}
-      <p className="text-slate mt-2 mb-0"><span>Show your order number when you collect.</span></p>
+      <p className="text-slate mt-2 mb-0"><span>When your parcel is ready you get a 6-digit pickup code. Show it when you collect.</span></p>
     </div>
   );
 }

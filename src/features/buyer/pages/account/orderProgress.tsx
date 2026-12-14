@@ -18,6 +18,8 @@ export interface ProgressStoreInput {
   advancePaid?: number;
   shippedAt?:   string | null;
   deliveredAt?: string | null;
+  /** Pickup-point handover of this package (API `pickup`): readyAt set = the parcel is waiting at the point. */
+  pickup?:      { readyAt?: string | null } | null;
 }
 
 export interface ProgressInput {
@@ -46,6 +48,11 @@ export interface ProgressStep {
 export const FULFILMENT_RANK: Record<string, number> = {
   pending: 0, processing: 1, partially_shipped: 1, shipped: 2, delivered: 3, completed: 3,
 };
+
+/** Pickup order whose every live physical parcel already reached the point (the "Ready for pickup" step is done). */
+function allReadyAtPoint(o: { pickup?: boolean }, live: ProgressStoreInput[]) {
+  return !!o.pickup && live.length > 0 && live.every(s => !!s.pickup?.readyAt);
+}
 
 function latest(dates: (string | null | undefined)[]): string | null {
   const valid = dates.filter((d): d is string => !!d && !Number.isNaN(new Date(d).getTime()));
@@ -83,9 +90,11 @@ export function buildOrderProgress(o: ProgressInput): ProgressStep[] | null {
   if (o.orderStatus === 'completed') rank = 3;
   else if (live.length > 0) rank = Math.min(...live.map(s => FULFILMENT_RANK[s.status] ?? 0));
   else rank = FULFILMENT_RANK[o.orderStatus] ?? 0;
+  const readyAtPoint = allReadyAtPoint(o, live);
+  if (readyAtPoint) rank = Math.max(rank, 3);
 
   const shippedAt   = rank >= 2 ? latest(live.map(s => s.shippedAt)) : null;
-  const deliveredAt = rank >= 3 ? latest(live.map(s => s.deliveredAt)) : null;
+  const deliveredAt = rank >= 3 ? latest(live.map(s => (readyAtPoint ? s.pickup?.readyAt : null) ?? s.deliveredAt)) : null;
 
   const steps: ProgressStep[] = [
     { key: 'placed', label: 'Placed', icon: ClipboardCheck, date: o.createdAt ?? null, state: 'done' },
@@ -123,8 +132,9 @@ export function describeNextStep(o: ProgressInput): string | null {
   if (o.orderStatus === 'completed') rank = 3;
   else if (live.length > 0) rank = Math.min(...live.map(s => FULFILMENT_RANK[s.status] ?? 0));
   else rank = FULFILMENT_RANK[o.orderStatus] ?? 0;
+  if (allReadyAtPoint(o, live)) rank = Math.max(rank, 3);
   if (o.pickup) {
-    if (rank >= 3) return 'Your order is ready at the pickup point. Show your order number to collect it.';
+    if (rank >= 3) return 'Your order is ready at the pickup point. Show your 6-digit pickup code to collect it.';
     if (rank === 2) return 'Your order is on its way to the pickup point. We will let you know when it is ready to collect.';
     return 'The seller is preparing your order. It will be sent to your pickup point.';
   }
