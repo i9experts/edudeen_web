@@ -37,8 +37,8 @@ export function DeliveryFeedback({
     if (guard.current) return;
     guard.current = true; setBusy(true);
     try {
-      await apiConfirmReceived(orderId, pkg.storeId);
-      toast.success('Thanks for confirming');
+      const res = await apiConfirmReceived(orderId, pkg.storeId);
+      toast.success(res?.data?.completed ? 'Thanks! Your order is complete' : 'Thanks for confirming');
       onChanged();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not save your answer. Please try again.');
@@ -68,7 +68,7 @@ export function DeliveryFeedback({
         <div className="rounded-[10px] border border-[#FDDFA0] bg-[#FFF4DC] px-3 py-3" role="status">
           <p className="text-[13px] font-semibold text-[#B36200]">You reported that this package did not arrive</p>
           <p className="text-[12.5px] text-[#8A5200] mt-0.5">
-            {pkg.notReceivedAt ? <>{`Reported on ${localeDate(new Date(pkg.notReceivedAt), { dateStyle: 'medium' })}.`}{' '}</> : null}
+            {pkg.notReceivedAt ? <><span>Reported on</span> <span>{localeDate(new Date(pkg.notReceivedAt), { dateStyle: 'medium' })}.</span>{' '}</> : null}
             <span>The seller and the Edudeen team have been told.</span>
           </p>
           {canConfirm && (
@@ -79,7 +79,7 @@ export function DeliveryFeedback({
         </div>
       ) : pkg.buyerConfirmedAt ? (
         <p className="text-[12.5px] text-[#1A6B35] inline-flex items-center gap-1.5" role="status">
-          <PackageCheck size={14} /> <span>{`You confirmed receipt on ${localeDate(new Date(pkg.buyerConfirmedAt), { dateStyle: 'medium' })}`}</span>
+          <PackageCheck size={14} /> <span>You confirmed receipt on</span> <span>{localeDate(new Date(pkg.buyerConfirmedAt), { dateStyle: 'medium' })}</span>
         </p>
       ) : (
         <div className="flex flex-wrap items-center gap-2">

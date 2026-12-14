@@ -7,8 +7,8 @@ export type AdminOrderStatus = 'pending' | 'processing' | 'partially_shipped' | 
 export type AdminPaymentStatus = 'unpaid' | 'partially_paid' | 'pending_verification' | 'paid' | 'failed' | 'refunded';
 export type AdminPaymentType = 'cash_on_delivery' | 'stripe' | 'manual_bank_transfer';
 
-export type AdminOrderView = 'on_hold' | 'flagged' | 'delivery_issue' | 'refunded' | 'late_dispatch' | 'not_received' | 'pickup_uncollected';
-export type AdminExceptionCounts = Record<'late_dispatch' | 'not_received' | 'pickup_uncollected', number>;
+export type AdminOrderView = 'on_hold' | 'flagged' | 'delivery_issue' | 'refunded' | 'late_dispatch' | 'not_received' | 'pickup_uncollected' | 'completion_blocked';
+export type AdminExceptionCounts = Record<'late_dispatch' | 'not_received' | 'pickup_uncollected' | 'completion_blocked', number>;
 export type AdminFlagKind = 'suspicious' | 'fraud' | 'cod_risk' | 'other';
 export type CodOutcome = 'confirmed' | 'no_answer' | 'refused' | 'wrong_number';
 export type ManualRefundMethod = 'cash' | 'bank_transfer' | 'jazzcash' | 'easypaisa' | 'other';
@@ -33,7 +33,7 @@ export interface AdminOrderRow {
   orderNumber: string;
   createdAt: string;
   buyer: { id: string; name: string; email: string } | null;
-  stores: { id: string; name: string; status: string; possibleDuplicate: { orderId: string; orderNumber: string } | null }[];
+  stores: { id: string; name: string; status: string; possibleDuplicate: { orderId: string; orderNumber: string } | null; blockReason?: string }[];
   itemCount: number;
   totalAmount: number;
   currency: string;

@@ -58,11 +58,13 @@ const VIEWS: { value: AdminOrderView; label: string }[] = [
   { value: 'late_dispatch', label: 'Late to ship' },
   { value: 'not_received', label: 'Buyer says not received' },
   { value: 'pickup_uncollected', label: 'Pickup not collected' },
+  { value: 'completion_blocked', label: 'Not completing' },
 ];
-const EXCEPTION_CHIPS: { value: 'late_dispatch' | 'not_received' | 'pickup_uncollected'; label: string; hint: string }[] = [
+const EXCEPTION_CHIPS: { value: 'late_dispatch' | 'not_received' | 'pickup_uncollected' | 'completion_blocked'; label: string; hint: string }[] = [
   { value: 'late_dispatch', label: 'Late to ship', hint: 'Paid or COD parcels the seller has not shipped by the ship-by date' },
   { value: 'not_received', label: 'Buyer says not received', hint: 'The buyer reported a delivered parcel as not received (still open)' },
   { value: 'pickup_uncollected', label: 'Pickup not collected', hint: 'Pickup parcels left at the point past the collection deadline' },
+  { value: 'completion_blocked', label: 'Not completing', hint: 'Paid, delivered parcels past the waiting time that have not completed yet (hold, report, return or refund request)' },
 ];
 
 type OrderAction = 'refund' | 'goodwill' | 'hold' | 'release' | 'flag' | 'codCall' | 'address' | 'failedDelivery' | 'reschedule' | 'rto' | 'tracking' | 'startReturn' | 'reopen';
@@ -531,6 +533,7 @@ export function AdminOrders() {
       <div className="flex flex-col gap-1">
         <span className="text-[13px] text-graphite truncate max-w-[160px] inline-block">{r.stores.map(s => s.name).join(', ')}</span>
         {r.stores.filter(s => s.possibleDuplicate).map(s => <DuplicateChip key={s.id} other={s.possibleDuplicate} />)}
+        {r.stores.filter(s => s.blockReason).map(s => <span key={s.id} className="block text-[12px] text-warning">{s.blockReason}</span>)}
       </div>
     ) },
     { key: 'itemCount', header: 'Items', align: 'right', render: r => <span className="text-[13px] tabular-nums">{r.itemCount}</span> },

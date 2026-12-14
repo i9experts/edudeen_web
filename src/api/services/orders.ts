@@ -343,7 +343,7 @@ export function apiCancelOrder(orderId: string, payload: CancelOrderPayload) {
 
 /** POST /api/orders/confirm-received/:orderId — buyer confirms a delivered package arrived (record only). */
 export function apiConfirmReceived(orderId: string, storeId?: string) {
-  return client.post<never, { success: boolean; message?: string }>(ENDPOINTS.ORDERS.CONFIRM_RECEIVED(orderId), { ...(storeId ? { storeId } : {}) });
+  return client.post<never, { success: boolean; message?: string; data?: { completed?: boolean } }>(ENDPOINTS.ORDERS.CONFIRM_RECEIVED(orderId), { ...(storeId ? { storeId } : {}) });
 }
 
 /** POST /api/orders/not-received/:orderId — buyer reports a package marked delivered as not received. */
