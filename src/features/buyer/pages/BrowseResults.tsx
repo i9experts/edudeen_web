@@ -109,7 +109,9 @@ function useBrowseState() {
   return { state, update, params };
 }
 
-export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, subcategories, showCategoryFilter, emptyHint, fixedGrade, subcategoryHref = categoryPath, subcategoriesLabel, bannerPlacement, showMainCategories = false }: {
+export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, subcategories, showCategoryFilter, emptyHint, fixedGrade, subcategoryHref = categoryPath, subcategoriesLabel, bannerPlacement, showMainCategories = false, aside }: {
+  /** Extra block under the heading (e.g. "Read our guide" on class pages). */
+  aside?: React.ReactNode;
   showMainCategories?: boolean;
   title: string;
   eyebrow?: string;
@@ -305,6 +307,7 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
           <h1 className="font-serif font-normal text-[28px] md:text-[36px] leading-[1.15] text-carbon text-balance">{title}</h1>
           {intro && <p className="text-[14.5px] text-graphite mt-2 max-w-[70ch]">{intro}</p>}
         </header>
+        {aside}
 
         {mainCategories.length > 0 && (
           <nav aria-label="Main categories" className="mb-3"><ScrollRow className="flex gap-2 pb-2">

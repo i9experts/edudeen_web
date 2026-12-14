@@ -66,6 +66,8 @@ const ReturnsPolicyPage = lazy(() => import('@/features/buyer/pages/ReturnsPolic
 const CookiePolicyPage = lazy(() => import('@/features/buyer/pages/CookiePolicyPage').then(m => ({ default: m.CookiePolicyPage })));
 const ContactUsPage = lazy(() => import('@/features/buyer/pages/ContactUsPage').then(m => ({ default: m.ContactUsPage })));
 const AboutPage = lazy(() => import('@/features/buyer/pages/AboutPage').then(m => ({ default: m.AboutPage })));
+const GuidePage = lazy(() => import('@/features/buyer/pages/guides/GuidePages').then(m => ({ default: m.GuidePage })));
+const GuidesIndexPage = lazy(() => import('@/features/buyer/pages/guides/GuidePages').then(m => ({ default: m.GuidesIndexPage })));
 const ProductsOverviewPage = lazy(() => import('@/features/buyer/pages/products/ProductsOverviewPage').then(m => ({ default: m.ProductsOverviewPage })));
 const PlatformProductPage = lazy(() => import('@/features/buyer/pages/products/PlatformProductPage').then(m => ({ default: m.PlatformProductPage })));
 const SolutionsOverviewPage = lazy(() => import('@/features/buyer/pages/solutions/SolutionsOverviewPage').then(m => ({ default: m.SolutionsOverviewPage })));
@@ -200,6 +202,8 @@ const AdminSellerKyc     = lazy(() => named(import('@/features/admin/pages/Admin
 const AdminStores        = lazy(() => named(import('@/features/admin/pages/AdminStores'),                       'AdminStores'));
 const AdminMyStores      = lazy(() => named(import('@/features/admin/pages/AdminMyStores'),                     'AdminMyStores'));
 const AdminOperations    = lazy(() => named(import('@/features/admin/pages/AdminOperations'),                   'AdminOperations'));
+const AdminGuides        = lazy(() => named(import('@/features/admin/pages/guides/AdminGuides'),            'AdminGuides'));
+const AdminGuideEdit     = lazy(() => named(import('@/features/admin/pages/guides/AdminGuides'),            'AdminGuideEdit'));
 const AdminDispatch      = lazy(() => named(import('@/features/admin/pages/AdminDispatch'),                     'AdminDispatch'));
 const AdminPostex        = lazy(() => named(import('@/features/admin/pages/postex/AdminPostex'),                'AdminPostex'));
 const AdminRiders        = lazy(() => named(import('@/features/admin/pages/AdminRiders'),                       'AdminRiders'));
@@ -393,6 +397,9 @@ const mainRouter = createBrowserRouter([
           { path: 'c/:slug',         element: <CategoryRedirect /> },
           // Shareable class x subject listings (/browse/class-5/math): the same shop view as /?class=&category=.
           { path: 'browse/:class/:subject?', element: <BrowsePathPage /> },
+          // SEO guide pages (Admin -> Guides).
+          { path: 'guides',          element: <GuidesIndexPage /> },
+          { path: 'guides/:slug',    element: <GuidePage /> },
           // Grade and subject landing pages (/learn/primary-school/mathematics).
           { path: 'learn',           element: <FeatureMaintenance feature="learn" variant="page"><LearnHubPage /></FeatureMaintenance> },
           { path: 'learn/:level/:subject?', element: <FeatureMaintenance feature="learn" variant="page"><LearnLevelPage /></FeatureMaintenance> },
@@ -614,6 +621,8 @@ const mainRouter = createBrowserRouter([
           { path: 'settings',     element: <AdminSettings /> },
           { path: 'collaboration', element: <CollaborationPage /> },
           { path: 'seo',          element: <RequireRole role="admin"><AdminSEO /></RequireRole> },
+          { path: 'guides',       element: <RequirePermission nav="guides"><RequireRole role="admin"><AdminGuides /></RequireRole></RequirePermission> },
+          { path: 'guides/:id',   element: <RequirePermission nav="guides"><RequireRole role="admin"><AdminGuideEdit /></RequireRole></RequirePermission> },
           { path: 'seo/integrations/callback', element: <RequirePermission nav="seo"><RequireRole role="admin"><AdminSeoCallback /></RequireRole></RequirePermission> },
           { path: 'ai-studio',    element: <RequirePermission nav="ai-studio"><RequireRole role="admin"><AdminAiStudio /></RequireRole></RequirePermission> },
         ],

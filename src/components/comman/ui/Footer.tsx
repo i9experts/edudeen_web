@@ -58,6 +58,7 @@ const FOOTER_COLUMNS: { heading: string; links: FooterLink[] }[] = [
     // Resources + Company merged: one fuller column instead of two near-empty ones.
     heading: 'Resources',
     links: [
+      { label: 'Guides for parents', path: '/guides' },
       { label: 'Help & FAQ',        path: '/faq' },
       { label: 'Buyer Guide',       path: '/sitemap?tab=buyer' },
       { label: 'Returns & refunds', path: '/returns' },
