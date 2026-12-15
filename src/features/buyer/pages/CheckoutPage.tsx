@@ -1827,7 +1827,7 @@ export function CheckoutPage() {
                 <div className="px-5 py-3 text-[13px] text-carbon">
                   <span className="font-medium">{zoneTitle(selectedZone)}</span>
                   {' — '}
-                  {zonePrice(selectedZone)}{selectedZone.estimatedDeliveryTime ? ` · Estimated delivery: ${selectedZone.estimatedDeliveryTime}` : ''}
+                  {checkout ? shippingLabel : zonePrice(selectedZone)}{selectedZone.estimatedDeliveryTime ? ` · Estimated delivery: ${selectedZone.estimatedDeliveryTime}` : ''}
                 </div>
               )}
             </div>
@@ -1842,7 +1842,7 @@ export function CheckoutPage() {
                 <CreditCard size={16} className="text-brand-orange" />
                 <span className="font-semibold text-[14px] text-carbon">Payment Method</span>
                 {step > 3 && selectedMethod && PAYMENT_LABELS[selectedMethod] && (
-                  <span className="text-[12.5px] text-slate truncate">· {PAYMENT_LABELS[selectedMethod].label}</span>
+                  <span className="hidden sm:inline text-[12.5px] text-slate truncate">· {PAYMENT_LABELS[selectedMethod].label}</span>
                 )}
                 {step > 3 && (
                   <Button

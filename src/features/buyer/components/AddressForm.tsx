@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from 'react';
+import { lazy, Suspense, useId, useRef, useState } from 'react';
 import { clsx } from 'clsx';
 import { Loader2 } from 'lucide-react';
 const LocationPickerMap = lazy(() => import('@/components/comman/ui/LocationPickerMap').then(m => ({ default: m.LocationPickerMap })));
@@ -95,16 +95,17 @@ function AddrField({ label, value, onChange, placeholder, half, required, error,
   error?: string; options?: readonly string[];
 }) {
   const cls = clsx(INPUT_CLS, error && 'border-error focus:border-error focus:ring-error/10');
+  const id = useId();
   return (
     <div className={half ? '' : 'sm:col-span-2'}>
-      <label className={LABEL_CLS}>{label}{required && <span className="text-brand-orange"> *</span>}</label>
+      <label htmlFor={id} className={LABEL_CLS}>{label}{required && <span className="text-brand-orange"> *</span>}</label>
       {options ? (
-        <select value={value} onChange={e => onChange(e.target.value)} className={cls} aria-invalid={!!error}>
+        <select id={id} value={value} onChange={e => onChange(e.target.value)} className={cls} aria-invalid={!!error}>
           <option value="">Select province</option>
           {options.map(o => <option key={o} value={o}>{o}</option>)}
         </select>
       ) : (
-        <input value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} className={cls} aria-invalid={!!error} />
+        <input id={id} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} className={cls} aria-invalid={!!error} />
       )}
       {error && <p role="alert" className="text-[12px] text-error mt-1">{error}</p>}
     </div>

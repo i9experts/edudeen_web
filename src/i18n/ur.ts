@@ -3026,6 +3026,31 @@ export const UR: Record<string, string> = {
   'This parcel was not collected in time': 'یہ پارسل وقت پر وصول نہیں کیا گیا',
   'It goes back to the seller. Please contact support if you still want it.': 'یہ سیلر کو واپس چلا جاتا ہے۔ اگر آپ پھر بھی چاہتے ہیں تو سپورٹ سے رابطہ کریں۔',
   'This parcel went back to the seller. Contact support if you need help with this order.': 'یہ پارسل سیلر کو واپس چلا گیا۔ اس آرڈر میں مدد کے لیے سپورٹ سے رابطہ کریں۔',
+  'Confirmed': 'تصدیق شدہ',
+  'Rows per page': 'فی صفحہ قطاریں',
+  'Unknown device': 'نامعلوم ڈیوائس',
+  'Recipient': 'وصول کنندہ',
+  'Status': 'حالت',
+  'Logged in successfully': 'کامیابی سے لاگ اِن ہو گئے',
+  'Price: Low–High': 'قیمت: کم سے زیادہ',
+  'Price: High–Low': 'قیمت: زیادہ سے کم',
+  'Avail for free': 'مفت حاصل کریں',
+  'By collection': 'مجموعے کے لحاظ سے',
+  'Grid': 'گرڈ',
+  'See all': 'سب دیکھیں',
+  'Sign in / Create account': 'سائن اِن / اکاؤنٹ بنائیں',
+  'Seller Login': 'سیلر لاگ اِن',
+  'Guides for parents': 'والدین کے لیے رہنما',
+  'Islamic Scholars & Teachers': 'علماء اور اساتذہ',
+  'Social Studies & Geography': 'معاشرتی علوم و جغرافیہ',
+  'Islamic Lifestyle & Family': 'اسلامی طرزِ زندگی اور خاندان',
+  'School & Madrasa Supplies': 'اسکول اور مدرسے کا سامان',
+  'Use at least 8 characters (max 72), different from your current password.': 'کم از کم 8 حروف (زیادہ سے زیادہ 72) استعمال کریں، موجودہ پاس ورڈ سے مختلف۔',
+  'Your order has shipped': 'آپ کا آرڈر روانہ ہو گیا ہے',
+  'Your order was delivered': 'آپ کا آرڈر پہنچ گیا ہے',
+  'orders': 'آرڈرز',
+  'returns': 'واپسیاں',
+  'new': 'نئے',
 };
 
 const MONTHS: Record<string, string> = {
@@ -3053,6 +3078,10 @@ const urOr = (s: string) => UR[s] ?? s;
 
 /** Strings with numbers or names in them — `m` is the RegExp match. */
 export const UR_PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
+  [/^Showing (\d+)–(\d+) of ([\d,]+) (items|orders|returns|resources|reviews)$/, m => `${m[3]} ${urOr(m[4])} میں سے ${m[1]}–${m[2]} دکھائے جا رہے ہیں`],
+  [/^Your order #(\S+) has been placed\.$/, m => `آپ کا آرڈر #${m[1]} دے دیا گیا ہے۔`],
+  [/^Order #(\S+) is on its way via (.+)\.$/, m => `آرڈر #${m[1]} ${m[2]} کے ذریعے روانہ ہو چکا ہے۔`],
+  [/^Order #(\S+) has been delivered\.$/, m => `آرڈر #${m[1]} پہنچ گیا ہے۔`],
   [/^Page (\d+) of (\d+)$/, m => `صفحہ ${m[1]} از ${m[2]}`],
   [/^For Class (\d+)$/, m => `کلاس ${m[1]} کے لیے`],
   [/^Sent back via (.+?) · (.+)$/, m => `${m[1]} کے ذریعے واپس بھیجا · ${m[2]}`],
@@ -3115,8 +3144,8 @@ export const UR_PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^Class (\d{1,2})-(\d{1,2})( · (.+))?$/, m => `جماعت ${m[1]} سے ${m[2]}${m[4] ? ` · ${urOr(m[4])}` : ''}`],
   [/^(Nursery|Prep|KG|Class \d{1,2}|O Level|A Level|University) [-–] (Nursery|Prep|KG|Class \d{1,2}|O Level|A Level|University)$/, m => `${urOr(m[1])} سے ${urOr(m[2])}`],
   // Order next-step sentence + delivery estimate (orderProgress.tsx).
-  [/^(.+\.) Estimated delivery: (.+) from the day you placed the order\.$/, m => `${urOr(m[1])} متوقع ڈیلیوری: آرڈر دینے کے دن سے ${m[2]}۔`],
-  [/^Estimated delivery: (.+)$/, m => `متوقع ڈیلیوری: ${m[1]}`],
+  [/^(.+\.) Estimated delivery: (.+) from the day you placed the order\.$/, m => `${urOr(m[1])} متوقع ڈیلیوری: آرڈر دینے کے دن سے ${m[2].replace(/\bdays?\b/, 'دن')}۔`],
+  [/^Estimated delivery: (.+)$/, m => `متوقع ڈیلیوری: ${m[1].replace(/\bdays?\b/, 'دن')}`],
   // Track package timeline
   [/^Package (\d+) of (\d+) · (.+)$/, m => `پیکج ${m[1]} از ${m[2]} · ${m[3]}`],
   [/^Expected by (.+)$/, m => `متوقع تاریخ: ${m[1]}`],
