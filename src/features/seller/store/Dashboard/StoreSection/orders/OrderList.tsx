@@ -7,7 +7,7 @@ import { useSearchParams } from 'react-router-dom';
 import { formatPrice } from '@/utils/formatPrice';
 import {
   ShoppingCart, RefreshCw,
-  DollarSign, Clock, TrendingUp, CheckCheck, Truck, Eye, Printer,
+  DollarSign, Clock, TrendingUp, CheckCheck, Truck, Eye, Printer, Download,
 } from 'lucide-react';
 import { apiMarkOrderPaid, apiUpdateOrderStatus } from '@/api/services/orders';
 import { useStoreWorkspace, StorePageHeader } from '@/components/layouts/StoreLayout';
@@ -25,12 +25,14 @@ import {
 } from '@/components/comman/ui';
 import {
   apiGetSellerOrders,
+  apiExportSellerOrders,
   type SellerOrderTab,
   type SellerOrderCounts,
   type SellerOrder,
   type SellerOrderStats,
   type SellerOrderFilters,
 } from '@/api/services/product';
+import { saveCsv } from '@/api/services/adminExports';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { FreeClaimsCard } from './FreeClaimsCard';
@@ -166,6 +168,19 @@ export function StoreOrderList() {
 
     return () => { cancelled = true; };
   }, [storeId, page, refreshKey, q, tab, typeF, actionF, buyerF, perPage]);
+
+  const [exporting, setExporting] = useState(false);
+  async function exportCsv() {
+    setExporting(true);
+    try {
+      const csv = await apiExportSellerOrders(storeId, { tab, type: typeF, q, action: actionF, buyer: buyerF });
+      saveCsv(csv, `orders-${new Date().toISOString().slice(0, 10)}.csv`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Export failed.');
+    } finally {
+      setExporting(false);
+    }
+  }
 
   const handlePageChange = (p: number) => {
     setLoading(true);
@@ -518,6 +533,11 @@ export function StoreOrderList() {
                   title={picked.size >= MAX_PRINT ? 'Maximum 50 orders per print' : undefined}
                 >
                   Print selected{picked.size > 0 ? ` (${picked.size})` : ''}
+                </Button>
+                <Button
+                  variant="outline" size="xs" onClick={exportCsv} disabled={exporting} icon={<Download size={11} />}
+                >
+                  {exporting ? 'Exporting…' : 'Export CSV'}
                 </Button>
                 <Button
                   variant="outline" size="xs" onClick={() => setBulkShipOpen(true)} disabled={picked.size === 0} icon={<Truck size={11} />}

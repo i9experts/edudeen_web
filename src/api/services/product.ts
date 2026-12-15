@@ -763,6 +763,20 @@ export function apiGetSellerOrders(storeId: string, page = 1, limit = 10, filter
   );
 }
 
+/** GET /api/orders/seller-orders/:storeId/export — sales report CSV with the same filters as the list. */
+export function apiExportSellerOrders(storeId: string, filters: SellerOrderFilters = {}): Promise<string> {
+  const params = new URLSearchParams();
+  if (filters.tab)    params.set('tab', filters.tab);
+  if (filters.type)   params.set('type', filters.type);
+  if (filters.action) params.set('action', filters.action);
+  if (filters.q?.trim()) params.set('q', filters.q.trim());
+  if (filters.buyer)  params.set('buyer', filters.buyer);
+  return client.get<never, string>(
+    `${ENDPOINTS.SELLER_ACCOUNT.GET_SELLER_ORDERS(storeId)}/export?${params.toString()}`,
+    { responseType: 'text' },
+  );
+}
+
 export interface SellerOrderDetailItem {
   productId:   string;
   variantId:   string | null;
