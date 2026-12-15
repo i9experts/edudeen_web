@@ -749,6 +749,7 @@ export const UR: Record<string, string> = {
   'Digital items are delivered instantly. Open My Library to download them.': 'ڈیجیٹل آئٹمز فوراً مل جاتے ہیں۔ ڈاؤن لوڈ کے لیے میری لائبریری کھولیں۔',
   'On its way': 'راستے میں',
   'Print or save as PDF': 'پرنٹ کریں یا PDF محفوظ کریں',
+  'School / institute name (optional)': 'اسکول / ادارے کا نام (اختیاری)',
   'Bank Transfer Payments': 'بینک ٹرانسفر ادائیگیاں',
   'No bank transfer payments yet': 'ابھی کوئی بینک ٹرانسفر نہیں',
   'If you pay by bank transfer at checkout, your submitted proofs and their verification status show up here.': 'اگر آپ بینک ٹرانسفر سے ادائیگی کریں تو آپ کے ثبوت اور ان کی تصدیق کی صورتحال یہاں نظر آئے گی۔',

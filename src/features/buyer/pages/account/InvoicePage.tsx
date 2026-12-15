@@ -24,6 +24,11 @@ export function InvoicePage() {
   const [error, setError] = useState('');
   const buyer = TokenStorage.getUser<{ name?: string; email?: string }>();
 
+  // Optional "billed to" school/institute name: typed here, kept in this browser only (not sent anywhere).
+  const billKey = `edudeen.invoice.billTo.${orderId}`;
+  const [billTo, setBillTo] = useState(() => { try { return localStorage.getItem(billKey) ?? ''; } catch { return ''; } });
+  const changeBillTo = (v: string) => { setBillTo(v); try { localStorage.setItem(billKey, v); } catch { /* private mode */ } };
+
   useEffect(() => {
     apiGetOrderById(orderId).then(res => setOrder(res.data)).catch(err => setError(err instanceof Error ? err.message : 'Could not load this invoice.'));
   }, [orderId]);
@@ -45,7 +50,15 @@ export function InvoicePage() {
 
   return (
     <div className="min-h-screen bg-[#eef1f4] print:bg-white py-8 print:py-0 px-4">
-      <div className="max-w-[820px] mx-auto mb-4 flex justify-end print:hidden">
+      <div className="max-w-[820px] mx-auto mb-4 flex items-center justify-end gap-3 flex-wrap print:hidden">
+        <input
+          value={billTo}
+          onChange={e => changeBillTo(e.target.value)}
+          maxLength={120}
+          placeholder="School / institute name (optional)"
+          aria-label="School or institute name for the invoice"
+          className="flex-1 min-w-[200px] max-w-[320px] rounded-lg border border-bone bg-white px-3 py-2 text-[13px]"
+        />
         <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-lg bg-carbon text-white px-4 py-2 text-[13px] font-semibold border-none cursor-pointer">
           <Printer size={14} /> Print or save as PDF
         </button>
@@ -68,7 +81,8 @@ export function InvoicePage() {
         <section className="grid grid-cols-1 sm:grid-cols-2 gap-6 py-6 border-b border-bone">
           <div>
             <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-slate mb-1">Billed to</p>
-            <p className="font-semibold">{addr?.recipientName || buyer?.name || 'Customer'}</p>
+            {billTo.trim() && <p className="font-semibold">{billTo.trim()}</p>}
+            <p className={billTo.trim() ? '' : 'font-semibold'}>{billTo.trim() ? 'Attn: ' : ''}{addr?.recipientName || buyer?.name || 'Customer'}</p>
             {buyer?.email && <p>{buyer.email}</p>}
             {addr?.addressLine1 && order.deliveryType !== 'pickup' && <p className="text-graphite">{formatAddressLine(addr)}</p>}
             {addr?.phoneNumber && <p className="text-graphite">{formatPhone(addr.phoneNumber)}</p>}

@@ -64,18 +64,18 @@ export const DEFAULT_CHATBOT: ChatbotConfig = {
     {
       "id": "seller-start",
       "q": "How do I start selling and create my store?",
-      "a": "Go to [Become a seller](/become-a-seller), choose a **monthly or yearly plan** (a free trial plan may be available), fill in your store details and finish the plan step.\nOur team then reviews and approves your store. You are notified, and after approval you can list products.",
+      "a": "Go to [Become a seller](/become-a-seller), choose a **monthly or yearly plan** (a free trial plan may be available), fill in your store details and finish the plan step.\nYour store goes live right away - no store approval is needed. You can then add products.",
       "qUr": "میں فروخت کیسے شروع کروں اور اپنا اسٹور کیسے بناؤں؟",
-      "aUr": "[سیلر بنیں](/become-a-seller) کھولیں، **ماہانہ یا سالانہ پلان** چنیں (فری ٹرائل پلان بھی ہو سکتا ہے)، اسٹور کی تفصیلات بھریں اور پلان کا مرحلہ مکمل کریں۔\nپھر ہماری ٹیم آپ کے اسٹور کا جائزہ لے کر منظور کرتی ہے۔ آپ کو اطلاع ملے گی اور منظوری کے بعد آپ پروڈکٹس لسٹ کر سکتے ہیں۔",
+      "aUr": "[سیلر بنیں](/become-a-seller) کھولیں، **ماہانہ یا سالانہ پلان** چنیں (فری ٹرائل پلان بھی ہو سکتا ہے)، اسٹور کی تفصیلات بھریں اور پلان کا مرحلہ مکمل کریں۔\nپھر آپ کا اسٹور فوراً لائیو ہو جاتا ہے - اسٹور کی منظوری درکار نہیں۔ پھر آپ پروڈکٹس شامل کر سکتے ہیں۔",
       "qRu": "Main selling kaise shuru karoon aur apna store kaise banaoon?",
       "aRu": "[Become a seller](/become-a-seller) kholein, **monthly ya yearly plan** chunein (free trial plan bhi ho sakta hai), store ki tafseelat bharein aur plan ka marhala mukammal karein.\nPhir hamari team aapke store ka jaiza le kar approve karti hai. Aapko ittila milegi aur approval ke baad aap products list kar sakte hain."
     },
     {
       "id": "seller-add-product",
       "q": "How do I add a product?",
-      "a": "Open your dashboard, go to **Products > Add product** ([Products](/seller/products)). Pick the type (physical, digital or course), the category and sub-category, then add the title, images or files, description and price.\nTo give Premium members a discount, switch on **Premium discount** in the form. Listings may be reviewed by Edudeen before they go live.",
+      "a": "Open your dashboard, go to **Products > Add product** ([Products](/seller/products)). Pick the type (physical, digital or course), the category and sub-category, then add the title, images or files, description and price.\nTo give Premium members a discount, switch on **Premium discount** in the form. On a paid plan your listing goes live directly; on the free or trial plan Edudeen reviews it first. Later edits to a live listing apply immediately.",
       "qUr": "میں پروڈکٹ کیسے شامل کروں؟",
-      "aUr": "اپنا ڈیش بورڈ کھولیں اور **Products > Add product** پر جائیں ([پروڈکٹس](/seller/products))۔ قسم (فزیکل، ڈیجیٹل، ایجوکیشنل یا کورس)، کیٹیگری اور سب کیٹیگری چنیں، پھر عنوان، تصاویر یا فائلیں، تفصیل اور قیمت شامل کریں۔\nپریمیم ممبرز کو رعایت دینے کے لیے فارم میں **Premium discount** آن کریں۔ لسٹنگ لائیو ہونے سے پہلے ایڈودین اس کا جائزہ لے سکتا ہے۔",
+      "aUr": "اپنا ڈیش بورڈ کھولیں اور **Products > Add product** پر جائیں ([پروڈکٹس](/seller/products))۔ قسم (فزیکل، ڈیجیٹل یا کورس)، کیٹیگری اور سب کیٹیگری چنیں، پھر عنوان، تصاویر یا فائلیں، تفصیل اور قیمت شامل کریں۔\nپریمیم ممبرز کو رعایت دینے کے لیے فارم میں **Premium discount** آن کریں۔ پیڈ پلان پر لسٹنگ سیدھی لائیو ہو جاتی ہے؛ فری یا ٹرائل پلان پر ایڈودین پہلے جائزہ لیتا ہے۔ لائیو لسٹنگ میں بعد کی تبدیلیاں فوراً لاگو ہوتی ہیں۔",
       "qRu": "Main product kaise add karoon?",
       "aRu": "Apna dashboard kholein aur **Products > Add product** par jayen ([Products](/seller/products)). Qism (physical, digital ya course), category aur sub-category chunein, phir title, images ya files, tafseel aur qeemat add karein.\nPremium members ko riayat dene ke liye form mein **Premium discount** on karein. Listing live hone se pehle Edudeen us ka jaiza le sakta hai."
     },

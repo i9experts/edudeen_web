@@ -86,7 +86,7 @@ export function HolidayCard({ storeId, holiday, refetch }: { storeId: string; ho
           </div>
           <div className="min-w-0">
             <p className="text-[14px] font-semibold text-charcoal">Store on holiday</p>
-            <p className="text-[12px] text-slate">Pause orders while you are away. Orders already placed are not affected.</p>
+            <p className="text-[12px] text-slate">Pause orders while you are away. Orders already placed are not affected. To close your store for now: leave the date empty and switch off digital sales.</p>
           </div>
         </div>
         <Toggle label="Store on holiday" checked={draft.enabled} onChange={v => setDraft(d => ({ ...d, enabled: v }))} />
