@@ -36,7 +36,7 @@ export function ThemedButton({ onClick, children, className, size }: ThemedButto
       ? { background: 'transparent', color: cfg.primaryColor, border: `1.5px solid ${cfg.primaryColor}`, borderRadius: cfg.buttonRadiusPx }
       : cfg.buttonStyle === 'soft'
       ? { background: `${cfg.primaryColor}1A`, color: cfg.primaryColor, border: 'none', borderRadius: cfg.buttonRadiusPx }
-      : { background: cfg.primaryColor, color: '#fff', border: 'none', borderRadius: cfg.buttonRadiusPx };
+      : { background: cfg.primaryColor, color: cfg.onPrimary, border: 'none', borderRadius: cfg.buttonRadiusPx };
 
   return (
     <button

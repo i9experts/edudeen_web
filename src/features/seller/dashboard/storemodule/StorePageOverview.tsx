@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { clsx } from 'clsx';
 import {
   ExternalLink, Copy, Check, ShieldCheck, ShoppingCart, Loader2, Star, Megaphone, Image as ImageIcon, Layers, Type, LayoutTemplate,
-  GraduationCap, Eye, CircleCheck, Circle, BarChart3, GalleryHorizontal,
+  GraduationCap, Palette, Eye, CircleCheck, Circle, BarChart3, GalleryHorizontal,
 } from 'lucide-react';
 import { Button, Input, Textarea, Toggle } from '@/components/comman/ui';
 import { StorePageHeader, useStoreWorkspace } from '@/components/layouts/StoreLayout';
@@ -15,8 +15,10 @@ import { StoreImageField, StoreTextField } from '@/features/seller/store/StorePr
 import { storeFieldError } from '@/utils/storeProfileRules';
 import {
   apiGetStoreTheme, apiGetStoreThemeDraft, apiPublishStoreTheme, apiUpdateIdentityBanner, apiUpdateStorePageDraft,
-  apiUpdateStorefrontHighlights, type StorefrontHighlights, type StorePageFields,
+  apiUpdateStorefrontHighlights, apiUpdateStoreBrand, type StorefrontHighlights, type StorePageFields,
 } from '@/api/services/storeTheme';
+import { DEFAULT_BRAND, type StoreBrand } from '@/utils/storeBrand';
+import { StoreThemeCard, brandError } from './StoreThemeCard';
 import { getStorePagePath, getStorefrontUrl } from '@/utils/storefrontUrl';
 import { storeCoverGradient } from '@/features/storefront/StorefrontContext';
 import { apiGetFinanceDashboard } from '@/api/services/finance';
@@ -53,7 +55,7 @@ interface Form {
   teachingLanguages: string[];
 }
 interface Identity { bannerLayout: 'standard' | 'compact'; showFollowerCount: boolean; showProductCount: boolean }
-interface Work { form: Form; identity: Identity; highlights: StorefrontHighlights }
+interface Work { form: Form; identity: Identity; highlights: StorefrontHighlights; brand: StoreBrand }
 
 const EMPTY_HL: StorefrontHighlights = { featuredProductIds: [], showNewArrivals: false, showBestSellers: false };
 const lines = (s: string) => s.split('\n').map(x => x.trim()).filter(Boolean);
@@ -146,6 +148,7 @@ const TABS = [
   { id: 'sp-tab-banner', label: 'Banner & logo' },
   { id: 'sp-tab-story', label: 'Story' },
   { id: 'sp-tab-teacher', label: 'Teacher' },
+  { id: 'sp-tab-theme', label: 'Theme & buttons' },
   { id: 'sp-tab-highlights', label: 'Highlights' },
 ] as const;
 
@@ -191,11 +194,11 @@ export function StorePageOverview() {
           showFollowerCount: ib?.showFollowerCount !== false,
           showProductCount: ib?.showProductCount !== false,
         });
-        const savedWork: Work = { form: formFromPage(d.storePage), identity: ident(d.identityBanner), highlights: d.storefront ?? EMPTY_HL };
+        const savedWork: Work = { form: formFromPage(d.storePage), identity: ident(d.identityBanner), highlights: d.storefront ?? EMPTY_HL, brand: d.brand ?? DEFAULT_BRAND };
         const liveIdent = liveRes?.data?.identityBanner ? ident(liveRes.data.identityBanner) : savedWork.identity;
         setSaved(savedWork);
         setCur(savedWork);
-        setPublished({ form: formFromPage(d.publishedStorePage), identity: liveIdent, highlights: d.publishedStorefront ?? EMPTY_HL });
+        setPublished({ form: formFromPage(d.publishedStorePage), identity: liveIdent, highlights: d.publishedStorefront ?? EMPTY_HL, brand: d.publishedBrand ?? DEFAULT_BRAND });
         setSavedAt(d.storePageSavedAt ? new Date(d.storePageSavedAt) : null);
         setLoadState('ready');
       })
@@ -252,7 +255,8 @@ export function StorePageOverview() {
   const yearsRaw = f?.eduExperience.trim() ?? '';
   const yearsError = yearsRaw !== '' && (!Number.isInteger(Number(yearsRaw)) || Number(yearsRaw) < 0 || Number(yearsRaw) > 70) ? 'Years teaching must be a whole number from 0 to 70.' : null;
   const aboutError = f && f.aboutBio.length > 1500 ? 'Keep the About text to 1500 characters.' : null;
-  const hasError = !!(nameError || videoError || yearsError || aboutError);
+  const themeError = cur ? brandError(cur.brand) : null;
+  const hasError = !!(nameError || videoError || yearsError || aboutError || themeError);
 
   const page = useMemo(() => (cur ? pageFromForm(cur.form) : null), [cur]);
   // Page fields from the DRAFT (moves as the seller types); phone + FAQ are Store Settings values.
@@ -272,6 +276,11 @@ export function StorePageOverview() {
         layout: cur.identity.bannerLayout, showFollowerCount: cur.identity.showFollowerCount, showProductCount: cur.identity.showProductCount,
       });
       setSaved(s => (s ? { ...s, identity: cur.identity } : s));
+    }
+    if (!same(cur.brand, saved.brand)) {
+      const b = cur.brand;
+      await apiUpdateStoreBrand(storeId, { preset: b.preset, primary: b.preset === 'custom' ? b.primary : undefined, accent: b.preset === 'custom' ? b.accent : undefined, scope: b.scope });
+      setSaved(s => (s ? { ...s, brand: cur.brand } : s));
     }
     if (!same(cur.highlights, saved.highlights)) {
       await apiUpdateStorefrontHighlights(storeId, cur.highlights);
@@ -467,6 +476,11 @@ export function StorePageOverview() {
               </div>
             </Section>
 
+            <Section id="sp-tab-theme" icon={<Palette size={15} />} title="Theme & buttons" hint="Pick the colour of your buttons or your whole store page. It goes live when you publish.">
+              <StoreThemeCard value={cur.brand} onChange={b => setCur(c => (c ? { ...c, brand: b } : c))} />
+              {themeError && <p role="alert" className="text-[12.5px] text-error mt-3">{themeError}</p>}
+            </Section>
+
             <Section id="sp-tab-highlights" icon={<Star size={15} />} title="Store highlights" hint="Rows above all your products: Featured, New arrivals and Best sellers. They go live when you publish.">
               <div id="sp-highlights" className="scroll-mt-44">
                 {storeId && <StoreHighlightsEditor storeId={storeId} value={cur.highlights} onChange={h => setCur(c => (c ? { ...c, highlights: h } : c))} />}
@@ -494,7 +508,7 @@ export function StorePageOverview() {
           <aside className="hidden lg:flex flex-col gap-4 lg:sticky lg:top-[170px]">
             {store && storeId && (
               <StorePagePreview storeId={storeId} store={store} page={page} identity={{ layout: cur.identity.bannerLayout, showFollowerCount: cur.identity.showFollowerCount, showProductCount: cur.identity.showProductCount }}
-                highlights={cur.highlights} listedCount={listedCount} scrollable />
+                highlights={cur.highlights} brand={cur.brand} listedCount={listedCount} scrollable />
             )}
             <LinkCard pageUrl={pageUrl} copied={copied} onCopy={copyLink} commissionPct={commissionPct} />
           </aside>
@@ -527,7 +541,7 @@ export function StorePageOverview() {
       {previewOpen && cur && page && store && storeId && (
         <div className="lg:hidden fixed inset-0 z-[70] bg-cream flex flex-col p-3" role="dialog" aria-modal="true" aria-label="Store page preview">
           <StorePagePreview storeId={storeId} store={store} page={page} identity={{ layout: cur.identity.bannerLayout, showFollowerCount: cur.identity.showFollowerCount, showProductCount: cur.identity.showProductCount }}
-            highlights={cur.highlights} listedCount={listedCount} onClose={() => setPreviewOpen(false)} />
+            highlights={cur.highlights} brand={cur.brand} listedCount={listedCount} onClose={() => setPreviewOpen(false)} />
         </div>
       )}
     </div>

@@ -93,12 +93,14 @@ export interface IdentityBannerFlags {
  * and by the seller's Customize-store preview, so they cannot drift. Buttons (Follow / Message) and the banner carousel
  * are passed in by the caller; the preview passes none.
  */
-export function StoreIdentityBanner({ store, flags, total, primaryColor, background, actions }: {
+export function StoreIdentityBanner({ store, flags, total, primaryColor, coverGradient, background, actions }: {
   store: IdentityBannerStore;
   flags?: IdentityBannerFlags | null;
   /** Listed-product count shown next to the followers. */
   total: number;
   primaryColor: string;
+  /** Cover gradient when there is no banner photo (seller theme); default = Edudeen blue. */
+  coverGradient?: string;
   /** Replaces the cover photo (store banner carousel). */
   background?: ReactNode;
   actions?: ReactNode;
@@ -130,7 +132,7 @@ export function StoreIdentityBanner({ store, flags, total, primaryColor, backgro
       overlay
       overlayClassName={bannerLayout === 'immersive' ? 'bg-black/50' : 'bg-black/40'}
       fallbackClassName=""
-      fallbackStyle={{ background: storeCoverGradient(primaryColor) }}
+      fallbackStyle={{ background: coverGradient ?? storeCoverGradient(primaryColor) }}
       backgroundOverride={background}
     >
       <div className={clsx('px-4 sm:px-6 lg:px-10 w-full max-w-[1480px] mx-auto', bannerLayout === 'compact' ? 'py-3 sm:py-4' : 'py-4 sm:py-5')}>

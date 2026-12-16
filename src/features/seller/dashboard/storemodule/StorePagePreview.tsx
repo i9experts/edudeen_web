@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { clsx } from 'clsx';
 import { Loader2, Monitor, Smartphone, X } from 'lucide-react';
 import { apiGetPublicStore, type PublicStoreData, type StoreData } from '@/api/services/store';
 import { apiPreviewStorefrontHighlights, type StorefrontHighlightRows } from '@/api/services/product';
 import type { IdentityBanner, StorefrontHighlights, StorePageFields } from '@/api/services/storeTheme';
+import type { StoreBrand } from '@/utils/storeBrand';
 import { useDebouncedValue } from '@/hooks/seller/useInventorySearch';
 import { StorefrontProvider, resolveEdudeenStoreCfg } from '@/features/storefront/StorefrontContext';
 import { StoreIdentityBanner } from '@/features/storefront/sections/StoreIdentityBanner';
@@ -19,12 +20,14 @@ type Tab = 'products' | 'about';
  * page renders (StoreIdentityBanner, StoreTrustStrip, EducatorCard, HighlightRows, StoreAboutView) and only swaps in
  * the draft values; the live numbers (followers, rating, trust) come from the real public store. Buttons do nothing.
  */
-export function StorePagePreview({ storeId, store, page, identity, highlights, listedCount, onClose, scrollable }: {
+export function StorePagePreview({ storeId, store, page, identity, highlights, brand, listedCount, onClose, scrollable }: {
   storeId: string;
   store: StoreData;
   page: StorePageFields;
   identity: Pick<IdentityBanner, 'layout' | 'showFollowerCount' | 'showProductCount'>;
   highlights: StorefrontHighlights;
+  /** The unsaved Theme & buttons choice. */
+  brand: StoreBrand;
   listedCount: number;
   /** Set when shown as the full-screen sheet below lg. */
   onClose?: () => void;
@@ -87,13 +90,14 @@ export function StorePagePreview({ storeId, store, page, identity, highlights, l
     } as PublicStoreData;
   }, [live, store, storeId, page]);
 
+  const cfg = useMemo(() => resolveEdudeenStoreCfg(null, brand), [brand]);
   const providerValue = useMemo(() => ({
     store: view,
     theme: null,
-    cfg: resolveEdudeenStoreCfg(null),
+    cfg,
     resolveLink: () => ({}),
     goToMainApp: () => {}, // preview only: clicking does nothing
-  }), [view]);
+  }), [view, cfg]);
 
   const sheet = !!onClose;
   const hasRows = !!rows && (rows.featured.length || rows.newArrivals.length || rows.bestSellers.length);
@@ -130,13 +134,21 @@ export function StorePagePreview({ storeId, store, page, identity, highlights, l
           <p className="p-4 text-[12.5px] text-slate flex items-center gap-1.5"><Loader2 size={13} className="animate-spin" /> Loading preview…</p>
         ) : (
           <StorefrontProvider value={providerValue}>
+           <div style={cfg.brandVars as CSSProperties | undefined}>
             <StoreIdentityBanner
               store={view}
               flags={identity}
               total={listedCount}
-              primaryColor={providerValue.cfg.primaryColor}
+              primaryColor={cfg.uiColor}
+              coverGradient={cfg.coverGradient}
             />
             <StoreTrustStrip store={view} />
+            <div className="flex flex-wrap items-center gap-2 px-3 pt-3" aria-label="Sample buttons">
+              <span className="text-[12px] text-slate">Buttons:</span>
+              <span className="px-3 py-1.5 text-[13px] font-semibold" style={{ background: cfg.primaryColor, color: cfg.onPrimary, borderRadius: cfg.buttonRadiusPx }}>Add to cart</span>
+              <span className="px-3 py-1.5 text-[13px] font-semibold" style={{ color: cfg.primaryColor, border: `1.5px solid ${cfg.primaryColor}`, borderRadius: cfg.buttonRadiusPx }}>Visit store</span>
+              <span className="px-2.5 py-1 text-[12px] font-medium rounded-full" style={{ background: cfg.uiColor, color: cfg.onUi }}>Selected</span>
+            </div>
             <div role="tablist" className="flex gap-1 border-b border-bone bg-white px-3">
               {(['products', 'about'] as const).map(t => (
                 <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
@@ -169,6 +181,7 @@ export function StorePagePreview({ storeId, store, page, identity, highlights, l
                 <div className="px-4 py-3 border-t border-bone text-[12px] text-slate">All your products appear below these rows.</div>
               </>
             )}
+           </div>
           </StorefrontProvider>
         )}
       </div>

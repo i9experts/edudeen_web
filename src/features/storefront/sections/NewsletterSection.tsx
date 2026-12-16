@@ -56,7 +56,7 @@ export function NewsletterSection({ settings }: { settings: NewsletterSectionSet
             <button
               type="submit" disabled={status === 'loading'}
               className="px-5 py-[11px] rounded-[10px] text-[13px] font-semibold text-white border-none cursor-pointer disabled:opacity-60 whitespace-nowrap"
-              style={{ background: cfg.primaryColor, borderRadius: cfg.buttonRadiusPx }}
+              style={{ background: cfg.primaryColor, color: cfg.onPrimary, borderRadius: cfg.buttonRadiusPx }}
             >
               {status === 'loading' ? 'Subscribing…' : 'Subscribe'}
             </button>

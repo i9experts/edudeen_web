@@ -182,7 +182,7 @@ export function ProductCatalogSection({ settings }: { settings: ProductCatalogSe
         <StoreCollectionTabs collections={collectionTabs} total={facets?.total ?? 0} activeId={collection}
           onSelect={id => { setActiveTag('all'); setFilters({ collection: id }); }}
           loading={facetsLoading && !facets} error={facetsError && !facets} onRetry={loadFacets}
-          primaryColor={cfg.primaryColor} textColor={cfg.textColor} />
+          primaryColor={cfg.uiColor} textColor={cfg.textColor} />
       )}
 
       {settings.showFilters !== false && cleanTags.length > 0 && !(urlMode && collectionTabs.length > 0) && !(urlMode && facetsLoading && !facets) && (
@@ -192,7 +192,7 @@ export function ProductCatalogSection({ settings }: { settings: ProductCatalogSe
             return (
               <button key={tag} type="button" aria-pressed={active} onClick={() => { setActiveTag(tag); setFilters({}); }}
                 className="shrink-0 px-2.5 py-1 rounded-md text-[12px] font-medium border cursor-pointer whitespace-nowrap transition-colors"
-                style={active ? { background: cfg.primaryColor + '14', color: cfg.primaryColor, borderColor: cfg.primaryColor } : { background: '#fff', color: '#5F5D56', borderColor: '#E5E3DB' }}>
+                style={active ? { background: cfg.uiColor + '14', color: cfg.uiColor, borderColor: cfg.uiColor } : { background: '#fff', color: '#5F5D56', borderColor: '#E5E3DB' }}>
                 {tag === 'all' ? 'All' : tag}
               </button>
             );
@@ -211,7 +211,7 @@ export function ProductCatalogSection({ settings }: { settings: ProductCatalogSe
                   <button key={o.value} type="button" aria-pressed={active}
                     onClick={() => setFilters({ kind: o.value })}
                     className="shrink-0 px-3 py-1 rounded-full text-[13px] font-semibold border cursor-pointer whitespace-nowrap transition-colors"
-                    style={active ? { background: cfg.primaryColor, color: '#fff', borderColor: cfg.primaryColor } : { background: 'transparent', color: cfg.textColor, borderColor: '#D9D7CF' }}>
+                    style={active ? { background: cfg.uiColor, color: cfg.onUi, borderColor: cfg.uiColor } : { background: 'transparent', color: cfg.textColor, borderColor: '#D9D7CF' }}>
                     {o.label}
                   </button>
                 );
@@ -255,7 +255,7 @@ export function ProductCatalogSection({ settings }: { settings: ProductCatalogSe
               const classLabel = classRangeLabel(p.classFrom, p.classTo);
               return (
                 <ProductCardShell key={p._id} onClick={() => toMain(`/product/${p.slug}`)} className="flex flex-col h-full">
-                  <div className="absolute top-0 start-0 w-full h-[3px] scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-300 z-[1]" style={{ background: cfg.primaryColor }} />
+                  <div className="absolute top-0 start-0 w-full h-[3px] scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-300 z-[1]" style={{ background: cfg.uiColor }} />
                   <ProductCardImage>
                     {p.images?.[0] ? <ProductImage src={p.images[0]} alt={p.name} fit={p.imageFit} /> : <ProductCoverFallback name={p.name} size="lg" className="w-full h-full" />}
                     <button
@@ -288,11 +288,11 @@ export function ProductCatalogSection({ settings }: { settings: ProductCatalogSe
                     {classLabel && <p className="text-[12px] text-slate truncate mb-[2px]">{classLabel}</p>}
                     <RatingLine rating={p.averageRating} count={p.totalRatings} className="mb-[2px]" />
                     {p.subscriberPrice != null && (
-                      <p className="text-[12px] sm:text-[12px] font-semibold mt-1" style={{ color: cfg.primaryColor }}>Members save {p.discountPercent}%</p>
+                      <p className="text-[12px] sm:text-[12px] font-semibold mt-1" style={{ color: cfg.uiColor }}>Members save {p.discountPercent}%</p>
                     )}
                     <div className="flex items-center justify-between gap-3 mt-auto pt-2 min-w-0">
                       <span className="flex items-baseline flex-wrap gap-x-[5px] min-w-0">
-                        <span className="font-bold text-[14px] sm:text-[15px] whitespace-nowrap tracking-tight" style={{ color: p.subscriberPrice != null ? cfg.primaryColor : pr.was ? '#c0392b' : cfg.textColor }}>
+                        <span className="font-bold text-[14px] sm:text-[15px] whitespace-nowrap tracking-tight" style={{ color: p.subscriberPrice != null ? cfg.uiColor : pr.was ? '#c0392b' : cfg.textColor }}>
                           {(() => {
                             if (p.subscriberPrice != null) return formatPrice(convert(p.subscriberPrice, store.baseCurrency), displayCurrency);
                             if (pr.price > 0) return formatPrice(convert(pr.price, pr.currency), displayCurrency);
@@ -317,7 +317,7 @@ export function ProductCatalogSection({ settings }: { settings: ProductCatalogSe
                       onClick={e => { e.stopPropagation(); if (vId) addToCart(p._id, vId, isPhysical ? 'physical' : 'digital'); }}
                       className="mt-2 w-full h-8 rounded-lg inline-flex items-center justify-center gap-[6px] border font-semibold text-[12px] cursor-pointer transition-colors active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed"
                       style={{ color: cfg.primaryColor, borderColor: cfg.primaryColor, background: '#fff' }}
-                      onMouseEnter={e => { if (!e.currentTarget.disabled) { e.currentTarget.style.background = cfg.primaryColor; e.currentTarget.style.color = '#fff'; } }}
+                      onMouseEnter={e => { if (!e.currentTarget.disabled) { e.currentTarget.style.background = cfg.primaryColor; e.currentTarget.style.color = cfg.onPrimary; } }}
                       onMouseLeave={e => { e.currentTarget.style.background = '#fff'; e.currentTarget.style.color = cfg.primaryColor; }}>
                       {adding === vId ? <Loader2 size={13} className="animate-spin" /> : <ShoppingCart size={13} />}
                       <span className="whitespace-nowrap">{!vId ? 'Unavailable' : adding === vId ? 'Adding…' : 'Add to Cart'}</span>

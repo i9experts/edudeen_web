@@ -125,7 +125,7 @@ export function StoreCatalogFilterBar({ filters, facets, onChange }: Props) {
           className="md:hidden relative shrink-0 inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-bone bg-white text-[13px] font-semibold cursor-pointer"
           style={{ color: cfg.textColor }}>
           <SlidersHorizontal size={15} aria-hidden /> Filters
-          {count > 0 && <span className="min-w-[18px] h-[18px] px-1 rounded-full text-[12px] leading-[18px] text-white text-center" style={{ background: cfg.primaryColor }}>{count}</span>}
+          {count > 0 && <span className="min-w-[18px] h-[18px] px-1 rounded-full text-[12px] leading-[18px] text-center" style={{ background: cfg.uiColor, color: cfg.onUi }}>{count}</span>}
         </button>
       </div>
 

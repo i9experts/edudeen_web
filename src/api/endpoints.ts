@@ -238,6 +238,7 @@ export const ENDPOINTS = {
     UPDATE_IDENTITY_BANNER: (storeId: string) => `/api/store-theme/${storeId}/identity-banner`,
     UPDATE_STOREFRONT: (storeId: string) => `/api/store-theme/${storeId}/storefront`,
     UPDATE_STORE_PAGE: (storeId: string) => `/api/store-theme/${storeId}/store-page`,
+    UPDATE_BRAND:   (storeId: string) => `/api/store-theme/${storeId}/brand`,
     PUBLIC:         (storeId: string) => `/api/public/store-theme/${storeId}`,
   },
 

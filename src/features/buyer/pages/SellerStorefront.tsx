@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type CSSProperties } from 'react';
 import { SITE_URL } from '@/utils/seo';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { clsx } from 'clsx';
@@ -215,14 +215,15 @@ export function SellerStorefront() {
   };
 
   return (
-    <div>
+    <div style={cfg.brandVars as CSSProperties | undefined}>
       {TokenStorage.getUser<{ role?: string }>()?.role === 'seller' && <OwnerBar storeId={store.storeId} />}
       {/* Identity banner: the SAME component the seller's Customize-store preview renders (StoreIdentityBanner). */}
       <StoreIdentityBanner
         store={store}
         flags={identityBanner}
         total={total}
-        primaryColor={cfg.primaryColor}
+        primaryColor={cfg.uiColor}
+        coverGradient={cfg.coverGradient}
         background={storeBanners.length > 0
           ? <BannerCarousel entityType="store_banner" intervalMs={6000} banners={storeBanners.map(b => ({ _id: b._id, order: b.order, imageUrl: b.imageUrl, linkUrl: slideHref(b.linkPath), mobileImageUrl: b.mobileImageUrl }))} />
           : undefined}

@@ -2,6 +2,7 @@ import client from '../client';
 import { ENDPOINTS } from '../endpoints';
 import type { Block } from './storefrontTypes';
 import type { EducatorProfile } from './store';
+import type { StoreBrand } from '@/utils/storeBrand';
 
 interface ApiResponse<T> {
   success: boolean;
@@ -94,6 +95,8 @@ export interface StorefrontHighlights {
 export interface StoreThemeData {
   _id:            string;
   storeId:        string;
+  /** Live "Theme & buttons" colour (missing = Edudeen look). */
+  brand?:         Partial<StoreBrand> | null;
   // Live/published — read by the public storefront exactly as before the
   // draft/publish split existed.
   theme:          StorefrontColors;
@@ -121,6 +124,9 @@ export interface StoreThemeData {
  *  plus `lastPublishedAt`, so "unpublished changes" can be diffed against
  *  `apiGetStoreTheme`'s live root fields without a second round trip. */
 export interface StoreThemeDraftData {
+  /** "Theme & buttons": the seller's draft and what buyers see now. */
+  brand?:          StoreBrand;
+  publishedBrand?: StoreBrand;
   theme:          StorefrontColors;
   header:         StorefrontHeader;
   footer:         StorefrontFooter;
@@ -154,6 +160,10 @@ export interface StorePageFields {
 export function apiUpdateStorePageDraft(storeId: string, payload: Partial<StorePageFields>) {
   return client.patch<never, ApiResponse<{ storePage: StorePageFields; publishedStorePage: StorePageFields; storePageSavedAt: string }>>(
     ENDPOINTS.STORE_THEME.UPDATE_STORE_PAGE(storeId), payload);
+}
+
+export function apiUpdateStoreBrand(storeId: string, payload: { preset: string; primary?: string | null; accent?: string | null; scope: 'all' | 'buttons' }) {
+  return client.patch<never, ApiResponse<{ brand: StoreBrand }>>(ENDPOINTS.STORE_THEME.UPDATE_BRAND(storeId), payload);
 }
 
 export function apiUpdateStorefrontHighlights(storeId: string, payload: Partial<StorefrontHighlights>) {

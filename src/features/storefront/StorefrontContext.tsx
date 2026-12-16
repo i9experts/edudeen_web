@@ -1,6 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import type { PublicStoreData } from '@/api/services/store';
 import { getMainAppUrl } from '@/utils/storefrontUrl';
+import { readBrand, onColor, darken, tint, type StoreBrand } from '@/utils/storeBrand';
 import type {
   StoreThemeData, ThemeBorderRadius, ThemeButtonStyle, ThemeButtonWidth, ThemeScale, ThemeCardStyle, ThemeButtonSize,
   ThemeHeroStyle, ThemeHeroAlignment, ThemeProductImageRatio, ThemeProductImageHover, ThemeProductGridDensity,
@@ -61,6 +62,19 @@ export interface StorefrontCfg {
    *  stored field. A light theme's `bgColor` (every pre-existing store)
    *  always resolves this to `false`, so nothing changes for them. */
   isDarkTheme:        boolean;
+
+  /** Text colour that is readable ON `primaryColor` (white unless the seller's colour is light). */
+  onPrimary:          string;
+  /** Hover/pressed shade of `primaryColor`. */
+  primaryHover:       string;
+  /** Colour for everything that is NOT a button (active chips, stars, price accents, tinted badges): the seller's colour
+   *  when their scope is 'all', otherwise Edudeen navy. `onUi` is the readable text colour on it. */
+  uiColor:            string;
+  onUi:               string;
+  /** Seller "Theme & buttons" scope 'all' only: CSS variables that re-colour the brand tokens inside the store page. */
+  brandVars?:         Record<string, string>;
+  /** Cover gradient shown when the store has no banner photo. */
+  coverGradient:      string;
 }
 
 export const RADIUS_PX_MAP: Record<ThemeBorderRadius, string> = {
@@ -103,9 +117,37 @@ export function storeCoverGradient(_accent?: string): string {
   return EDUDEEN_DEFAULT_COVER_GRADIENT;
 }
 
-/** Edudeen's look for a store page. Sellers no longer pick an accent: the stored theme colour is ignored. */
-export function resolveEdudeenStoreCfg(_theme: StoreThemeData | null): StorefrontCfg {
-  return { ...resolveStorefrontCfg(null), primaryColor: STORE_ACCENT_SWATCHES[0].hex };
+/**
+ * A store page's look: Edudeen's own colours, unless the seller picked a "Theme & buttons" colour (published `theme.brand`).
+ * `brandOverride` lets the Customize-store preview show the unsaved/draft choice (undefined = read it from `theme`).
+ * Scope 'buttons' recolours buttons only; scope 'all' also re-colours links, tabs, chips, badges and the default banner.
+ * The old per-field theme colours (`theme.theme.*`) are still ignored.
+ */
+export function resolveEdudeenStoreCfg(theme: StoreThemeData | null, brandOverride?: Partial<StoreBrand> | null): StorefrontCfg {
+  const base = resolveStorefrontCfg(null);
+  const brand = readBrand(brandOverride !== undefined ? brandOverride : theme?.brand);
+  const navy = STORE_ACCENT_SWATCHES[0].hex;
+  if (!brand?.primary) {
+    return { ...base, primaryColor: navy, onPrimary: '#FFFFFF', primaryHover: darken(navy, 0.2), uiColor: navy, onUi: '#FFFFFF', coverGradient: EDUDEEN_DEFAULT_COVER_GRADIENT };
+  }
+  const p = brand.primary;
+  const all = brand.scope === 'all';
+  return {
+    ...base,
+    primaryColor: p,
+    accentColor: brand.accent ?? base.accentColor,
+    onPrimary: onColor(p),
+    primaryHover: darken(p, 0.2),
+    uiColor: all ? p : navy,
+    onUi: all ? onColor(p) : '#FFFFFF',
+    brandVars: all ? {
+      '--color-brand-orange': p,
+      '--color-brand-deep-orange': darken(p, 0.2),
+      '--color-brand-pale-orange': tint(p, 0.92),
+      '--color-brand-royal': p,
+    } : undefined,
+    coverGradient: all ? `linear-gradient(120deg, ${darken(p, 0.25)} 0%, ${p} 55%, ${tint(p, 0.2)} 100%)` : EDUDEEN_DEFAULT_COVER_GRADIENT,
+  };
 }
 
 /** True when the seller hasn't chosen theme colors — the store then uses Edudeen's default look. */
@@ -148,6 +190,11 @@ export const STOREFRONT_CFG_DEFAULT: StorefrontCfg = {
   headerStyle:        'standard',
   footerStyle:        'columns',
   isDarkTheme:        false,
+  onPrimary:          '#FFFFFF',
+  primaryHover:       '#0F3354',
+  uiColor:            '#174771',
+  onUi:               '#FFFFFF',
+  coverGradient:      EDUDEEN_DEFAULT_COVER_GRADIENT,
 };
 
 /** Simple relative-luminance check — good enough to distinguish "a light
@@ -206,6 +253,11 @@ export function resolveStorefrontCfg(theme: StoreThemeData | null): StorefrontCf
     headerStyle:        theme?.header?.headerStyle ?? STOREFRONT_CFG_DEFAULT.headerStyle,
     footerStyle:        theme?.footer?.footerStyle  ?? STOREFRONT_CFG_DEFAULT.footerStyle,
     isDarkTheme:        isDarkHex(edudeen ? STOREFRONT_CFG_DEFAULT.bgColor : (t?.bgColor ?? STOREFRONT_CFG_DEFAULT.bgColor)),
+    onPrimary:          STOREFRONT_CFG_DEFAULT.onPrimary,
+    primaryHover:       STOREFRONT_CFG_DEFAULT.primaryHover,
+    uiColor:            STOREFRONT_CFG_DEFAULT.uiColor,
+    onUi:               STOREFRONT_CFG_DEFAULT.onUi,
+    coverGradient:      STOREFRONT_CFG_DEFAULT.coverGradient,
   };
 }
 

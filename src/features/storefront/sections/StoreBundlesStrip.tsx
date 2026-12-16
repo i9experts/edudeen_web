@@ -13,7 +13,7 @@ import { useStorefront } from '../StorefrontContext';
 
 /** Buyer store page: the store's live bundles ("Save Rs X"). Tapping Add all uses the normal cart flow, one item at a time. */
 export function StoreBundlesStrip() {
-  const { store } = useStorefront();
+  const { store, cfg } = useStorefront();
   const { lang } = useLanguage();
   const { currency: display, convert } = useCurrencyPreference();
   const { addAll, adding } = useAddAllToCart();
@@ -52,7 +52,7 @@ export function StoreBundlesStrip() {
                 <span className="line-through text-[12px] text-slate">{formatPrice(convert(b.totalPrice, b.currency), display)}</span>
                 <span className="text-[12.5px] font-semibold text-success">{`Save ${formatPrice(convert(b.savings, b.currency), display)}`}</span>
               </p>
-              <Button variant="primary" size="sm" className="mt-auto" loading={adding && addingId === b._id}
+              <Button variant="primary" size="sm" className="mt-auto" style={{ background: cfg.primaryColor, color: cfg.onPrimary }} loading={adding && addingId === b._id}
                 onClick={async () => { setAddingId(b._id); await addAll(b.products, `Bundle added — ${b.discountPercent}% comes off at checkout`); setAddingId(null); }}>
                 {`Add all ${b.products.length} to cart`}
               </Button>
