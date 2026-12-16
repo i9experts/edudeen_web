@@ -821,3 +821,15 @@ html.lang-switching *, html.lang-switching *::before, html.lang-switching *::aft
   outline-offset: 0;
 }
 .store-themed ::selection { background: var(--color-brand-pale-orange); }
+/* Fields always carry a soft tint of the seller colour (not only on focus); the focus rule above makes it solid. */
+.store-themed input:not([type='checkbox']):not([type='radio']):not([type='file']),
+.store-themed select,
+.store-themed textarea {
+  border-color: color-mix(in srgb, var(--color-brand-orange) 40%, #ffffff);
+  background-color: color-mix(in srgb, var(--color-brand-orange) 4%, #ffffff);
+}
+.store-themed input::placeholder, .store-themed textarea::placeholder { color: color-mix(in srgb, var(--color-brand-orange) 45%, #6b7280); }
+
+.store-themed input:not([type='checkbox']):not([type='radio']):not([type='file']):focus,
+.store-themed select:focus,
+.store-themed textarea:focus { border-color: var(--color-brand-orange); background-color: #ffffff; }
