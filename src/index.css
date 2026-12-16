@@ -809,3 +809,15 @@ html.lang-switching *, html.lang-switching *::before, html.lang-switching *::aft
   padding-bottom: var(--seller-pad-b);
   scroll-padding-bottom: calc(var(--seller-bar-h) + var(--seller-nav-h) + env(safe-area-inset-bottom, 0px) + 16px);
 }
+
+/* Store page with a seller colour (Theme & buttons, scope 'all'): form fields, checkboxes and selection follow the colour.
+   Set on the wrapper between the Edudeen navbar and footer (StorefrontLayout); the --color-brand-* tokens are overridden there. */
+.store-themed { accent-color: var(--color-brand-orange); }
+.store-themed input:not([type='checkbox']):not([type='radio']):focus,
+.store-themed select:focus,
+.store-themed textarea:focus {
+  border-color: var(--color-brand-orange);
+  outline: 2px solid var(--color-brand-orange);
+  outline-offset: 0;
+}
+.store-themed ::selection { background: var(--color-brand-pale-orange); }

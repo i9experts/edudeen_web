@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, type CSSProperties } from 'react';
 import { Outlet, useNavigate, useParams } from 'react-router-dom';
 import { SkeletonBox, StoreAnnouncementBar, BuyerNavbar, Footer } from '@/components/comman/ui';
 import { Button } from '@/components/comman/ui/Button';
@@ -105,6 +105,8 @@ export function StorefrontLayout() {
           <BuyerNavbar />
         </div>
         <div aria-hidden style={{ height: 3, background: EDUDEEN_GOLD_GRADIENT }} />
+        {/* Seller colour (scope 'all'): everything between the Edudeen navbar and footer. */}
+        <div className={cfg.brandVars ? 'store-themed' : undefined} style={cfg.brandVars as CSSProperties | undefined}>
         <StoreHolidayBanner holiday={store.holiday} />
         {store.announcementBar?.message && (
           <StoreAnnouncementBar
@@ -116,6 +118,7 @@ export function StorefrontLayout() {
           />
         )}
         <main><Outlet /></main>
+        </div>
         <Footer />
       </div>
     </StorefrontProvider>

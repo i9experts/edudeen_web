@@ -1,4 +1,4 @@
-import { useState, useEffect, type CSSProperties } from 'react';
+import { useState, useEffect } from 'react';
 import { SITE_URL } from '@/utils/seo';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { clsx } from 'clsx';
@@ -215,7 +215,7 @@ export function SellerStorefront() {
   };
 
   return (
-    <div style={cfg.brandVars as CSSProperties | undefined}>
+    <div>
       {TokenStorage.getUser<{ role?: string }>()?.role === 'seller' && <OwnerBar storeId={store.storeId} />}
       {/* Identity banner: the SAME component the seller's Customize-store preview renders (StoreIdentityBanner). */}
       <StoreIdentityBanner
@@ -246,9 +246,8 @@ export function SellerStorefront() {
               {showFollow && (
                 <>
                   <button onClick={handleFollow} disabled={followLoading || !followStatusLoaded}
-                    style={{ borderRadius: cfg.buttonRadiusPx }}
-                    className={clsx('px-[14px] py-[7px] text-[13px] font-medium cursor-pointer transition-colors whitespace-nowrap border',
-                      following ? 'bg-white text-charcoal border-white' : 'bg-transparent text-white border-[rgba(255,255,255,0.5)] hover:bg-[rgba(255,255,255,0.1)]')}>
+                    style={{ borderRadius: cfg.buttonRadiusPx, ...(following ? { background: '#fff', color: cfg.uiColor, borderColor: '#fff' } : { background: cfg.primaryColor, color: cfg.onPrimary, borderColor: '#fff' }) }}
+                    className="px-[14px] py-[7px] text-[13px] font-medium cursor-pointer transition-opacity whitespace-nowrap border-2 hover:opacity-90">
                     {(followLoading || !followStatusLoaded) ? <Loader2 size={13} className="animate-spin inline" /> : following ? 'Following ✓' : 'Follow Store'}
                   </button>
                   {followError && <p className="text-[12px] text-white bg-black/30 rounded-md px-2 py-1 max-w-[220px] text-center sm:text-end">{followError}</p>}
@@ -258,8 +257,8 @@ export function SellerStorefront() {
               {showMessage && (
                 <>
                   <button onClick={handleMessage} disabled={msgLoading}
-                    style={{ borderRadius: cfg.buttonRadiusPx }}
-                    className="flex items-center gap-[6px] px-[14px] py-[7px] text-[13px] font-medium cursor-pointer transition-colors bg-white text-charcoal border border-white hover:bg-[rgba(255,255,255,0.9)] whitespace-nowrap">
+                    style={{ borderRadius: cfg.buttonRadiusPx, color: cfg.uiColor }}
+                    className="flex items-center gap-[6px] px-[14px] py-[7px] text-[13px] font-semibold cursor-pointer transition-colors bg-white border border-white hover:bg-[rgba(255,255,255,0.9)] whitespace-nowrap">
                     {msgLoading ? <Loader2 size={13} className="animate-spin" /> : <MessageCircle size={13} />} Message
                   </button>
                   {msgError && <p className="text-[12px] text-white bg-black/30 rounded-md px-2 py-1 max-w-[220px] text-center sm:text-end">{msgError}</p>}
