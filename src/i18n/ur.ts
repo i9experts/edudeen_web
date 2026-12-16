@@ -3050,6 +3050,7 @@ export const UR: Record<string, string> = {
   'Your order has shipped': 'آپ کا آرڈر روانہ ہو گیا ہے',
   'Your order was delivered': 'آپ کا آرڈر پہنچ گیا ہے',
   'orders': 'آرڈرز',
+  'submissions': 'ادائیگی کی رسیدیں',
   'returns': 'واپسیاں',
   'new': 'نئے',
 };
@@ -3079,7 +3080,7 @@ const urOr = (s: string) => UR[s] ?? s;
 
 /** Strings with numbers or names in them — `m` is the RegExp match. */
 export const UR_PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
-  [/^Showing (\d+)–(\d+) of ([\d,]+) (items|orders|returns|resources|reviews)$/, m => `${m[3]} ${urOr(m[4])} میں سے ${m[1]}–${m[2]} دکھائے جا رہے ہیں`],
+  [/^Showing (\d+)–(\d+) of ([\d,]+) (items|orders|returns|resources|reviews|submissions)$/, m => `${m[3]} ${urOr(m[4])} میں سے ${m[1]}–${m[2]} دکھائے جا رہے ہیں`],
   [/^Your order #(\S+) has been placed\.$/, m => `آپ کا آرڈر #${m[1]} دے دیا گیا ہے۔`],
   [/^Order #(\S+) is on its way via (.+)\.$/, m => `آرڈر #${m[1]} ${m[2]} کے ذریعے روانہ ہو چکا ہے۔`],
   [/^Order #(\S+) has been delivered\.$/, m => `آرڈر #${m[1]} پہنچ گیا ہے۔`],
