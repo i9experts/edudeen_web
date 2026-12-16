@@ -1,7 +1,7 @@
 import { clsx } from 'clsx';
 import { Check, RotateCcw } from 'lucide-react';
 import {
-  BRAND_PRESETS, DEFAULT_BRAND, EDUDEEN_BRAND_PRIMARY, brandColorError, isHex, onColor, type BrandScope, type StoreBrand,
+  BRAND_PRESETS, DEFAULT_BRAND, EDUDEEN_BRAND_PRIMARY, STORE_LAYOUTS, brandColorError, isHex, onColor, type BrandScope, type StoreBrand, type StoreLayout,
 } from '@/utils/storeBrand';
 
 /** Why the current choice cannot be saved (custom colour only); null = fine. Used by the page to block Save / Publish. */
@@ -46,13 +46,13 @@ function ColorInput({ label, value, onChange, error, optional }: {
  */
 export function StoreThemeCard({ value, onChange }: { value: StoreBrand; onChange: (b: StoreBrand) => void }) {
   const pick = (id: string) => {
-    if (id === 'default') return onChange({ ...DEFAULT_BRAND, scope: value.scope });
+    if (id === 'default') return onChange({ ...DEFAULT_BRAND, scope: value.scope, layout: value.layout });
     if (id === 'custom') {
       const base = BRAND_PRESETS.find(p => p.id === value.preset);
-      return onChange({ preset: 'custom', primary: value.primary ?? base?.primary ?? '#2f6aa8', accent: value.accent ?? base?.accent ?? null, scope: value.scope });
+      return onChange({ layout: value.layout, preset: 'custom', primary: value.primary ?? base?.primary ?? '#2f6aa8', accent: value.accent ?? base?.accent ?? null, scope: value.scope });
     }
     const p = BRAND_PRESETS.find(x => x.id === id);
-    if (p) onChange({ preset: p.id, primary: p.primary.toLowerCase(), accent: p.accent.toLowerCase(), scope: value.scope });
+    if (p) onChange({ layout: value.layout, preset: p.id, primary: p.primary.toLowerCase(), accent: p.accent.toLowerCase(), scope: value.scope });
   };
   const setScope = (scope: BrandScope) => onChange({ ...value, scope });
 
@@ -119,6 +119,90 @@ export function StoreThemeCard({ value, onChange }: { value: StoreBrand; onChang
           <RotateCcw size={13} aria-hidden /> Reset to Edudeen theme
         </button>
       )}
+    </div>
+  );
+}
+
+/** A small wireframe of each header layout (banner = tinted bar, info = grey blocks) so the choice is visible at a glance. */
+function LayoutWire({ id, color }: { id: StoreLayout; color: string }) {
+  const banner = (h: string) => <span className={`block w-full rounded-t-md ${h}`} style={{ background: color, opacity: 0.85 }} />;
+  const dot = (cls: string) => <span className={`block rounded-full bg-slate/50 ${cls}`} />;
+  const line = (w: string, dark = false) => <span className={`block h-1.5 rounded-full ${w} ${dark ? 'bg-carbon/70' : 'bg-slate/30'}`} />;
+  const btn = <span className="block h-3 w-8 rounded" style={{ background: color }} />;
+  return (
+    <span aria-hidden className="block rounded-md border border-bone bg-white overflow-hidden">
+      {id === 'classic' && (
+        <span className="relative block h-[70px]" style={{ background: color, opacity: 0.9 }}>
+          <span className="absolute bottom-2 start-2 end-2 flex items-center gap-1.5">
+            <span className="size-6 rounded bg-white/90" />
+            <span className="flex-1 flex flex-col gap-1"><span className="block h-1.5 w-16 rounded-full bg-white" /><span className="block h-1 w-10 rounded-full bg-white/60" /></span>
+            <span className="block h-3 w-8 rounded bg-white/90" />
+          </span>
+        </span>
+      )}
+      {id === 'below' && (
+        <>
+          {banner('h-8')}
+          <span className="flex items-end gap-1.5 px-2 pb-2 -mt-3">
+            <span className="size-7 rounded-lg bg-white border border-bone shadow-sm" />
+            <span className="flex-1 flex flex-col gap-1 pb-0.5">{line('w-16', true)}{line('w-10')}</span>
+            {btn}
+          </span>
+        </>
+      )}
+      {id === 'centered' && (
+        <>
+          {banner('h-8')}
+          <span className="flex flex-col items-center gap-1 pb-2 -mt-3">
+            <span className="size-7 rounded-full bg-white border border-bone shadow-sm" />
+            {line('w-16', true)}{line('w-10')}
+          </span>
+        </>
+      )}
+      {id === 'bar' && (
+        <>
+          {banner('h-4')}
+          <span className="flex items-center gap-1.5 px-2 py-2">
+            {dot('size-5')}
+            <span className="flex-1 flex flex-col gap-1">{line('w-14', true)}{line('w-8')}</span>
+            {btn}
+          </span>
+        </>
+      )}
+      {id === 'card' && (
+        <span className="block bg-cream/60">
+          {banner('h-8')}
+          <span className="mx-2 -mt-3 mb-2 flex items-center gap-1.5 rounded-md bg-white border border-bone shadow p-1.5 relative">
+            {dot('size-5')}
+            <span className="flex-1 flex flex-col gap-1">{line('w-12', true)}{line('w-8')}</span>
+            {btn}
+          </span>
+        </span>
+      )}
+    </span>
+  );
+}
+
+/**
+ * "Store layout": how the top of your store page is arranged. Five ready layouts: details over the banner, below it,
+ * centred, in a slim bar, or on a floating card. Saved with the same draft as the colour theme.
+ */
+export function StoreLayoutCard({ value, onChange }: { value: StoreBrand; onChange: (b: StoreBrand) => void }) {
+  const color = value.primary && isHex(value.primary) ? value.primary : EDUDEEN_BRAND_PRIMARY;
+  return (
+    <div role="radiogroup" aria-label="Store layout" className="grid grid-cols-2 lg:grid-cols-3 gap-2.5">
+      {STORE_LAYOUTS.map(l => {
+        const on = (value.layout ?? 'classic') === l.id;
+        return (
+          <button key={l.id} type="button" role="radio" aria-checked={on} onClick={() => onChange({ ...value, layout: l.id })}
+            className={clsx('relative text-start rounded-xl border p-3 cursor-pointer bg-white transition-colors', on ? 'border-brand-royal ring-2 ring-brand-royal/25' : 'border-bone hover:border-slate')}>
+            {on && <span className="absolute top-2 end-2 z-[1] size-5 rounded-full bg-brand-royal text-white flex items-center justify-center"><Check size={12} aria-hidden /></span>}
+            <LayoutWire id={l.id} color={color} />
+            <span className="block text-[13px] font-semibold text-carbon mt-2">{l.label}</span>
+            <span className="block text-[12px] text-slate mt-0.5">{l.text}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }

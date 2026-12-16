@@ -214,6 +214,10 @@ export function SellerStorefront() {
     }, 'Sign in to message this seller.');
   };
 
+  // Layouts other than the classic overlay put the info on a white area, so the header buttons need a visible border.
+  const lightHeader = cfg.storeLayout !== 'classic';
+  const pillTabs = cfg.storeLayout === 'centered' || cfg.storeLayout === 'card';
+
   return (
     <div>
       {TokenStorage.getUser<{ role?: string }>()?.role === 'seller' && <OwnerBar storeId={store.storeId} />}
@@ -224,6 +228,7 @@ export function SellerStorefront() {
         total={total}
         primaryColor={cfg.uiColor}
         coverGradient={cfg.coverGradient}
+        layout={cfg.storeLayout}
         background={storeBanners.length > 0
           ? <BannerCarousel entityType="store_banner" intervalMs={6000} banners={storeBanners.map(b => ({ _id: b._id, order: b.order, imageUrl: b.imageUrl, linkUrl: slideHref(b.linkPath), mobileImageUrl: b.mobileImageUrl }))} />
           : undefined}
@@ -246,7 +251,7 @@ export function SellerStorefront() {
               {showFollow && (
                 <>
                   <button onClick={handleFollow} disabled={followLoading || !followStatusLoaded}
-                    style={{ borderRadius: cfg.buttonRadiusPx, ...(following ? { background: '#fff', color: cfg.uiColor, borderColor: '#fff' } : { background: cfg.primaryColor, color: cfg.onPrimary, borderColor: '#fff' }) }}
+                    style={{ borderRadius: cfg.buttonRadiusPx, ...(following ? { background: '#fff', color: cfg.uiColor, borderColor: lightHeader ? cfg.uiColor : '#fff' } : { background: cfg.primaryColor, color: cfg.onPrimary, borderColor: lightHeader ? cfg.primaryColor : '#fff' }) }}
                     className="px-[14px] py-[7px] text-[13px] font-medium cursor-pointer transition-opacity whitespace-nowrap border-2 hover:opacity-90">
                     {(followLoading || !followStatusLoaded) ? <Loader2 size={13} className="animate-spin inline" /> : following ? 'Following ✓' : 'Follow Store'}
                   </button>
@@ -257,7 +262,7 @@ export function SellerStorefront() {
               {showMessage && (
                 <>
                   <button onClick={handleMessage} disabled={msgLoading}
-                    style={{ borderRadius: cfg.buttonRadiusPx, color: cfg.uiColor }}
+                    style={{ borderRadius: cfg.buttonRadiusPx, color: cfg.uiColor, ...(lightHeader ? { borderColor: cfg.uiColor } : null) }}
                     className="flex items-center gap-[6px] px-[14px] py-[7px] text-[13px] font-semibold cursor-pointer transition-colors bg-white border border-white hover:bg-[rgba(255,255,255,0.9)] whitespace-nowrap">
                     {msgLoading ? <Loader2 size={13} className="animate-spin" /> : <MessageCircle size={13} />} Message
                   </button>
@@ -271,7 +276,7 @@ export function SellerStorefront() {
       <StoreTrustStrip store={store} />
 
       <nav aria-label="Store sections" className="border-b border-bone bg-white">
-        <div role="tablist" className="px-4 sm:px-6 lg:px-10 max-w-[1480px] mx-auto w-full flex gap-1 overflow-x-auto">
+        <div role="tablist" className={clsx('px-4 sm:px-6 lg:px-10 max-w-[1480px] mx-auto w-full flex gap-1 overflow-x-auto', cfg.storeLayout === 'centered' && 'justify-center', pillTabs && 'py-2')}>
           {STORE_TABS.map(t => (
             <Link
               key={t.id}
@@ -279,8 +284,10 @@ export function SellerStorefront() {
               aria-selected={tab === t.id}
               to={t.id === 'products' ? { search: productsSearch } : { search: `?tab=${t.id}` }}
               replace={false}
-              className={clsx('px-4 py-3 text-[14px] font-semibold whitespace-nowrap border-b-2 -mb-px',
-                tab === t.id ? 'border-brand-royal text-brand-royal' : 'border-transparent text-slate hover:text-carbon')}
+              className={pillTabs
+                ? clsx('px-4 py-2 min-h-[40px] inline-flex items-center rounded-full text-[14px] font-semibold whitespace-nowrap', tab === t.id ? 'bg-brand-royal text-white' : 'text-slate hover:text-carbon hover:bg-cream')
+                : clsx('px-4 py-3 text-[14px] font-semibold whitespace-nowrap border-b-2 -mb-px',
+                  tab === t.id ? 'border-brand-royal text-brand-royal' : 'border-transparent text-slate hover:text-carbon')}
             >
               {t.label}
             </Link>

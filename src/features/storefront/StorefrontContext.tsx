@@ -1,7 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import type { PublicStoreData } from '@/api/services/store';
 import { getMainAppUrl } from '@/utils/storefrontUrl';
-import { readBrand, onColor, darken, tint, type StoreBrand } from '@/utils/storeBrand';
+import { readBrand, readLayout, onColor, darken, tint, type StoreBrand, type StoreLayout } from '@/utils/storeBrand';
 import type {
   StoreThemeData, ThemeBorderRadius, ThemeButtonStyle, ThemeButtonWidth, ThemeScale, ThemeCardStyle, ThemeButtonSize,
   ThemeHeroStyle, ThemeHeroAlignment, ThemeProductImageRatio, ThemeProductImageHover, ThemeProductGridDensity,
@@ -75,6 +75,8 @@ export interface StorefrontCfg {
   brandVars?:         Record<string, string>;
   /** Cover gradient shown when the store has no banner photo. */
   coverGradient:      string;
+  /** How the store header is arranged (seller's store layout). */
+  storeLayout:        StoreLayout;
 }
 
 export const RADIUS_PX_MAP: Record<ThemeBorderRadius, string> = {
@@ -125,10 +127,12 @@ export function storeCoverGradient(_accent?: string): string {
  */
 export function resolveEdudeenStoreCfg(theme: StoreThemeData | null, brandOverride?: Partial<StoreBrand> | null): StorefrontCfg {
   const base = resolveStorefrontCfg(null);
-  const brand = readBrand(brandOverride !== undefined ? brandOverride : theme?.brand);
+  const rawBrand = brandOverride !== undefined ? brandOverride : theme?.brand;
+  const storeLayout = readLayout(rawBrand);
+  const brand = readBrand(rawBrand);
   const navy = STORE_ACCENT_SWATCHES[0].hex;
   if (!brand?.primary) {
-    return { ...base, primaryColor: navy, onPrimary: '#FFFFFF', primaryHover: darken(navy, 0.2), uiColor: navy, onUi: '#FFFFFF', coverGradient: EDUDEEN_DEFAULT_COVER_GRADIENT };
+    return { ...base, primaryColor: navy, onPrimary: '#FFFFFF', primaryHover: darken(navy, 0.2), uiColor: navy, onUi: '#FFFFFF', coverGradient: EDUDEEN_DEFAULT_COVER_GRADIENT, storeLayout };
   }
   const p = brand.primary;
   const all = brand.scope === 'all';
@@ -147,6 +151,7 @@ export function resolveEdudeenStoreCfg(theme: StoreThemeData | null, brandOverri
       '--color-brand-royal': p,
     } : undefined,
     coverGradient: all ? `linear-gradient(120deg, ${darken(p, 0.25)} 0%, ${p} 55%, ${tint(p, 0.2)} 100%)` : EDUDEEN_DEFAULT_COVER_GRADIENT,
+    storeLayout,
   };
 }
 
@@ -195,6 +200,7 @@ export const STOREFRONT_CFG_DEFAULT: StorefrontCfg = {
   uiColor:            '#174771',
   onUi:               '#FFFFFF',
   coverGradient:      EDUDEEN_DEFAULT_COVER_GRADIENT,
+  storeLayout:        'classic',
 };
 
 /** Simple relative-luminance check — good enough to distinguish "a light
@@ -258,6 +264,7 @@ export function resolveStorefrontCfg(theme: StoreThemeData | null): StorefrontCf
     uiColor:            STOREFRONT_CFG_DEFAULT.uiColor,
     onUi:               STOREFRONT_CFG_DEFAULT.onUi,
     coverGradient:      STOREFRONT_CFG_DEFAULT.coverGradient,
+    storeLayout:        STOREFRONT_CFG_DEFAULT.storeLayout,
   };
 }
 

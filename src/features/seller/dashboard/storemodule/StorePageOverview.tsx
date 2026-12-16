@@ -18,7 +18,7 @@ import {
   apiUpdateStorefrontHighlights, apiUpdateStoreBrand, type StorefrontHighlights, type StorePageFields,
 } from '@/api/services/storeTheme';
 import { DEFAULT_BRAND, type StoreBrand } from '@/utils/storeBrand';
-import { StoreThemeCard, brandError } from './StoreThemeCard';
+import { StoreThemeCard, StoreLayoutCard, brandError } from './StoreThemeCard';
 import { getStorePagePath, getStorefrontUrl } from '@/utils/storefrontUrl';
 import { storeCoverGradient } from '@/features/storefront/StorefrontContext';
 import { apiGetFinanceDashboard } from '@/api/services/finance';
@@ -148,6 +148,7 @@ const TABS = [
   { id: 'sp-tab-banner', label: 'Banner & logo' },
   { id: 'sp-tab-story', label: 'Story' },
   { id: 'sp-tab-teacher', label: 'Teacher' },
+  { id: 'sp-tab-layout', label: 'Store layout' },
   { id: 'sp-tab-theme', label: 'Theme & buttons' },
   { id: 'sp-tab-highlights', label: 'Highlights' },
 ] as const;
@@ -279,7 +280,7 @@ export function StorePageOverview() {
     }
     if (!same(cur.brand, saved.brand)) {
       const b = cur.brand;
-      await apiUpdateStoreBrand(storeId, { preset: b.preset, primary: b.preset === 'custom' ? b.primary : undefined, accent: b.preset === 'custom' ? b.accent : undefined, scope: b.scope });
+      await apiUpdateStoreBrand(storeId, { layout: b.layout, preset: b.preset, primary: b.preset === 'custom' ? b.primary : undefined, accent: b.preset === 'custom' ? b.accent : undefined, scope: b.scope });
       setSaved(s => (s ? { ...s, brand: cur.brand } : s));
     }
     if (!same(cur.highlights, saved.highlights)) {
@@ -474,6 +475,10 @@ export function StorePageOverview() {
                   <ChipPicker label="Teaching languages" options={TEACHING_LANGUAGES} value={f.teachingLanguages} max={TEACHING_MAX.teachingLanguages} onChange={v => setForm('teachingLanguages', v)} />
                 </div>
               </div>
+            </Section>
+
+            <Section id="sp-tab-layout" icon={<LayoutTemplate size={15} />} title="Store layout" hint="Choose how the top of your store looks: details over the banner, below it, centred, in a slim bar, or on a floating card. It goes live when you publish.">
+              <StoreLayoutCard value={cur.brand} onChange={b => setCur(c => (c ? { ...c, brand: b } : c))} />
             </Section>
 
             <Section id="sp-tab-theme" icon={<Palette size={15} />} title="Theme & buttons" hint="Pick the colour of your buttons or your whole store page. It goes live when you publish.">

@@ -162,7 +162,7 @@ export function apiUpdateStorePageDraft(storeId: string, payload: Partial<StoreP
     ENDPOINTS.STORE_THEME.UPDATE_STORE_PAGE(storeId), payload);
 }
 
-export function apiUpdateStoreBrand(storeId: string, payload: { preset: string; primary?: string | null; accent?: string | null; scope: 'all' | 'buttons' }) {
+export function apiUpdateStoreBrand(storeId: string, payload: { layout?: string; preset: string; primary?: string | null; accent?: string | null; scope: 'all' | 'buttons' }) {
   return client.patch<never, ApiResponse<{ brand: StoreBrand }>>(ENDPOINTS.STORE_THEME.UPDATE_BRAND(storeId), payload);
 }
 

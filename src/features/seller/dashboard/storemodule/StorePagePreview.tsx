@@ -141,6 +141,13 @@ export function StorePagePreview({ storeId, store, page, identity, highlights, b
               total={listedCount}
               primaryColor={cfg.uiColor}
               coverGradient={cfg.coverGradient}
+              layout={cfg.storeLayout}
+              actions={(
+                <>
+                  <span className="px-3 py-1.5 text-[12px] font-medium border-2" style={{ background: cfg.primaryColor, color: cfg.onPrimary, borderRadius: cfg.buttonRadiusPx, borderColor: cfg.storeLayout === 'classic' ? '#fff' : cfg.primaryColor }}>Follow Store</span>
+                  <span className="px-3 py-1.5 text-[12px] font-semibold bg-white border" style={{ color: cfg.uiColor, borderRadius: cfg.buttonRadiusPx, borderColor: cfg.storeLayout === 'classic' ? '#fff' : cfg.uiColor }}>Message</span>
+                </>
+              )}
             />
             <StoreTrustStrip store={view} />
             <div className="flex flex-wrap items-center gap-2 px-3 pt-3" aria-label="Sample buttons">

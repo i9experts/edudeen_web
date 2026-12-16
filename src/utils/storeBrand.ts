@@ -4,7 +4,19 @@
  */
 export type BrandScope = 'all' | 'buttons';
 
+/** How the store page header is arranged. Mirror of the API list. */
+export type StoreLayout = 'classic' | 'below' | 'centered' | 'bar' | 'card';
+export const STORE_LAYOUTS: { id: StoreLayout; label: string; text: string }[] = [
+  { id: 'classic', label: 'Overlay', text: 'Name, followers and buttons sit on top of the banner.' },
+  { id: 'below', label: 'Below banner', text: 'A clean banner, with your logo and details just underneath.' },
+  { id: 'centered', label: 'Centered', text: 'Logo and details centred under the banner.' },
+  { id: 'bar', label: 'Compact bar', text: 'A slim banner and one tidy info bar. Products come first.' },
+  { id: 'card', label: 'Floating card', text: 'A white details card floating over the banner.' },
+];
+
 export interface StoreBrand {
+  /** Header arrangement; missing = 'classic'. */
+  layout: StoreLayout;
   /** A preset id, 'custom' (seller's own colour) or 'default' (Edudeen look). */
   preset: string;
   primary: string | null;
@@ -23,7 +35,12 @@ export const BRAND_PRESETS: { id: string; label: string; primary: string; accent
   { id: 'charcoal', label: 'Charcoal', primary: '#2B2B2B', accent: '#CCB000' },
 ];
 
-export const DEFAULT_BRAND: StoreBrand = { preset: 'default', primary: null, accent: null, scope: 'all' };
+export const DEFAULT_BRAND: StoreBrand = { layout: 'classic', preset: 'default', primary: null, accent: null, scope: 'all' };
+
+/** The layout of a stored brand; anything missing or unknown reads as 'classic'. Independent of the colour choice. */
+export function readLayout(raw: Partial<StoreBrand> | null | undefined): StoreLayout {
+  return STORE_LAYOUTS.some(l => l.id === raw?.layout) ? (raw!.layout as StoreLayout) : 'classic';
+}
 /** What a store with no brand looks like: Edudeen's own colours (same as StorefrontContext defaults). */
 export const EDUDEEN_BRAND_PRIMARY = '#174771';
 export const EDUDEEN_BRAND_ROYAL = '#2F6AA8';
@@ -70,6 +87,7 @@ export function readBrand(raw: Partial<StoreBrand> | null | undefined): StoreBra
   if (!raw || !raw.preset || raw.preset === 'default') return null;
   if (!isHex(raw.primary) || brandColorError(raw.primary)) return null;
   return {
+    layout: readLayout(raw),
     preset: raw.preset,
     primary: raw.primary.toLowerCase(),
     accent: isHex(raw.accent) ? raw.accent.toLowerCase() : null,

@@ -3,6 +3,7 @@ import { clsx } from 'clsx';
 import { Star, Users, BadgeCheck, Award, Store } from 'lucide-react';
 import { CoverImage } from '@/components/comman/ui';
 import { storeCoverGradient } from '../StorefrontContext';
+import type { StoreLayout } from '@/utils/storeBrand';
 import { TRUST_MIN_SAMPLES } from '@/utils/sellerTrust';
 import { gradeChipLabel, subjectChipLabel, languageChipLabel } from '@/constants/storeTeaching';
 
@@ -42,7 +43,7 @@ function StoreBadges({ badges, sellerType }: { badges: string[]; sellerType: str
 }
 
 /** Grades / subjects / languages the store set in Customize store (fixed lists). Hidden when all three are empty. */
-function TeachingChips({ grades, subjects, languages, centered }: { grades: string[]; subjects: string[]; languages: string[]; centered?: boolean }) {
+function TeachingChips({ grades, subjects, languages, centered, light }: { grades: string[]; subjects: string[]; languages: string[]; centered?: boolean; light?: boolean }) {
   const groups = [
     { title: 'Grades', items: grades.map(gradeChipLabel).filter((x): x is string => !!x) },
     { title: 'Subjects', items: subjects.map(subjectChipLabel).filter((x): x is string => !!x) },
@@ -53,9 +54,9 @@ function TeachingChips({ grades, subjects, languages, centered }: { grades: stri
     <div className={clsx('flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2', centered && 'justify-center')}>
       {groups.map(g => (
         <div key={g.title} className="flex flex-wrap items-center gap-[5px]">
-          <span className="text-[12px] font-semibold text-[rgba(255,255,255,0.7)]">{g.title}</span>
+          <span className={clsx('text-[12px] font-semibold', light ? 'text-slate' : 'text-[rgba(255,255,255,0.7)]')}>{g.title}</span>
           {g.items.map(i => (
-            <span key={i} className="px-2 py-[2px] rounded-full text-[12px] font-medium bg-white/15 text-white border border-white/25">{i}</span>
+            <span key={i} className={clsx('px-2 py-[2px] rounded-full text-[12px] font-medium border', light ? 'bg-cream text-charcoal border-bone' : 'bg-white/15 text-white border-white/25')}>{i}</span>
           ))}
         </div>
       ))}
@@ -93,7 +94,7 @@ export interface IdentityBannerFlags {
  * and by the seller's Customize-store preview, so they cannot drift. Buttons (Follow / Message) and the banner carousel
  * are passed in by the caller; the preview passes none.
  */
-export function StoreIdentityBanner({ store, flags, total, primaryColor, coverGradient, background, actions }: {
+type ClassicProps = {
   store: IdentityBannerStore;
   flags?: IdentityBannerFlags | null;
   /** Listed-product count shown next to the followers. */
@@ -104,7 +105,9 @@ export function StoreIdentityBanner({ store, flags, total, primaryColor, coverGr
   /** Replaces the cover photo (store banner carousel). */
   background?: ReactNode;
   actions?: ReactNode;
-}) {
+};
+
+function ClassicBanner({ store, flags, total, primaryColor, coverGradient, background, actions }: ClassicProps) {
   const bannerLayout = flags?.layout ?? 'standard';
   const showBadges        = flags?.showBadges        !== false;
   const showFollowerCount = flags?.showFollowerCount !== false;
@@ -189,4 +192,145 @@ export function StoreIdentityBanner({ store, flags, total, primaryColor, coverGr
       </div>
     </CoverImage>
   );
+}
+
+/**
+ * The four light layouts (info BELOW the banner instead of on top of it). Same data and flags as the classic header; the
+ * banner itself stays a clean picture. Text uses normal dark-on-white colours, so any banner photo is fine.
+ */
+function LightBanner({ layout, store, flags, total, primaryColor, coverGradient, background, actions }: ClassicProps & { layout: Exclude<StoreLayout, 'classic'> }) {
+  const showBadges        = flags?.showBadges        !== false;
+  const showFollowerCount = flags?.showFollowerCount !== false;
+  const showProductCount  = flags?.showProductCount  !== false;
+  const showRating        = flags?.showRating        !== false;
+  const short = flags?.layout === 'compact';
+  const hasRating = showRating && (store.reviewCount ?? 0) >= TRUST_MIN_SAMPLES;
+  const centered = layout === 'centered';
+
+  const bannerH =
+    layout === 'bar' ? 'min-h-[110px] @xl:min-h-[130px] @4xl:min-h-[150px]'
+    : layout === 'card' ? (short ? 'min-h-[170px] @xl:min-h-[200px]' : 'min-h-[200px] @xl:min-h-[240px] @4xl:min-h-[280px]')
+    : short ? 'min-h-[130px] @xl:min-h-[160px] @4xl:min-h-[190px]' : 'min-h-[170px] @xl:min-h-[210px] @4xl:min-h-[250px]';
+
+  const cover = (
+    <CoverImage
+      className={clsx('w-full min-w-0', layout === 'bar' ? '' : 'aspect-[4/1]', bannerH)}
+      src={store.coverImage}
+      loading="eager"
+      fallbackClassName=""
+      fallbackStyle={{ background: coverGradient ?? storeCoverGradient(primaryColor) }}
+      backgroundOverride={background}
+    />
+  );
+
+  const logoSize = layout === 'bar' ? 'size-12' : layout === 'card' ? 'size-[72px] @xl:size-[88px]' : 'size-20 @xl:size-24';
+  const logo = (
+    <div className={clsx(
+      'bg-white flex items-center justify-center shrink-0 overflow-hidden',
+      logoSize,
+      centered ? 'rounded-full' : layout === 'bar' ? 'rounded-xl' : 'rounded-2xl',
+      layout === 'below' || centered ? 'ring-4 ring-white shadow-md border border-bone' : 'border border-bone',
+    )}>
+      {store.logo
+        ? <img loading="lazy" decoding="async" src={store.logo} alt={store.name} className="w-full h-full object-cover" />
+        : <Store size={layout === 'bar' ? 22 : 34} style={{ color: primaryColor }} aria-hidden />}
+    </div>
+  );
+
+  const counts = (
+    <div className={clsx('flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12.5px] text-slate', centered && 'justify-center')}>
+      {hasRating && (
+        <>
+          <Star size={13} className="fill-current" style={{ color: primaryColor }} aria-hidden />
+          <span className="font-semibold text-carbon">{(store.averageRating ?? 0).toFixed(1)}</span>
+          <span>({(store.reviewCount ?? 0).toLocaleString()} reviews)</span>
+          {(showFollowerCount || showProductCount) && <span aria-hidden className="mx-1">·</span>}
+        </>
+      )}
+      {showFollowerCount && (<><Users size={13} aria-hidden /><span>{(store.followersCount ?? 0).toLocaleString()} followers</span></>)}
+      {showProductCount && (<>{showFollowerCount && <span aria-hidden className="mx-1">·</span>}<span>{total} products</span></>)}
+    </div>
+  );
+
+  const title = (
+    <>
+      <h1 className={clsx('font-bold text-carbon leading-tight', layout === 'bar' ? 'text-[17px] @xl:text-[19px] truncate' : 'text-[21px] @xl:text-[26px]')}>{store.name}</h1>
+      {store.tagline && <p className={clsx('text-[13px] @xl:text-[14px] text-charcoal font-medium mt-0.5', layout === 'bar' && 'truncate')}>{store.tagline}</p>}
+    </>
+  );
+
+  const details = layout === 'bar' ? null : (
+    <>
+      {showBadges && <div className={clsx(centered && 'flex justify-center')}><StoreBadges badges={store.badges ?? []} sellerType={store.sellerType ?? null} /></div>}
+      {store.description && <p className={clsx('text-[13px] text-slate mt-2 max-w-3xl line-clamp-2', centered && 'mx-auto')}>{store.description}</p>}
+      <TeachingChips light centered={centered} grades={store.gradesServed ?? []} subjects={store.subjects ?? []} languages={store.teachingLanguages ?? []} />
+    </>
+  );
+
+  const frame = 'px-4 @xl:px-6 @4xl:px-10 w-full max-w-[1480px] mx-auto';
+
+  if (layout === 'bar') {
+    return (
+      <div className="@container">
+        {cover}
+        <div className="bg-white border-b border-bone">
+          <div className={clsx(frame, 'py-3 flex flex-wrap items-center gap-x-4 gap-y-3')}>
+            {logo}
+            <div className="min-w-0 flex-1 basis-[200px]">
+              {title}
+              <div className="mt-1">{counts}</div>
+            </div>
+            {actions && <div className="flex flex-wrap gap-2 items-center">{actions}</div>}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (layout === 'card') {
+    return (
+      <div className="@container bg-cream/60">
+        {cover}
+        <div className={clsx(frame, '-mt-12 @xl:-mt-16 relative z-[1] pb-4')}>
+          <div className="rounded-2xl bg-white border border-bone shadow-lg p-4 @xl:p-5 flex flex-col @4xl:flex-row @4xl:items-center gap-4 @4xl:gap-6">
+            <div className="flex items-start @xl:items-center gap-4 min-w-0 flex-1">
+              {logo}
+              <div className="min-w-0 flex-1">
+                {title}
+                {details}
+                <div className="mt-2">{counts}</div>
+              </div>
+            </div>
+            {actions && <div className="flex flex-wrap gap-2 items-center @4xl:justify-end shrink-0">{actions}</div>}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 'below' and 'centered'
+  return (
+    <div className="@container">
+      {cover}
+      <div className="bg-white">
+        <div className={clsx(frame, 'pb-5')}>
+          <div className={clsx('flex gap-3 @xl:gap-5', centered ? 'flex-col items-center text-center' : 'flex-col @xl:flex-row @xl:items-end')}>
+            <div className={clsx('relative z-[1]', centered ? '-mt-12 @xl:-mt-14' : '-mt-10 @xl:-mt-12')}>{logo}</div>
+            <div className={clsx('min-w-0 flex-1', centered ? 'max-w-3xl' : '@xl:pb-1 pt-1')}>
+              {title}
+              {details}
+              <div className="mt-2">{counts}</div>
+            </div>
+            {actions && <div className={clsx('flex flex-wrap gap-2 items-center', centered ? 'justify-center' : '@xl:pb-1')}>{actions}</div>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The store page header. `layout` = the seller's store layout (default 'classic': info over the banner). One component for the public page and the preview. */
+export function StoreIdentityBanner(props: ClassicProps & { layout?: StoreLayout }) {
+  const { layout = 'classic', ...rest } = props;
+  return layout === 'classic' ? <ClassicBanner {...rest} /> : <LightBanner layout={layout} {...rest} />;
 }
