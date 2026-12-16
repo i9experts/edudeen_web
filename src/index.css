@@ -833,3 +833,38 @@ html.lang-switching *, html.lang-switching *::before, html.lang-switching *::aft
 .store-themed input:not([type='checkbox']):not([type='radio']):not([type='file']):focus,
 .store-themed select:focus,
 .store-themed textarea:focus { border-color: var(--color-brand-orange); background-color: #ffffff; }
+
+/* Dropdown lists inside a themed store page: the option highlight follows the seller colour instead of the browser's blue.
+   Uses the customizable <select> (Chrome/Edge 135+); other browsers keep their normal list. Scoped to .store-themed only. */
+@supports (appearance: base-select) {
+  .store-themed select,
+  .store-themed select::picker(select) { appearance: base-select; }
+  .store-themed select::picker-icon { display: none; }
+  .store-themed select::picker(select) {
+    border: 1px solid color-mix(in srgb, var(--color-brand-orange) 40%, #ffffff);
+    border-radius: 10px;
+    background: #ffffff;
+    padding: 4px;
+    margin-top: 4px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  }
+  .store-themed select option {
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--color-carbon);
+    cursor: pointer;
+  }
+  .store-themed select option:hover,
+  .store-themed select option:focus-visible {
+    background: color-mix(in srgb, var(--color-brand-orange) 12%, #ffffff);
+    color: var(--color-brand-deep-orange);
+    outline: none;
+  }
+  .store-themed select option:checked {
+    background: color-mix(in srgb, var(--color-brand-orange) 18%, #ffffff);
+    color: var(--color-brand-deep-orange);
+    font-weight: 600;
+  }
+  .store-themed select option::checkmark { color: var(--color-brand-orange); }
+}
