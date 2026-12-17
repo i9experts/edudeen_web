@@ -66,7 +66,7 @@ const PLAN_TEMPLATES: PlanTemplate[] = [
   {
     label: 'Basic', hint: '$9 / month', name: 'Basic', badge: '', isFree: false, monthly: '9', yearly: '90', trialDays: '0', sortOrder: '1',
     description: 'Everything you need to start selling your educational resources.',
-    bullets: ['Your own branded store', 'Unlimited products', 'Instant digital delivery', 'Bank transfers paid straight to you', 'Basic sales reports'],
+    bullets: ['Your own branded store', 'Unlimited products', 'Instant digital delivery', 'Edudeen collects buyer payments and pays you out', 'Basic sales reports'],
     limits: { aiCreditsPerMonth: 100, maxActiveStoreBanners: 3, maxActivePromotions: 5, emailCampaignsAllowed: true },
   },
   {
