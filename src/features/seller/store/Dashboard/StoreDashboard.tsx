@@ -241,8 +241,12 @@ export default function StoreDashboard() {
           {/* Metric cards */}
           <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
             <MetricCard
-              label="Order value (30 days)" value={formatMoneyCompact(metrics?.overview.totalRevenue ?? 0, store?.baseCurrency)}
-              sub={metrics?.overview.totalRevenue ? 'Last 30 days' : 'No sales yet'}
+              label="Order value (30 days)" value={formatMoneyCompact(metrics?.overview.bookedValue ?? metrics?.overview.grossRevenue ?? 0, store?.baseCurrency)}
+              sub={(metrics?.overview.bookedValue ?? metrics?.overview.grossRevenue)
+                ? ((metrics?.overview.totalRefunds ?? 0) > 0
+                  ? `${formatMoneyCompact(metrics?.overview.totalRefunds ?? 0, store?.baseCurrency)} refunded`
+                  : 'Last 30 days')
+                : 'No sales yet'}
               to={`/store/${storeId}/orders`}
             />
             <MetricCard
