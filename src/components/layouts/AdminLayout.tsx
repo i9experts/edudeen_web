@@ -306,12 +306,11 @@ function AdminSidebar({ open, onToggle }: AdminSidebarProps) {
   const [expandedModuleId, setExpandedModuleId] = useState<string | null>(() => moduleForPath(pathname, search));
   // Sidebar badges (listings, premium proofs, chats, team) come from one shared 60 s poller.
   const badges = useAdminBadges();
-  const badgeFor = (id: string) => (id === 'marketplace' ? badges.listings : id === 'premium' ? badges.premium : id === 'messages' ? badges.chats : id === 'collaboration' ? badges.team
+  const badgeFor = (id: string) => (id === 'marketplace' ? badges.listings : id === 'premium' ? badges.premium : id === 'collaboration' ? badges.team
     : id === 'finance' ? badges.payouts : id === 'manual-payments' ? badges.proofs : id === 'refunds' ? badges.refunds : id === 'marketing' ? badges.promotions : id === 'seller-kyc' ? badges.kyc : 0);
   /** Where a click on an item that has a badge goes: straight to the waiting items. */
   const badgeTarget = (id: string, path: string, badge: number) => {
     if (!badge) return path;
-    if (id === 'messages') return `${path}?tab=chat&filter=unread`;
     if (id === 'premium') return `${path}?tab=payments&status=pending`;
     if (id === 'marketplace') return `${path}?status=pending_review`;
     if (id === 'finance') return `${path}?tab=payouts&payoutStatus=pending`;

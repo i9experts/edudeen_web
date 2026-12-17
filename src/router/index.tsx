@@ -613,7 +613,7 @@ const mainRouter = createBrowserRouter([
       { path: 'home-cards',   element: <RequirePermission nav="home-cards"><AdminHomeCards /></RequirePermission> },
           { path: 'faqs',         element: <RequirePermission nav="faqs"><AdminFaqs /></RequirePermission> },
           { path: 'contact',      element: <Navigate to="/admin/messages?tab=contact" replace /> },
-          { path: 'chat',         element: <Navigate to="/admin/messages?tab=chat" replace /> },
+          { path: 'chat',         element: <Navigate to="/admin/messages?tab=contact" replace /> },
           { path: 'testimonials', element: <RequirePermission nav="testimonials"><AdminTestimonials /></RequirePermission> },
           { path: 'email-alerts', element: <RequirePermission nav="email-alerts"><AdminEmailAlerts /></RequirePermission> },
           { path: 'config',       element: <RequirePermission nav="config"><RequireRole role="admin"><AdminConfig /></RequireRole></RequirePermission> },

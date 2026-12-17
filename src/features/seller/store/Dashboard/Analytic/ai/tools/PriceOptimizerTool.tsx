@@ -7,7 +7,7 @@ import { useGeneratePriceOptimization, useAcceptAiGeneration } from '@/hooks/sel
 import { ProductPicker } from '../components/ProductPicker';
 import { costLabel } from '../components/costLabel';
 import { useStoreWorkspace } from '@/components/layouts/StoreLayout';
-import { currencySymbol } from '@/utils/currency';
+import { formatPrice } from '@/utils/formatPrice';
 
 interface PriceOptimizerToolProps {
   storeId: string;
@@ -18,7 +18,7 @@ interface PriceOptimizerToolProps {
 
 export function PriceOptimizerTool({ storeId, onCreditsChanged, creditCost }: PriceOptimizerToolProps) {
   const { store } = useStoreWorkspace();
-  const sym = currencySymbol(store?.baseCurrency);
+  const cur = store?.baseCurrency;
   const [productId, setProductId] = useState('');
   const [attributes, setAttributes] = useState('');
 
@@ -100,9 +100,9 @@ export function PriceOptimizerTool({ storeId, onCreditsChanged, creditCost }: Pr
                 <div className="text-center py-3">
                   <TrendingUp size={36} className="text-brand-orange mx-auto mb-2" />
                   <p className="text-[10px] font-semibold text-slate uppercase tracking-[0.08em] mb-1">Suggested Price</p>
-                  <p className="text-[40px] font-bold text-brand-orange leading-none">{sym}{result.suggestedPrice.toFixed(2)}</p>
+                  <p className="text-[40px] font-bold text-brand-orange leading-none">{formatPrice(result.suggestedPrice, cur)}</p>
                   <p className="text-xs text-slate mt-1">
-                    Range: {sym}{result.suggestedPriceMin?.toFixed(2)} – {sym}{result.suggestedPriceMax?.toFixed(2)}
+                    Range: {formatPrice(result.suggestedPriceMin ?? 0, cur)} – {formatPrice(result.suggestedPriceMax ?? 0, cur)}
                   </p>
                 </div>
 
@@ -135,7 +135,7 @@ export function PriceOptimizerTool({ storeId, onCreditsChanged, creditCost }: Pr
             {result.suggestedPrice != null && (
               <>
                 <Button variant="primary" size="md" loading={applying} disabled={applied || !productId} onClick={applyPrice}>
-                  {applied ? 'Price applied' : `Use this price (${sym}${result.suggestedPrice.toFixed(2)})`}
+                  {applied ? 'Price applied' : `Use this price (${formatPrice(result.suggestedPrice, cur)})`}
                 </Button>
                 {applyError && <p className="text-[11px] text-error">{applyError}</p>}
               </>
