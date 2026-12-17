@@ -42,6 +42,8 @@ export interface PendingCounts {
   listings?: number;
   refunds?: number;
   promotions?: number;
+  /** Seller identity checks waiting for a decision (owner only). */
+  kyc?: number;
   total: number;
 }
 

@@ -307,7 +307,7 @@ function AdminSidebar({ open, onToggle }: AdminSidebarProps) {
   // Sidebar badges (listings, premium proofs, chats, team) come from one shared 60 s poller.
   const badges = useAdminBadges();
   const badgeFor = (id: string) => (id === 'marketplace' ? badges.listings : id === 'premium' ? badges.premium : id === 'messages' ? badges.chats : id === 'collaboration' ? badges.team
-    : id === 'finance' ? badges.payouts : id === 'manual-payments' ? badges.proofs : id === 'refunds' ? badges.refunds : id === 'marketing' ? badges.promotions : 0);
+    : id === 'finance' ? badges.payouts : id === 'manual-payments' ? badges.proofs : id === 'refunds' ? badges.refunds : id === 'marketing' ? badges.promotions : id === 'seller-kyc' ? badges.kyc : 0);
   /** Where a click on an item that has a badge goes: straight to the waiting items. */
   const badgeTarget = (id: string, path: string, badge: number) => {
     if (!badge) return path;

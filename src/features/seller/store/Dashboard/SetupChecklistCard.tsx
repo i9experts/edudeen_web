@@ -27,6 +27,7 @@ export function SetupChecklistCard({ checklist, storeId }: {
   const rows: Row[] = (checklist?.steps ?? []).map(s => ({
     key: `s-${s.key}`,
     label: s.label + (s.notNeeded ? ' (not needed yet)' : ''),
+    detail: s.detail,
     done: s.done,
     path: PROFILE_FIX_PATH[s.key] ?? s.path,
   }));

@@ -4,8 +4,10 @@ import type { SellerOverviewData, RevenuePoint, SellerTodaySummaryData } from '.
 import type { InventoryProduct } from './product';
 
 export interface OnboardingChecklistStep {
-  key: 'logo' | 'banner' | 'payout' | 'first_product' | 'store_page' | 'shipping';
+  key: 'logo' | 'banner' | 'payout' | 'first_product' | 'store_page' | 'shipping' | 'kyc';
   label: string;
+  /** Short second line while not done (e.g. KYC "Under review"). */
+  detail?: string;
   done: boolean;
   notNeeded?: boolean;
   progress?: { done: number; total: number };

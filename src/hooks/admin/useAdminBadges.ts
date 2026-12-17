@@ -9,8 +9,8 @@ import { subscribeLive } from '@/api/realtime';
 
 // ONE shared poller for the sidebar badges: a request per badge at most every 60 s,
 // not on every navigation, and paused while the tab is hidden.
-export interface AdminBadges { listings: number; premium: number; chats: number; team: number; payouts: number; proofs: number; refunds: number; promotions: number }
-const EMPTY: AdminBadges = { listings: 0, premium: 0, chats: 0, team: 0, payouts: 0, proofs: 0, refunds: 0, promotions: 0 };
+export interface AdminBadges { listings: number; premium: number; chats: number; team: number; payouts: number; proofs: number; refunds: number; promotions: number; kyc: number }
+const EMPTY: AdminBadges = { listings: 0, premium: 0, chats: 0, team: 0, payouts: 0, proofs: 0, refunds: 0, promotions: 0, kyc: 0 };
 const REFRESH_MS = 60_000;
 
 let state: AdminBadges = EMPTY;
@@ -45,6 +45,7 @@ async function refresh(force = false) {
       proofs: pending ? pending.paymentProofs ?? 0 : state.proofs,
       refunds: pending ? pending.refunds ?? 0 : state.refunds,
       promotions: pending ? pending.promotions ?? 0 : state.promotions,
+      kyc: pending ? pending.kyc ?? 0 : state.kyc,
     };
     emit();
   } finally {
@@ -60,7 +61,7 @@ function start() {
   document.addEventListener('visibilitychange', onVisible);
   // A new order / payment proof / payout request / listing / chat arrived: badges update at once (the 60 s poll stays as a backstop).
   unsubLive = subscribeLive(
-    ['orders', 'finance', 'catalog', 'marketplace', 'payment', 'manual-payments', 'refunds', 'promotions', 'premium', 'chat', 'chatbot', 'staff', 'collaboration', 'contact', 'returns'],
+    ['orders', 'finance', 'catalog', 'marketplace', 'payment', 'manual-payments', 'refunds', 'promotions', 'seller-kyc', 'kyc', 'premium', 'chat', 'chatbot', 'staff', 'collaboration', 'contact', 'returns'],
     () => { void refresh(true); },
   );
 }

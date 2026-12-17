@@ -780,11 +780,28 @@ function StoreReadyConfirmation({ store, paymentError, retrying, onRetry }: {
         <p className="text-[14px] text-slate leading-[1.7] mb-7 max-w-[420px] mx-auto">
           {store?.name || 'Your store'} is ready to set up — start adding products and customizing your storefront right away.{(store as { status?: string } | null)?.status === 'pending' ? ' It becomes visible to buyers once Edudeen approves it.' : ''}
         </p>
-        <MagneticButton className="block">
-          <Button variant="primary" size="lg" fullWidth onClick={() => navigate(`/store/${store?._id}/dashboard`, { replace: true })}>
-            Go to My Store Dashboard <ArrowRight size={14} className="inline align-middle ms-1" />
+        {/* Optional identity check: only withdrawals need it, so the seller can skip it and set up the store first. */}
+        <div className="text-start rounded-xl border border-bone bg-cream p-4 mb-5 max-w-[420px] mx-auto">
+          <div className="flex items-start gap-3">
+            <ShieldCheck size={22} className="text-brand-royal shrink-0 mt-[2px]" aria-hidden="true" />
+            <div className="min-w-0">
+              <p className="text-[14px] font-bold text-carbon m-0">Verify your identity to get paid</p>
+              <p className="text-[13px] text-slate leading-[1.6] mt-1 mb-0">
+                Your earnings add up from your first sale. To withdraw them, Edudeen needs to check your identity. It takes a few minutes, and you can do it now or later from your dashboard.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div className="flex flex-col gap-[10px]">
+          <MagneticButton className="block">
+            <Button variant="primary" size="lg" fullWidth onClick={() => navigate(`/store/${store?._id}/verification`, { replace: true })}>
+              Verify now <ArrowRight size={14} className="inline align-middle ms-1 rtl:rotate-180" />
+            </Button>
+          </MagneticButton>
+          <Button variant="ghost" size="md" fullWidth onClick={() => navigate(`/store/${store?._id}/dashboard`, { replace: true })}>
+            Skip for now - go to my dashboard
           </Button>
-        </MagneticButton>
+        </div>
       </div>
     </div>
   );
