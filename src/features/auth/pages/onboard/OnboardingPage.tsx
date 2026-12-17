@@ -798,7 +798,7 @@ function StoreReadyConfirmation({ store, paymentError, retrying, onRetry }: {
               Verify now <ArrowRight size={14} className="inline align-middle ms-1 rtl:rotate-180" />
             </Button>
           </MagneticButton>
-          <Button variant="ghost" size="md" fullWidth onClick={() => navigate(`/store/${store?._id}/dashboard`, { replace: true })}>
+          <Button variant="ghost" size="md" fullWidth className="min-h-[44px]" onClick={() => navigate(`/store/${store?._id}/dashboard`, { replace: true })}>
             Skip for now - go to my dashboard
           </Button>
         </div>
