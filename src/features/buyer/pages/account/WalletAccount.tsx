@@ -25,7 +25,8 @@ function TxnRow({ t }: { t: WalletTxn }) {
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-[13.5px] font-semibold text-carbon">{TYPE_LABEL[t.type] ?? 'Wallet movement'}</p>
-        {t.note && <p className="text-[12.5px] text-slate break-words">{t.note}</p>}
+        {/* Only admin-written reasons are shown; automatic notes for orders repeat the title. */}
+        {t.note && (t.type === 'admin_credit' || t.type === 'admin_debit') && <p className="text-[12.5px] text-slate break-words">{t.note}</p>}
         <p className="text-[12px] text-slate">{localeDateTime(new Date(t.createdAt))}</p>
         {t.orderId && (
           <Link to={`/account/orders/${t.orderId}`} className="text-[12px] font-semibold text-brand-royal">View order</Link>

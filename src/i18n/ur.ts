@@ -616,6 +616,7 @@ export const UR: Record<string, string> = {
   'item': 'چیز',
   'items': 'اشیاء',
   'Wishlist Preview': 'پسندیدہ کی جھلک',
+  'Saved Preview': 'محفوظ شدہ کی جھلک',
   'Wishlist is empty': 'پسندیدہ فہرست خالی ہے',
   'Save products you love and find them here.': 'پسندیدہ چیزیں محفوظ کریں، یہاں مل جائیں گی۔',
   'Save products you love and find them here anytime.': 'پسندیدہ چیزیں محفوظ کریں، کبھی بھی یہاں دیکھیں۔',

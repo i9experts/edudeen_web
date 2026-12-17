@@ -49,6 +49,17 @@ const STATUS_CONFIG: Record<OrderStatus, { label: string; icon: typeof Clock; bg
 
 // The order-level enum also has 'partially_shipped' (not in the OrderStatus
 // union) — fall back to a real label instead of crashing on an unknown key.
+const PAYMENT_TYPE_LABEL: Record<string, string> = {
+  stripe: 'Card', cash_on_delivery: 'Cash on delivery', manual_bank_transfer: 'Bank transfer', wallet: 'Paid with wallet', free: 'Free',
+};
+/** Same sentence-case wording as the order detail page (was raw lower-case text like "cash on delivery"). */
+function paymentTypeLabel(type?: string | null): string {
+  if (!type) return '';
+  if (PAYMENT_TYPE_LABEL[type]) return PAYMENT_TYPE_LABEL[type];
+  const t = type.replace(/_/g, ' ');
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
 const PARTIALLY_SHIPPED = { label: 'Partially shipped', icon: Truck, bg: '#E8F5FF', text: '#1A65A8', border: '#B3D8F7' };
 
 function StatusBadge({ status }: { status: OrderStatus }) {
@@ -381,7 +392,7 @@ function OrderCard({ order, onChanged }: { order: OrderSummary; onChanged: () =>
           <p className="text-[12px] text-slate">
             {localeDate(new Date(order.createdAt), { day: 'numeric', month: 'short', year: 'numeric' })}
             {' · '}{items.length} item{items.length !== 1 ? 's' : ''}
-            {' · '}{order.paymentType === 'wallet' ? 'Paid with wallet' : order.paymentType.replace(/_/g, ' ')}
+            {' · '}{paymentTypeLabel(order.paymentType)}
           </p>
         </div>
 

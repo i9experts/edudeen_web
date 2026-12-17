@@ -22,6 +22,7 @@ import { useNavGroups } from '@/components/layouts/AccountLayout';
 import { ReferralCard } from './ReferralCard';
 import { PickUpWhereYouLeftOff } from '@/features/buyer/components/PickUpWhereYouLeftOff';
 import { ChildrenDashboardSection } from './ChildrenDashboardSection';
+import { shortOrderId } from './orderTabs';
 
 const STATUS_COLOR: Record<OrderStatus, 'orange' | 'blue' | 'green' | 'red'> = {
   pending: 'orange', processing: 'blue', shipped: 'blue',
@@ -41,7 +42,7 @@ function RecentOrderRow({ order }: { order: OrderSummary }) {
         <Package size={14} className="text-brand-orange" />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-[12.5px] font-semibold text-charcoal truncate">{order.orderNumber}</p>
+        <p className="text-[12.5px] font-semibold text-charcoal truncate" title={order.orderNumber}>{shortOrderId(order.orderNumber)}</p>
         <p className="text-[12px] text-slate mt-[1px]">
           {localeDate(new Date(order.createdAt), { day: 'numeric', month: 'short' })} · {itemCount} item{itemCount !== 1 ? 's' : ''}
         </p>
@@ -335,7 +336,7 @@ export function AccountDashboard() {
         />
         <MetricCard
           to="/account/wishlist"
-          label="Wishlist Items"
+          label="Saved Items"
           value={wishlistCount}
           loading={wishlistLoading}
           icon={<Heart size={16} />}
@@ -397,7 +398,7 @@ export function AccountDashboard() {
           <Card padding="none">
             <div className="px-5 pt-5 pb-3 border-b border-bone">
               <PageHeader
-                title="Wishlist Preview"
+                title="Saved Preview"
                 actions={
                   <Button variant="ghost" size="sm" iconRight={<ArrowRight size={13} />} to={'/account/wishlist'}>
                     View all
