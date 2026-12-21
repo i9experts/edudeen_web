@@ -120,7 +120,8 @@ export function SellerStorefront() {
   }, [store.storeId]);
 
   useEffect(() => {
-    if (!isLoggedIn) { setFollowStatusLoaded(true); return; }
+    // Only buyer accounts can follow; a seller/admin viewing a store would just get a 403.
+    if (!isLoggedIn || TokenStorage.getUser<{ role?: string }>()?.role !== 'user') { setFollowStatusLoaded(true); return; }
     apiGetFollowStatus(store.storeId).then(res => setFollowing(res.data.following)).catch(() => {}).finally(() => setFollowStatusLoaded(true));
   }, [store.storeId, isLoggedIn]);
 

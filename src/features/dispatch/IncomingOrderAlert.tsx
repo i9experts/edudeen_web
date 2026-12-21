@@ -70,7 +70,11 @@ export function IncomingOrderAlert() {
     return () => { window.clearInterval(poll); window.clearInterval(tick); off(); navigator.serviceWorker?.removeEventListener('message', onSw); };
   }, [load]);
 
-  const queue = useMemo(() => alarmQueue(jobs), [jobs]);
+  // "Later" hides the pop-up for this order so the seller can use other pages; a small chip brings it back.
+  const [snoozed, setSnoozed] = useState<Set<string>>(() => new Set());
+  const fullQueue = useMemo(() => alarmQueue(jobs), [jobs]);
+  const queue = useMemo(() => fullQueue.filter(j => !snoozed.has(j.id)), [fullQueue, snoozed]);
+  const snoozedCount = fullQueue.length - queue.length;
   const current = queue[0] ?? null;
 
   // Ring while anything waits; stop the moment the queue is empty.
@@ -135,16 +139,23 @@ export function IncomingOrderAlert() {
   return (
     <>
       {bar}
+      {snoozedCount > 0 && !current && (
+        <button type="button" onClick={() => setSnoozed(new Set())} style={avoid ? { bottom: avoid } : undefined}
+          className="fixed z-[60] bottom-20 lg:bottom-5 left-4 lg:left-[272px] flex items-center gap-2 rounded-full bg-error text-white px-4 py-2.5 min-h-11 text-[13px] font-semibold shadow-lg border-none cursor-pointer">
+          <BellRing size={15} /> {snoozedCount} new order{snoozedCount > 1 ? 's' : ''} waiting - review
+        </button>
+      )}
       {current && storeId && (
-        <IncomingOrderModal key={current.id} job={current} storeId={storeId} waitingMore={queue.length - 1} now={now} soundOn={soundOn} onTurnOn={() => void turnOn()} onDone={load} />
+        <IncomingOrderModal key={current.id} job={current} storeId={storeId} waitingMore={queue.length - 1} now={now} soundOn={soundOn} onTurnOn={() => void turnOn()} onDone={load}
+          onLater={() => setSnoozed(prev => new Set(prev).add(current.id))} />
       )}
     </>
   );
 }
 
 /** One order's alert: Accept with a ready time, or Can't fulfil. Keyed by job, so each order starts with an empty form. */
-function IncomingOrderModal({ job: current, storeId, waitingMore, now, soundOn, onTurnOn, onDone }: {
-  job: DispatchJob; storeId: string; waitingMore: number; now: number; soundOn: boolean; onTurnOn: () => void; onDone: () => void;
+function IncomingOrderModal({ job: current, storeId, waitingMore, now, soundOn, onTurnOn, onDone, onLater }: {
+  job: DispatchJob; storeId: string; waitingMore: number; now: number; soundOn: boolean; onTurnOn: () => void; onDone: () => void; onLater: () => void;
 }) {
   const toast = useToast();
   const [preset, setPreset] = useState<ReadyPreset | null>(null);
@@ -178,8 +189,9 @@ function IncomingOrderModal({ job: current, storeId, waitingMore, now, soundOn, 
 
   const pickup = current.fulfillmentMode === 'platform';
   return (
-      <Modal title={`New order #${current.orderNumber ?? ''}`} onClose={() => { /* must answer: accept or can't fulfil */ }} mobileSheet
+      <Modal title={`New order #${current.orderNumber ?? ''}`} onClose={onLater} mobileSheet
         footer={mode === 'accept' ? <>
+          <Button variant="ghost" onClick={onLater} disabled={busy}>Later</Button>
           <Button variant="ghost" onClick={() => setMode('problem')} disabled={busy}>Can't fulfil</Button>
           <Button variant="primary" onClick={() => void accept()} loading={busy} icon={<PackageCheck size={15} />}>Accept order</Button>
         </> : <>

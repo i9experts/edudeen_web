@@ -802,7 +802,7 @@ export function ProductDetail() {
   }, [product?._id]);
 
   useEffect(() => {
-    if (!storeId || !isLoggedIn) return;
+    if (!storeId || !isLoggedIn || TokenStorage.getUser<{ role?: string }>()?.role !== 'user') return;
     apiGetFollowStatus(storeId).then(res => setFollowing(res.data.following)).catch(() => {});
   }, [storeId, isLoggedIn]);
 

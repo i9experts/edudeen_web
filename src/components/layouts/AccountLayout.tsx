@@ -2,6 +2,7 @@ import { useT } from '@/contexts/languageCtx';
 import { useState, useEffect, Suspense } from 'react';
 import { usePublicPlatformConfig } from '@/hooks/usePublicPlatformConfig';
 import { apiGetMyReferral } from '@/api/services/retention';
+import { TokenStorage } from '@/api/services/auth';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { clsx } from 'clsx';
 import {
@@ -26,6 +27,8 @@ function useReferralsEnabled(): boolean {
   const [on, setOn] = useState(false);
   useEffect(() => {
     let alive = true;
+    // Signed-out visitors and non-buyer sessions have no referral programme: skip the call (it would 401/403).
+    if (!TokenStorage.isLoggedIn() || TokenStorage.getUser<{ role?: string }>()?.role !== 'user') { referralsEnabledPromise = null; setOn(false); return; }
     referralsEnabledPromise ??= apiGetMyReferral().then(r => r.data?.enabled === true).catch(() => { referralsEnabledPromise = null; return false; });
     void referralsEnabledPromise.then(v => { if (alive) setOn(v); });
     return () => { alive = false; };
