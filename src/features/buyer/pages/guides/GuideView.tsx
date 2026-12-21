@@ -30,17 +30,20 @@ function PickCard({ p }: { p: GuidePick }) {
 /** The guide article (public page and the admin preview use the same view). */
 export function GuideView({ guide: g, preview = false }: { guide: PublicGuide; preview?: boolean }) {
   const shopAll = g.links[0]?.path ?? null;
+  const post = g.kind === 'post';
+  const base = post ? '/blog' : '/guides';
   return (
     <article className="max-w-[1180px] mx-auto">
-      <Breadcrumb className="mb-3" items={[{ label: 'Home', path: '/' }, { label: 'Guides', path: '/guides' }, { label: g.title }]} />
+      <Breadcrumb className="mb-3" items={[{ label: 'Home', path: '/' }, { label: post ? 'Blog' : 'Guides', path: base }, { label: g.title }]} />
 
       <div className="max-w-[760px]">
         <p className="text-[12px] font-bold tracking-[0.15em] uppercase text-brand-royal mb-1.5">
-          Guide{g.classRange ? ` · ${g.classRange}` : ''}
+          {post ? (g.category || 'Blog') : 'Guide'}{!post && g.classRange ? ` · ${g.classRange}` : ''}
         </p>
         <h1 className="font-serif font-normal text-[30px] md:text-[40px] leading-[1.15] text-carbon text-balance">{g.title}</h1>
+        {post && g.coverImage && <img src={imgUrl(g.coverImage, { w: 1200 })} alt={g.title} className="mt-4 w-full rounded-xl border border-bone object-cover max-h-[420px]" />}
         <p className="text-[13px] text-slate mt-2">
-          By the Edudeen team{g.updatedAt ? <> · Updated <time dateTime={g.updatedAt}>{fmtGuideDate(g.updatedAt)}</time></> : null}
+          By {post && g.authorName ? g.authorName : 'the Edudeen team'}{g.updatedAt ? <> · Updated <time dateTime={g.updatedAt}>{fmtGuideDate(g.updatedAt)}</time></> : null}
           {preview && g.status !== 'published' && <span className="ms-2 inline-block px-2 py-0.5 rounded-full bg-warning-bg text-warning text-[11.5px] font-semibold">Draft preview</span>}
         </p>
 
@@ -111,9 +114,9 @@ export function GuideView({ guide: g, preview = false }: { guide: PublicGuide; p
 
       {g.related.length > 0 && (
         <section className="mt-10 max-w-[760px]" aria-labelledby="guide-more">
-          <h2 id="guide-more" className="text-[15px] font-semibold text-carbon mb-2">More guides</h2>
+          <h2 id="guide-more" className="text-[15px] font-semibold text-carbon mb-2">{post ? 'More from the blog' : 'More guides'}</h2>
           <ul className="list-none p-0 m-0 space-y-1.5">
-            {g.related.map(r => <li key={r.slug}><Link to={`/guides/${r.slug}`} className="text-[14.5px] text-brand-orange no-underline hover:underline">{r.title}</Link></li>)}
+            {g.related.map(r => <li key={r.slug}><Link to={`${base}/${r.slug}`} className="text-[14.5px] text-brand-orange no-underline hover:underline">{r.title}</Link></li>)}
           </ul>
         </section>
       )}

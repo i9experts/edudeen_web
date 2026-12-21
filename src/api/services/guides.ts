@@ -26,10 +26,17 @@ export interface PublicGuide {
   pickTotal: number;
   links: GuideLink[];
   related: { slug: string; title: string }[];
+  kind?: 'guide' | 'post';
+  coverImage?: string | null;
+  authorName?: string | null;
+  excerpt?: string;
+  category?: string | null;
 }
-export interface GuideListItem { slug: string; title: string; summary: string; updatedAt: string | null; classRange: string | null }
+export interface GuideListItem { slug: string; title: string; summary: string; updatedAt: string | null; classRange: string | null; coverImage?: string | null; authorName?: string | null; category?: string | null; publishedAt?: string | null }
 
 export const apiGuides = () => client.get<never, { success: boolean; data: GuideListItem[] }>('/api/guides');
+export const apiBlogPosts = () => client.get<never, { success: boolean; data: GuideListItem[] }>('/api/guides', { params: { kind: 'post' } });
+export const apiBlogPost = (slug: string) => client.get<never, { success: boolean; data: PublicGuide }>(`/api/guides/${encodeURIComponent(slug)}`, { params: { kind: 'post' } });
 export const apiGuide = (slug: string) => client.get<never, { success: boolean; data: PublicGuide }>(`/api/guides/${encodeURIComponent(slug)}`);
 export const apiGuidesForBrowse = (cls: string, subject?: string | null) =>
   client.get<never, { success: boolean; data: { slug: string; title: string; summary: string }[] }>('/api/guides/for-browse', { params: { class: cls, ...(subject ? { subject } : {}) } });
@@ -57,8 +64,13 @@ export interface AdminGuide {
   words: number;
   problems: string[];
   classRange: string | null;
+  kind?: 'guide' | 'post';
+  coverImage?: string | null;
+  authorName?: string | null;
+  excerpt?: string;
+  category?: string | null;
 }
-export type GuideEdit = Partial<Pick<AdminGuide, 'slug' | 'title' | 'topic' | 'metaTitle' | 'metaDescription' | 'targetKeyword' | 'keywords' | 'intro' | 'sections' | 'faqs' | 'picks'>>;
+export type GuideEdit = Partial<Pick<AdminGuide, 'slug' | 'title' | 'topic' | 'metaTitle' | 'metaDescription' | 'targetKeyword' | 'keywords' | 'intro' | 'sections' | 'faqs' | 'picks' | 'coverImage' | 'authorName' | 'excerpt' | 'category'>> & { kind?: 'guide' | 'post' };
 
 const A = '/api/admin/seo/guides';
 export const apiAdminGuides = () => client.get<never, { success: boolean; data: { guides: AdminGuide[]; aiAvailable: boolean } }>(A);

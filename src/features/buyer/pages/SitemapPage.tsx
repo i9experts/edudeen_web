@@ -19,6 +19,8 @@ const EDUDEEN_LINKS: { label: string; to: string }[] = [
   { label: 'Edudeen Premium', to: '/premium' },
   { label: 'Sell on Edudeen', to: '/become-a-seller' },
   { label: 'About', to: '/about' },
+  { label: 'Blog', to: '/blog' },
+  { label: 'Careers', to: '/careers' },
   { label: 'Help & FAQ', to: '/faq' },
   { label: 'Contact Us', to: '/contact-us' },
 ];

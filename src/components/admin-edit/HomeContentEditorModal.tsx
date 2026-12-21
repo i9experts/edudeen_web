@@ -22,7 +22,7 @@ type Pillar = { title: string; desc: string };
 
 type EditorProps = {
   section: HomeSection;
-  /** For 'legal': privacy-policy | terms-of-service | cookie-policy | returns */
+  /** For 'legal': privacy-policy | terms-of-service | cookie-policy | returns | seller-terms | content-policy | report-violation */
   legalKey?: string;
   /** For 'legal': the built-in text to start from when the admin has not written any yet. */
   legalInitialText?: string;

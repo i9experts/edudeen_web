@@ -13,13 +13,17 @@ import {
   apiAdminGuideStarters, apiAdminGuideUnpublish, apiAdminGuideUpdate, apiAdminGuides,
   type AdminGuide, type GuideEdit, type GuideFaq, type GuidePicks, type GuideSection,
 } from '@/api/services/guides';
+import { apiUploadPublicFile } from '@/api/upload';
 import { GuideView } from '@/features/buyer/pages/guides/GuideView';
 
 const errText = (e: unknown, f: string) => (e instanceof Error ? e.message : f);
 
 /** Admin -> Guides: SEO guide pages for parents (list). */
-export function AdminGuides() {
-  usePageTitle('Guides');
+export function AdminGuides({ kind = 'guide' }: { kind?: 'guide' | 'post' }) {
+  const post = kind === 'post';
+  const base = post ? '/admin/blog' : '/admin/guides';
+  const pub = post ? '/blog' : '/guides';
+  usePageTitle(post ? 'Blog' : 'Guides');
   const navigate = useNavigate();
   const { can } = useAdminAccess();
   const canEdit = can('seo.manage');
@@ -27,51 +31,51 @@ export function AdminGuides() {
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [creating, setCreating] = useState(false);
-  const guides = list.data?.guides ?? [];
+  const guides = (list.data?.guides ?? []).filter(g => (g.kind ?? 'guide') === kind);
   const live = guides.filter(g => g.status === 'published').length;
 
   return (
     <div>
       <AdminStudioHeader
         eyebrow="Edudeen team workspace · Growth"
-        title="Guides"
-        subtitle="Helpful guide pages for parents (/guides). Google ranks pages that answer questions; each guide also shows live product picks and links to the matching class pages."
+        title={post ? 'Blog' : 'Guides'}
+        subtitle={post ? 'News and stories for the public blog (/blog). Write a post, add a cover picture, then publish.' : 'Helpful guide pages for parents (/guides). Google ranks pages that answer questions; each guide also shows live product picks and links to the matching class pages.'}
       />
       <div className={`${ADMIN_GUTTER} pt-5 pb-10 flex flex-col gap-4`}>
         <div className="flex flex-wrap items-center gap-2">
-          <p className="text-[13px] text-slate m-0">{guides.length} guides · {live} published</p>
+          <p className="text-[13px] text-slate m-0">{guides.length} {post ? 'posts' : 'guides'} · {live} published</p>
           <span className="flex-1" />
-          {live > 0 && <a href="/guides" target="_blank" rel="noreferrer" className="text-[13px] text-brand-orange inline-flex items-center gap-1">Open /guides <ExternalLink size={12} /></a>}
+          {live > 0 && <a href={pub} target="_blank" rel="noreferrer" className="text-[13px] text-brand-orange inline-flex items-center gap-1">Open {pub} <ExternalLink size={12} /></a>}
           {canEdit && (
             <>
-              <Button size="sm" variant="outline" loading={busy === 'starters'}
+              {!post && <Button size="sm" variant="outline" loading={busy === 'starters'}
                 onClick={async () => { setBusy('starters'); setMsg(null); try { const r = await apiAdminGuideStarters(); setMsg({ ok: true, text: r.data.added ? `Added ${r.data.added} starter guides as drafts. Open one and press "Write with AI".` : 'All starter guides are already here.' }); void list.refetch(); } catch (e) { setMsg({ ok: false, text: errText(e, 'Could not add them.') }); } finally { setBusy(''); } }}>
                 Add starter guides
-              </Button>
-              <Button size="sm" icon={<Plus size={14} />} onClick={() => setCreating(true)}>New guide</Button>
+              </Button>}
+              <Button size="sm" icon={<Plus size={14} />} onClick={() => setCreating(true)}>{post ? 'New post' : 'New guide'}</Button>
             </>
           )}
         </div>
         {msg && <p role={msg.ok ? 'status' : 'alert'} className={`text-[13px] m-0 ${msg.ok ? 'text-success' : 'text-error'}`}>{msg.text}</p>}
-        {list.data && !list.data.aiAvailable && <p className="text-[12.5px] text-warning m-0">AI drafting is off: the server has no ANTHROPIC_API_KEY. Guides can still be written by hand.</p>}
+        {!post && list.data && !list.data.aiAvailable && <p className="text-[12.5px] text-warning m-0">AI drafting is off: the server has no ANTHROPIC_API_KEY. Guides can still be written by hand.</p>}
 
         {list.error ? <p className="text-[13px] text-error">{list.error}</p> : (
           <div className="bg-white border border-bone rounded-xl overflow-hidden">
             {list.loading && !list.data ? <p className="px-5 py-6 text-[13px] text-slate m-0">Loading…</p> : !guides.length ? (
               <div className="px-5 py-10 text-center">
                 <FileText size={28} className="text-slate mx-auto mb-2" />
-                <p className="text-[13px] font-semibold text-carbon m-0">No guides yet</p>
-                <p className="text-[12px] text-slate mt-1 m-0">Press "Add starter guides" for the first 12 topics, then write each one with AI and review it.</p>
+                <p className="text-[13px] font-semibold text-carbon m-0">{post ? 'No posts yet' : 'No guides yet'}</p>
+                <p className="text-[12px] text-slate mt-1 m-0">{post ? 'Press "New post" to write the first one.' : 'Press "Add starter guides" for the first 12 topics, then write each one with AI and review it.'}</p>
               </div>
             ) : (
               <ul className="m-0 p-0 list-none">
                 {guides.map(g => (
                   <li key={g._id}>
-                    <Link to={`/admin/guides/${g._id}`} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-[#f0eee6] last:border-b-0 no-underline hover:bg-cream/60">
+                    <Link to={`${base}/${g._id}`} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-[#f0eee6] last:border-b-0 no-underline hover:bg-cream/60">
                       <span className="min-w-0">
                         <span className="block text-[13.5px] font-semibold text-carbon truncate">{g.title}</span>
                         <span className="block text-[12px] text-slate">
-                          /guides/{g.slug} · {g.words} words{g.classRange ? ` · ${g.classRange}` : ''}
+                          {pub}/{g.slug} · {g.words} words{g.classRange ? ` · ${g.classRange}` : ''}
                           {g.status === 'draft' && g.problems.length ? ` · ${g.problems.length} to do` : ''}
                           {g.aiDraftedAt ? ' · AI draft' : ''}
                         </span>
@@ -87,22 +91,22 @@ export function AdminGuides() {
           </div>
         )}
       </div>
-      {creating && <NewGuide onClose={() => setCreating(false)} onCreated={id => navigate(`/admin/guides/${id}`)} />}
+      {creating && <NewGuide kind={kind} onClose={() => setCreating(false)} onCreated={id => navigate(`${base}/${id}`)} />}
     </div>
   );
 }
 
-function NewGuide({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
+function NewGuide({ kind, onClose, onCreated }: { kind: 'guide' | 'post'; onClose: () => void; onCreated: (id: string) => void }) {
   const [title, setTitle] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   return (
-    <Modal mobileSheet title="New guide" width={480} onClose={onClose} footer={<>
+    <Modal mobileSheet title={kind === 'post' ? 'New post' : 'New guide'} width={480} onClose={onClose} footer={<>
       <Button variant="ghost" onClick={onClose}>Cancel</Button>
       <Button loading={busy} disabled={title.trim().length < 10}
-        onClick={async () => { setBusy(true); setError(''); try { onCreated((await apiAdminGuideCreate({ title: title.trim() })).data._id); } catch (e) { setError(errText(e, 'Could not create it.')); setBusy(false); } }}>Create</Button>
+        onClick={async () => { setBusy(true); setError(''); try { onCreated((await apiAdminGuideCreate({ title: title.trim(), kind })).data._id); } catch (e) { setError(errText(e, 'Could not create it.')); setBusy(false); } }}>Create</Button>
     </>}>
-      <Input label="Title (what parents would search)" value={title} onChange={e => setTitle(e.target.value)} placeholder="Best Urdu story books for Class 3" />
+      <Input label={kind === 'post' ? 'Post title' : 'Title (what parents would search)'} value={title} onChange={e => setTitle(e.target.value)} placeholder={kind === 'post' ? 'How we choose books for Edudeen' : 'Best Urdu story books for Class 3'} />
       {error && <p role="alert" className="text-[12px] text-error mt-2 mb-0">{error}</p>}
     </Modal>
   );
@@ -116,7 +120,10 @@ function Counter({ n, max, min }: { n: number; max: number; min?: number }) {
 }
 
 /** Admin -> Guides -> one guide: edit, AI draft, preview, publish. */
-export function AdminGuideEdit() {
+export function AdminGuideEdit({ kind = 'guide' }: { kind?: 'guide' | 'post' }) {
+  const post = kind === 'post';
+  const base = post ? '/admin/blog' : '/admin/guides';
+  const pub = post ? '/blog' : '/guides';
   const { id = '' } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { can } = useAdminAccess();
@@ -139,7 +146,7 @@ export function AdminGuideEdit() {
   const reload = async () => { setForm(null); await loaded.refetch(); };
   const save = () => run('save', async () => { await apiAdminGuideUpdate(id, pickEdit(f as AdminGuide)); await reload(); return 'Saved.'; });
 
-  if (loaded.error) return <div className={`${ADMIN_GUTTER} py-10 text-[13px] text-error`}>{loaded.error} <Link to="/admin/guides">Back to guides</Link></div>;
+  if (loaded.error) return <div className={`${ADMIN_GUTTER} py-10 text-[13px] text-error`}>{loaded.error} <Link to={base}>Back</Link></div>;
   if (!guide) return <div className={`${ADMIN_GUTTER} py-10 text-[13px] text-slate`}>Loading…</div>;
   const published = guide.status === 'published';
   const hasText = !!(guide.intro || guide.sections.length);
@@ -147,18 +154,18 @@ export function AdminGuideEdit() {
   return (
     <div>
       <div className={`${ADMIN_GUTTER} pt-5 flex flex-col gap-3`}>
-        <Link to="/admin/guides" className="text-[13px] text-slate no-underline inline-flex items-center gap-1 w-fit"><ArrowLeft size={14} /> All guides</Link>
+        <Link to={base} className="text-[13px] text-slate no-underline inline-flex items-center gap-1 w-fit"><ArrowLeft size={14} /> {post ? 'All posts' : 'All guides'}</Link>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="font-serif font-normal text-[26px] text-carbon m-0 leading-tight">{guide.title}</h1>
             <p className="text-[12.5px] text-slate m-0 mt-1">
-              /guides/{guide.slug} · {guide.words} words · updated {fmtDateTime(guide.updatedAt)}{guide.aiDraftedAt ? ` · AI draft ${fmtDateTime(guide.aiDraftedAt)}` : ''}
+              {pub}/{guide.slug} · {guide.words} words · updated {fmtDateTime(guide.updatedAt)}{guide.aiDraftedAt ? ` · AI draft ${fmtDateTime(guide.aiDraftedAt)}` : ''}
             </p>
           </div>
           <div className="flex flex-wrap gap-2 items-center">
             <Badge color={published ? 'green' : 'gray'} dot>{published ? 'Published' : 'Draft'}</Badge>
-            {published && <a href={`/guides/${guide.slug}`} target="_blank" rel="noreferrer" className="text-[13px] text-brand-orange inline-flex items-center gap-1">View live <ExternalLink size={12} /></a>}
-            {canEdit && !published && loaded.data && (
+            {published && <a href={`${pub}/${guide.slug}`} target="_blank" rel="noreferrer" className="text-[13px] text-brand-orange inline-flex items-center gap-1">View live <ExternalLink size={12} /></a>}
+            {canEdit && !post && !published && loaded.data && (
               <Button size="sm" variant="outline" icon={<Sparkles size={14} />} loading={busy === 'ai'} disabled={dirty}
                 title={dirty ? 'Save or discard your changes first' : undefined}
                 onClick={() => { if (hasText && !window.confirm('Write with AI replaces the title, Google text, short answer, sections and FAQs. Continue?')) return; void run('ai', async () => { await apiAdminGuideAiDraft(id); await reload(); setTab('preview'); return 'AI draft written. Read it carefully, fix anything wrong, then publish.'; }); }}>
@@ -192,7 +199,7 @@ export function AdminGuideEdit() {
                 <Input label="Title (the big heading)" value={f.title ?? ''} onChange={e => set({ title: e.target.value })} />
                 <div>
                   <Input label="Web address" value={f.slug ?? ''} onChange={e => set({ slug: e.target.value })} disabled={published} />
-                  <p className="m-0 mt-1 text-[11.5px] text-slate">{published ? 'Unpublish to change the address (old links would break).' : `www.edudeen.com/guides/${f.slug ?? ''}`}</p>
+                  <p className="m-0 mt-1 text-[11.5px] text-slate">{published ? 'Unpublish to change the address (old links would break).' : `www.edudeen.com${pub}/${f.slug ?? ''}`}</p>
                 </div>
                 <div className="grid sm:grid-cols-2 gap-3">
                   <Input label="Main search phrase" value={f.targetKeyword ?? ''} onChange={e => set({ targetKeyword: e.target.value })} placeholder="noorani qaida for kids" />
@@ -205,33 +212,34 @@ export function AdminGuideEdit() {
                 <div><Input label="Google title" value={f.metaTitle ?? ''} onChange={e => set({ metaTitle: e.target.value })} /><Counter n={(f.metaTitle ?? '').length} max={60} /></div>
                 <div><Textarea label="Google description" rows={2} value={f.metaDescription ?? ''} onChange={e => set({ metaDescription: e.target.value })} /><Counter n={(f.metaDescription ?? '').length} max={160} min={70} /></div>
                 <div className="rounded-lg border border-bone px-3 py-2.5 bg-white">
-                  <p className="m-0 text-[12px] text-[#4d5156]">www.edudeen.com › guides › {f.slug}</p>
+                  <p className="m-0 text-[12px] text-[#4d5156]">www.edudeen.com › {pub.slice(1)} › {f.slug}</p>
                   <p className="m-0 text-[17px] text-[#1a0dab] leading-snug truncate">{f.metaTitle || f.title}</p>
                   <p className="m-0 text-[13px] text-[#4d5156] line-clamp-2">{f.metaDescription || f.intro}</p>
                 </div>
               </Card>
 
-              <Card title="Short answer (shown first)">
+              {post && <PostFields f={f} set={set} />}
+              <Card title={post ? 'Opening paragraph' : 'Short answer (shown first)'}>
                 <Textarea rows={3} value={f.intro ?? ''} onChange={e => set({ intro: e.target.value })} placeholder="Start a child on Noorani Qaida around age 4 or 5, with 10-15 minutes a day…" />
               </Card>
 
               <SectionsEditor sections={f.sections ?? []} onChange={sections => set({ sections })} />
-              <FaqEditor faqs={f.faqs ?? []} onChange={faqs => set({ faqs })} />
+              {!post && <FaqEditor faqs={f.faqs ?? []} onChange={faqs => set({ faqs })} />}
             </div>
 
             <div className="flex flex-col gap-5 lg:sticky lg:top-4">
-              <PicksEditor picks={f.picks ?? guide.picks} onChange={picks => set({ picks })} />
-              <Card title={`Live picks (${loaded.data?.pickTotal ?? 0} products match)`}>
+              {!post && <PicksEditor picks={f.picks ?? guide.picks} onChange={picks => set({ picks })} />}
+              {!post && <Card title={`Live picks (${loaded.data?.pickTotal ?? 0} products match)`}>
                 {loaded.data?.picks.length ? (
                   <ul className="m-0 p-0 list-none flex flex-col gap-1.5 max-h-[260px] overflow-y-auto">
                     {loaded.data.picks.map(p => <li key={p.slug} className="text-[12.5px] text-carbon truncate">{p.name} <span className="text-slate">· {p.store}</span></li>)}
                   </ul>
                 ) : <p className="m-0 text-[12.5px] text-slate">No products match yet. Pick other categories or widen the classes.</p>}
                 <p className="m-0 text-[11.5px] text-slate">Saved changes to picks show here after Save.</p>
-              </Card>
+              </Card>}
               {canEdit && !published && (
                 <Button variant="ghost" size="sm" icon={<Trash2 size={14} />} className="text-error w-fit"
-                  onClick={() => { if (window.confirm('Delete this guide?')) void run('del', async () => { await apiAdminGuideDelete(id); navigate('/admin/guides'); }); }}>Delete guide</Button>
+                  onClick={() => { if (window.confirm('Delete this guide?')) void run('del', async () => { await apiAdminGuideDelete(id); navigate(base); }); }}>{post ? 'Delete post' : 'Delete guide'}</Button>
               )}
             </div>
           </fieldset>
@@ -245,7 +253,39 @@ function pickEdit(g: AdminGuide | GuideEdit): GuideEdit {
   return {
     slug: g.slug, title: g.title, topic: g.topic, metaTitle: g.metaTitle, metaDescription: g.metaDescription, targetKeyword: g.targetKeyword,
     keywords: (g.keywords ?? []).map(k => k.trim()).filter(Boolean), intro: g.intro, sections: g.sections, faqs: g.faqs, picks: g.picks,
+    coverImage: g.coverImage ?? '', authorName: g.authorName ?? '', excerpt: g.excerpt ?? '', category: g.category ?? '',
   };
+}
+
+function PostFields({ f, set }: { f: GuideEdit; set: (p: GuideEdit) => void }) {
+  const [up, setUp] = useState(false);
+  const [err, setErr] = useState('');
+  async function pickFile(file?: File) {
+    if (!file) return;
+    setUp(true); setErr('');
+    try { const r = await apiUploadPublicFile(file); set({ coverImage: r.data.url }); } catch (e) { setErr(errText(e, 'Could not upload the picture.')); } finally { setUp(false); }
+  }
+  return (
+    <Card title="Post details">
+      <div>
+        <p className="m-0 mb-1 text-[13px] text-carbon">Cover picture</p>
+        {f.coverImage && <img src={f.coverImage} alt="" className="max-h-40 rounded-lg border border-bone mb-2" />}
+        <div className="flex flex-wrap gap-2 items-center">
+          <label className="inline-flex items-center px-3 py-2 min-h-[44px] rounded-lg border border-bone text-[13px] cursor-pointer bg-white">
+            {up ? 'Uploading…' : f.coverImage ? 'Replace picture' : 'Upload picture'}
+            <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={up} onChange={e => { void pickFile(e.target.files?.[0]); e.target.value = ''; }} />
+          </label>
+          {f.coverImage && <Button size="sm" variant="ghost" onClick={() => set({ coverImage: '' })}>Remove</Button>}
+        </div>
+        {err && <p role="alert" className="m-0 mt-1 text-[12px] text-error">{err}</p>}
+      </div>
+      <div className="grid sm:grid-cols-2 gap-3">
+        <Input label="Author name (optional)" value={f.authorName ?? ''} onChange={e => set({ authorName: e.target.value })} placeholder="Edudeen team" />
+        <Input label="Category (optional)" value={f.category ?? ''} onChange={e => set({ category: e.target.value })} placeholder="News" />
+      </div>
+      <div><Textarea label="Short summary (shown on the blog list, 40-300 characters)" rows={2} value={f.excerpt ?? ''} onChange={e => set({ excerpt: e.target.value })} /><Counter n={(f.excerpt ?? '').length} max={300} min={40} /></div>
+    </Card>
+  );
 }
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {

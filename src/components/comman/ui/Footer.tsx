@@ -64,6 +64,8 @@ const FOOTER_COLUMNS: { heading: string; links: FooterLink[] }[] = [
       { label: 'Returns & refunds', path: '/returns' },
       { label: 'Contact Us',        path: '/contact-us' },
       { label: 'About',             path: '/about' },
+      { label: 'Blog',              path: '/blog' },
+      { label: 'Careers',           path: '/careers' },
     ],
   },
   {

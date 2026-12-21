@@ -1,143 +1,192 @@
 {
-    "headers":  [
-                    {
-                        "source":  "/(.*)",
-                        "headers":  [
-                                        { "key":  "X-Content-Type-Options", "value":  "nosniff" },
-                                        { "key":  "X-Frame-Options", "value":  "SAMEORIGIN" },
-                                        { "key":  "Referrer-Policy", "value":  "strict-origin-when-cross-origin" },
-                                        { "key":  "Strict-Transport-Security", "value":  "max-age=15552000; includeSubDomains" },
-                                        { "key":  "Permissions-Policy", "value":  "camera=(), microphone=(self), geolocation=(self), payment=(self)" },
-                                        { "key":  "Content-Security-Policy-Report-Only", "value":  "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://js.stripe.com https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self' https://api.edudeen.com wss://api.edudeen.com https://api.stripe.com https://res.cloudinary.com https://*.r2.cloudflarestorage.com https://*.r2.dev https://*.backblazeb2.com; frame-src https://js.stripe.com https://hooks.stripe.com https://www.youtube-nocookie.com https://player.vimeo.com https://accounts.google.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; report-uri https://api.edudeen.com/api/analytics/csp-report" }
-                                    ]
-                    },
-                    {
-                        "source":  "/ar/(.*)",
-                        "headers":  [
-                                        { "key":  "Permissions-Policy", "value":  "camera=(self), microphone=(), geolocation=(), payment=()" }
-                                    ]
-                    },
-                    {
-                        "source":  "/ar-viewer.html",
-                        "headers":  [
-                                        { "key":  "Permissions-Policy", "value":  "camera=(self), microphone=(), geolocation=(), payment=()" }
-                                    ]
-                    },
-                    {
-                        "source":  "/ar-vendor/(.*)",
-                        "headers":  [
-                                        { "key":  "Cache-Control", "value":  "public, max-age=31536000, immutable" }
-                                    ]
-                    }
-                ],
-    "rewrites":  [
-                     {
-                         "source":  "/robots.txt",
-                         "destination":  "https://api.edudeen.com/robots.txt"
-                     },
-                     {
-                         "source":  "/sitemap.xml",
-                         "destination":  "https://api.edudeen.com/sitemap.xml"
-                     },
-                     {
-                         "source":  "/sitemap-:suffix.xml",
-                         "destination":  "https://api.edudeen.com/sitemap-:suffix.xml"
-                     },
-                     {
-                         "source":  "/product/:slug",
-                         "destination":  "https://api.edudeen.com/seo-render/product/:slug",
-                         "has":  [
-                                     {
-                                         "type":  "header",
-                                         "key":  "user-agent",
-                                         "value":  ".*(Googlebot|Google-InspectionTool|AdsBot-Google|bingbot|BingPreview|DuckDuckBot|YandexBot|Baiduspider|Applebot|facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|WhatsApp|TelegramBot|Pinterestbot).*"
-                                     }
-                                 ]
-                     },
-                     {
-                         "source":  "/c/:slug",
-                         "destination":  "https://api.edudeen.com/seo-render/category/:slug",
-                         "has":  [
-                                     {
-                                         "type":  "header",
-                                         "key":  "user-agent",
-                                         "value":  ".*(Googlebot|Google-InspectionTool|AdsBot-Google|bingbot|BingPreview|DuckDuckBot|YandexBot|Baiduspider|Applebot|facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|WhatsApp|TelegramBot|Pinterestbot).*"
-                                     }
-                                 ]
-                     },
-                     {
-                         "source":  "/browse/:cls/:subject",
-                         "destination":  "https://api.edudeen.com/seo-render/browse/:cls/:subject",
-                         "has":  [
-                                     {
-                                         "type":  "header",
-                                         "key":  "user-agent",
-                                         "value":  ".*(Googlebot|Google-InspectionTool|AdsBot-Google|bingbot|BingPreview|DuckDuckBot|YandexBot|Baiduspider|Applebot|facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|WhatsApp|TelegramBot|Pinterestbot).*"
-                                     }
-                                 ]
-                     },
-                     {
-                         "source":  "/browse/:cls",
-                         "destination":  "https://api.edudeen.com/seo-render/browse/:cls",
-                         "has":  [
-                                     {
-                                         "type":  "header",
-                                         "key":  "user-agent",
-                                         "value":  ".*(Googlebot|Google-InspectionTool|AdsBot-Google|bingbot|BingPreview|DuckDuckBot|YandexBot|Baiduspider|Applebot|facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|WhatsApp|TelegramBot|Pinterestbot).*"
-                                     }
-                                 ]
-                     },
-                     {
-                         "source":  "/guides",
-                         "destination":  "https://api.edudeen.com/seo-render/guides",
-                         "has":  [
-                                     {
-                                         "type":  "header",
-                                         "key":  "user-agent",
-                                         "value":  ".*(Googlebot|Google-InspectionTool|AdsBot-Google|bingbot|BingPreview|DuckDuckBot|YandexBot|Baiduspider|Applebot|facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|WhatsApp|TelegramBot|Pinterestbot).*"
-                                     }
-                                 ]
-                     },
-                     {
-                         "source":  "/guides/:slug",
-                         "destination":  "https://api.edudeen.com/seo-render/guides/:slug",
-                         "has":  [
-                                     {
-                                         "type":  "header",
-                                         "key":  "user-agent",
-                                         "value":  ".*(Googlebot|Google-InspectionTool|AdsBot-Google|bingbot|BingPreview|DuckDuckBot|YandexBot|Baiduspider|Applebot|facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|WhatsApp|TelegramBot|Pinterestbot).*"
-                                     }
-                                 ]
-                     },
-                     {
-                         "source":  "/shop/:slug",
-                         "destination":  "https://api.edudeen.com/seo-render/store/:slug",
-                         "has":  [
-                                     {
-                                         "type":  "header",
-                                         "key":  "user-agent",
-                                         "value":  ".*(Googlebot|Google-InspectionTool|AdsBot-Google|bingbot|BingPreview|DuckDuckBot|YandexBot|Baiduspider|Applebot|facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|WhatsApp|TelegramBot|Pinterestbot).*"
-                                     }
-                                 ]
-                     },
-                     {
-                         "source":  "/:page(about|faq|contact-us|learn|premium|become-a-seller|privacy-policy|terms-of-service|cookie-policy|returns|sitemap)",
-                         "destination":  "https://api.edudeen.com/seo-render/page/:page",
-                         "has":  [
-                                     {
-                                         "type":  "header",
-                                         "key":  "user-agent",
-                                         "value":  ".*(Googlebot|Google-InspectionTool|AdsBot-Google|bingbot|BingPreview|DuckDuckBot|YandexBot|Baiduspider|Applebot|facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|WhatsApp|TelegramBot|Pinterestbot).*"
-                                     }
-                                 ]
-                     },
-                     {
-                         "source":  "/ar/:code",
-                         "destination":  "/ar-viewer.html"
-                     },
-                     {
-                         "source":  "/(.*)",
-                         "destination":  "/index.html"
-                     }
-                 ]
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=15552000; includeSubDomains"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(self), geolocation=(self), payment=(self)"
+        },
+        {
+          "key": "Content-Security-Policy-Report-Only",
+          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://js.stripe.com https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self' https://api.edudeen.com wss://api.edudeen.com https://api.stripe.com https://res.cloudinary.com https://*.r2.cloudflarestorage.com https://*.r2.dev https://*.backblazeb2.com; frame-src https://js.stripe.com https://hooks.stripe.com https://www.youtube-nocookie.com https://player.vimeo.com https://accounts.google.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; report-uri https://api.edudeen.com/api/analytics/csp-report"
+        }
+      ]
+    },
+    {
+      "source": "/ar/(.*)",
+      "headers": [
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self), microphone=(), geolocation=(), payment=()"
+        }
+      ]
+    },
+    {
+      "source": "/ar-viewer.html",
+      "headers": [
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self), microphone=(), geolocation=(), payment=()"
+        }
+      ]
+    },
+    {
+      "source": "/ar-vendor/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/robots.txt",
+      "destination": "https://api.edudeen.com/robots.txt"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "https://api.edudeen.com/sitemap.xml"
+    },
+    {
+      "source": "/sitemap-:suffix.xml",
+      "destination": "https://api.edudeen.com/sitemap-:suffix.xml"
+    },
+    {
+      "source": "/product/:slug",
+      "destination": "https://api.edudeen.com/seo-render/product/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Googlebot|Google-InspectionTool|AdsBot-Google|bingbot|BingPreview|DuckDuckBot|YandexBot|Baiduspider|Applebot|facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|WhatsApp|TelegramBot|Pinterestbot).*"
+        }
+      ]
+    },
+    {
+      "source": "/c/:slug",
+      "destination": "https://api.edudeen.com/seo-render/category/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Googlebot|Google-InspectionTool|AdsBot-Google|bingbot|BingPreview|DuckDuckBot|YandexBot|Baiduspider|Applebot|facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|WhatsApp|TelegramBot|Pinterestbot).*"
+        }
+      ]
+    },
+    {
+      "source": "/browse/:cls/:subject",
+      "destination": "https://api.edudeen.com/seo-render/browse/:cls/:subject",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Googlebot|Google-InspectionTool|AdsBot-Google|bingbot|BingPreview|DuckDuckBot|YandexBot|Baiduspider|Applebot|facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|WhatsApp|TelegramBot|Pinterestbot).*"
+        }
+      ]
+    },
+    {
+      "source": "/browse/:cls",
+      "destination": "https://api.edudeen.com/seo-render/browse/:cls",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Googlebot|Google-InspectionTool|AdsBot-Google|bingbot|BingPreview|DuckDuckBot|YandexBot|Baiduspider|Applebot|facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|WhatsApp|TelegramBot|Pinterestbot).*"
+        }
+      ]
+    },
+    {
+      "source": "/guides",
+      "destination": "https://api.edudeen.com/seo-render/guides",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Googlebot|Google-InspectionTool|AdsBot-Google|bingbot|BingPreview|DuckDuckBot|YandexBot|Baiduspider|Applebot|facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|WhatsApp|TelegramBot|Pinterestbot).*"
+        }
+      ]
+    },
+    {
+      "source": "/guides/:slug",
+      "destination": "https://api.edudeen.com/seo-render/guides/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Googlebot|Google-InspectionTool|AdsBot-Google|bingbot|BingPreview|DuckDuckBot|YandexBot|Baiduspider|Applebot|facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|WhatsApp|TelegramBot|Pinterestbot).*"
+        }
+      ]
+    },
+    {
+      "source": "/blog",
+      "destination": "https://api.edudeen.com/seo-render/blog",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Googlebot|Google-InspectionTool|AdsBot-Google|bingbot|BingPreview|DuckDuckBot|YandexBot|Baiduspider|Applebot|facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|WhatsApp|TelegramBot|Pinterestbot).*"
+        }
+      ]
+    },
+    {
+      "source": "/blog/:slug",
+      "destination": "https://api.edudeen.com/seo-render/blog/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Googlebot|Google-InspectionTool|AdsBot-Google|bingbot|BingPreview|DuckDuckBot|YandexBot|Baiduspider|Applebot|facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|WhatsApp|TelegramBot|Pinterestbot).*"
+        }
+      ]
+    },
+    {
+      "source": "/shop/:slug",
+      "destination": "https://api.edudeen.com/seo-render/store/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Googlebot|Google-InspectionTool|AdsBot-Google|bingbot|BingPreview|DuckDuckBot|YandexBot|Baiduspider|Applebot|facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|WhatsApp|TelegramBot|Pinterestbot).*"
+        }
+      ]
+    },
+    {
+      "source": "/:page(about|faq|contact-us|learn|premium|become-a-seller|privacy-policy|terms-of-service|cookie-policy|returns|sitemap|careers|seller-terms|content-policy|report-violation)",
+      "destination": "https://api.edudeen.com/seo-render/page/:page",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Googlebot|Google-InspectionTool|AdsBot-Google|bingbot|BingPreview|DuckDuckBot|YandexBot|Baiduspider|Applebot|facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|WhatsApp|TelegramBot|Pinterestbot).*"
+        }
+      ]
+    },
+    {
+      "source": "/ar/:code",
+      "destination": "/ar-viewer.html"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
 }

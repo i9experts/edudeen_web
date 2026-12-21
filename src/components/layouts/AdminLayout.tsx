@@ -93,6 +93,8 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { id: 'ai-studio',     Icon: Sparkles,        label: 'AI Studio',       path: '/admin/ai-studio'     },
   { id: 'banners',       Icon: ImageIcon,       label: 'Banners',         path: '/admin/banners'       },
   { id: 'home-cards',    Icon: LayoutGrid,      label: 'Home cards',      path: '/admin/home-cards'    },
+  { id: 'blog',          Icon: BookOpen,        label: 'Blog',            path: '/admin/blog'          },
+  { id: 'careers',       Icon: Briefcase,       label: 'Careers',         path: '/admin/careers'       },
   { id: 'faqs',          Icon: HelpCircle,      label: 'FAQs',            path: '/admin/faqs'          },
   { id: 'email-alerts',  Icon: Mail,            label: 'Email alerts',    path: '/admin/email-alerts'  },
   { id: 'testimonials',  Icon: Quote,          label: 'Testimonials',   path: '/admin/testimonials'  },
@@ -128,7 +130,7 @@ export const ADMIN_MODULES: AdminModule[] = [
   { id: 'finance',   label: 'Finance',               Icon: DollarSign,     ids: ['finance', 'monthly-payouts', 'manual-payments', 'bank-payments', 'seller-kyc', 'fx-settings'] },
   { id: 'accounting', label: 'Accounting',          Icon: Calculator,     ids: ['accounting', 'acct-journals', 'acct-reports', 'acct-stripe', 'acct-cod', 'acct-courier', 'acct-opening', 'acct-accounts', 'acct-assets', 'acct-periods', 'acct-posting'] },
   { id: 'payroll',   label: 'Payroll',               Icon: Wallet,         ids: ['my-pay', 'payroll', 'pay-profiles', 'pay-claims', 'pay-advances', 'pay-tax', 'pay-statutory', 'pay-reports'] },
-  { id: 'content',   label: 'Content',               Icon: ImageIcon,      ids: ['banners', 'home-cards', 'faqs', 'testimonials', 'announcements', 'academy', 'app-slides'] },
+  { id: 'content',   label: 'Content',               Icon: ImageIcon,      ids: ['banners', 'home-cards', 'blog', 'careers', 'faqs', 'testimonials', 'announcements', 'academy', 'app-slides'] },
   { id: 'analytics', label: 'Analytics',             Icon: BarChart3,       ids: ['analytics', 'growth'] },
   { id: 'system',    label: 'System',                Icon: Settings,       ids: ['activity-log', 'config'] },
 ];

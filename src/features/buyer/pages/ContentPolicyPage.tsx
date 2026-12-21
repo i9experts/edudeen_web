@@ -1,51 +1,53 @@
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { LegalPageLayout, type LegalSection } from '@/components/comman/ui';
 
-// Placeholder content — not reviewed legal copy. Replace with the real
-// policy (and keep "Last updated" accurate) before this page is treated as binding.
 const SECTIONS: LegalSection[] = [
   {
-    id: 'purpose',
+    id: 'overview',
     title: 'Purpose',
     body: [
-      'Edudeen is a marketplace for educational and Islamic-studies resources. This Content Policy explains what may and may not be listed, so learners, parents and teachers can trust what they find here.',
+      'Edudeen is a place for trusted learning. This policy says what may be listed and shared on Edudeen, so that families, teachers and students can use it with confidence. It applies to listings, files, courses, pictures, videos, reviews, questions and messages.',
     ],
   },
   {
     id: 'allowed',
-    title: 'What You Can List',
+    title: 'What Belongs on Edudeen',
     body: [
-      'Books, worksheets, lesson plans, courses, tutoring, Quran and Islamic-studies material, stationery and learning aids, and digital educational downloads that you own or have the right to sell.',
+      'Educational products and services: books, worksheets, past papers, notes, courses, Qaida, Quran and Islamic studies material, stationery and learning toys and tools, and similar items that suit learners.',
     ],
   },
   {
     id: 'not-allowed',
     title: 'What Is Not Allowed',
     body: [
-      'Counterfeit, pirated or copied material; illegal or dangerous items; adult, violent or hateful content; products unrelated to education.',
-      'Content that mocks, misrepresents or disrespects Islam or any other faith, or that is misleading about religious teachings.',
-      'Fake reviews, misleading claims, spam, or listings that send buyers away from Edudeen to avoid fees.',
+      'Illegal items, counterfeit or pirated copies, and anything that infringes copyright, trademark or another right. Only list work you own or have the right to sell.',
+      'Content that mocks, attacks or is disrespectful to Islam, the Quran, the Prophet (peace be upon him) or other faiths, or that spreads hatred, violence or sectarian abuse.',
+      'Adult, indecent or harmful content, or anything unsuitable for children and learners.',
+      'False, misleading or incomplete information, fake reviews, misuse of another seller\'s name or pictures, and keyword stuffing.',
+      'Phone numbers, e-mail addresses, WhatsApp or links used to take buyers away from Edudeen; personal data of other people; malware or unsafe files.',
     ],
   },
   {
-    id: 'accuracy',
-    title: 'Accuracy & Suitability',
+    id: 'quality',
+    title: 'Quality Standards',
     body: [
-      'Describe grade level, subject, language and format honestly. Material for children must be suitable for the age you state.',
+      'Use a clear title that matches the product, accurate class, subject, language, edition and format, honest pictures of the real item and a useful description. Listings that are very short, duplicated, or do not match the product may be hidden from recommendations or sent back for changes.',
     ],
   },
   {
-    id: 'enforcement',
+    id: 'reviews',
+    title: 'Reviews and Questions',
+    body: [
+      'Reviews must come from real buyers, be honest, and avoid abuse, personal details and advertising. Sellers may reply politely and may report a review that breaks these rules; our team decides.',
+    ],
+  },
+  {
+    id: 'enforce',
     title: 'How We Enforce This',
     body: [
-      'We may review listings, remove content, hold payouts, or suspend stores that break this policy. Serious or repeated violations can lead to permanent removal.',
+      'We may review a listing before or after it goes live, ask for changes, hide it, remove it, hold payouts or suspend a store. Repeated or serious breaches can end an account. If you think we made a mistake, contact us and we will look again.',
     ],
-    callout: { type: 'warning', text: 'If you see a listing that breaks this policy, use the Report a violation page so our team can review it.' },
-  },
-  {
-    id: 'contact',
-    title: 'Questions',
-    body: ['Questions about this policy can be sent through the Contact Us page.'],
+    callout: { type: 'warning', text: 'To report a listing, use the Report a Violation page.' },
   },
 ];
 
@@ -53,9 +55,10 @@ export function ContentPolicyPage() {
   usePageTitle('Content Policy');
   return (
     <LegalPageLayout
+      pageKey="content-policy"
       title="Content Policy"
       subtitle="What can and cannot be listed on Edudeen."
-      lastUpdated="November 19, 2026"
+      lastUpdated="December 21, 2026"
       sections={SECTIONS}
       relatedPages={[
         { title: 'Report a violation', description: 'Report copyright infringement or content that breaks our rules.', path: '/report-violation' },

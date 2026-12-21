@@ -186,7 +186,7 @@ export function HomeContentCard() {
         <Input label="Bottom banner button" value={about.ctaButton ?? ''} disabled={!loaded} onChange={e => setAbout({ ctaButton: e.target.value })} />
       </div>      <p className="text-[12px] font-semibold text-carbon mt-5 mb-1">Legal pages</p>
       <p className="text-[12px] text-slate mb-2">Leave blank to keep the built-in text. Start a section with a line like "## Section title", separate paragraphs with a blank line.</p>
-      {([['privacy-policy', 'Privacy Policy'], ['terms-of-service', 'Terms of Service'], ['cookie-policy', 'Cookie Policy'], ['returns', 'Returns policy']] as const).map(([key, label]) => (
+      {([['privacy-policy', 'Privacy Policy'], ['terms-of-service', 'Terms of Service'], ['cookie-policy', 'Cookie Policy'], ['returns', 'Returns policy'], ['seller-terms', 'Seller Terms'], ['content-policy', 'Content Policy'], ['report-violation', 'Report a violation']] as const).map(([key, label]) => (
         <div key={key} className="mb-3">
           <div className="grid grid-cols-1 sm:grid-cols-[1fr_180px] gap-[10px] items-end">
             <span className="text-[12px] font-medium text-charcoal">{label}</span>

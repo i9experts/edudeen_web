@@ -1,103 +1,100 @@
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { LegalPageLayout, type LegalSection } from '@/components/comman/ui';
 
-// Placeholder content — not reviewed legal copy. Replace with the real
-// terms (and keep "Last updated" accurate) before this page is treated as
-// binding.
 const SECTIONS: LegalSection[] = [
   {
-    id: 'acceptance',
-    title: 'Acceptance of Terms',
+    id: 'agreement',
+    title: 'Agreement',
     body: [
-      'These Terms of Service ("Terms") govern your access to and use of Edudeen. By creating an account, browsing the marketplace, or making a purchase, you agree to be bound by these Terms.',
-      'If you do not agree to these Terms, please do not use Edudeen.',
+      'These Terms of Service form a binding agreement between you and Edudeen when you browse, register, buy or sell on edudeen.com or our apps. Sellers also accept the Seller Terms. Please read them with our Privacy Policy, Cookie Policy, Content Policy and Returns policy.',
+      'You must be at least 18 years old, or use Edudeen under the supervision of a parent or guardian, and able to enter a contract under the law of Pakistan.',
     ],
   },
   {
-    id: 'eligibility',
-    title: 'Eligibility',
+    id: 'role',
+    title: 'What Edudeen Is',
     body: [
-      'You must be at least 18 years old, or the age of majority in your jurisdiction, to create an account and make purchases on Edudeen.',
-      'By registering, you confirm that the information you provide is accurate and that you\'ll keep it up to date.',
+      'Edudeen is a marketplace. Independent sellers list educational products and services; Edudeen provides the platform, checkout, digital delivery and support tools. Unless we say otherwise, the contract for a purchase is between you and the seller, and the seller is responsible for the product, its description and, for physical items, fulfilment.',
     ],
   },
   {
-    id: 'accounts',
-    title: 'Account Registration',
+    id: 'account',
+    title: 'Your Account',
     body: [
-      'You\'re responsible for maintaining the confidentiality of your account credentials and for all activity that occurs under your account.',
-      'Notify us immediately if you suspect unauthorized use of your account.',
+      'Give accurate information and keep your password and sign-in codes secret. You are responsible for activity on your account. Tell us at once if you think it has been used without your permission.',
+      'We may suspend or close accounts that break these terms, put others at risk or are used for fraud or abuse.',
     ],
   },
   {
-    id: 'responsibilities',
-    title: 'Buyer & Seller Responsibilities',
+    id: 'buying',
+    title: 'Buying on Edudeen',
     body: [
-      'Buyers agree to provide accurate shipping and payment information and to review a store\'s listings, policies, and reviews before purchasing.',
-      'Sellers agree to accurately describe their products, fulfill orders in a timely manner, and comply with Edudeen\'s seller policies, applicable laws, and consumer-protection requirements.',
+      'Prices are shown in the currency you choose for display; you are charged in PKR or USD as shown at checkout. Exchange rates used for display are approximate. Taxes and delivery charges, where they apply, are shown before you pay.',
+      'Payment methods may include card, bank transfer, mobile wallet, Edudeen Wallet and cash on delivery, depending on your cart and the seller. Bank transfer orders are confirmed after our team approves your proof of payment. Cash on delivery is paid to the courier or seller on delivery, per package.',
+      'An order is accepted when payment is confirmed (or, for cash on delivery, when it is placed) and we send a confirmation. We may cancel an order for pricing errors, suspected fraud or stock problems, and will refund anything you paid.',
     ],
   },
   {
-    id: 'payments',
-    title: 'Payments & Fees',
+    id: 'digital',
+    title: 'Digital Products and Courses',
     body: [
-      'Prices are set by individual sellers and displayed in the currency shown at checkout. Edudeen may charge sellers a platform fee or commission on completed sales, as described in seller-facing pricing.',
-      'Payments are processed through our third-party payment providers; by making a purchase you agree to their applicable terms as well.',
+      'Digital products are delivered online to your Library. A licence lets you use the product for the purpose stated on the listing; you may not copy, resell, share or publish it. Files may be marked with your name and order details. Online courses give access for the period shown on the listing.',
     ],
-    callout: { type: 'info', text: 'Payments are processed through our third-party payment providers; by making a purchase you agree to their applicable terms as well.' },
   },
   {
     id: 'returns',
-    title: 'Returns, Refunds & Cancellations',
+    title: 'Returns and Refunds',
     body: [
-      'Return and refund eligibility depends on the specific store\'s policy and the product type (physical or digital) — check the listing or store page for details.',
-      'Digital products are generally non-refundable once accessed or downloaded, except where required by law or expressly stated otherwise.',
-    ],
-    callout: { type: 'warning', text: 'Digital products are generally non-refundable once accessed or downloaded, except where required by law or expressly stated otherwise.' },
-  },
-  {
-    id: 'intellectual-property',
-    title: 'Intellectual Property',
-    body: [
-      'The Edudeen name, logo, and platform design are the property of Edudeen and may not be used without permission.',
-      'Sellers retain ownership of their own product content (images, descriptions, digital files) but grant Edudeen a license to display and distribute it for the purpose of operating the marketplace.',
+      'Our Returns policy explains when you can ask for a refund. In summary: a digital product can be refunded only if you have not downloaded or opened it; a physical product can be returned after delivery if it is damaged, wrong, incomplete or not as described. Sellers decide requests within the time shown, and Edudeen may step in. Refunds go back to the original payment method or to your Edudeen Wallet.',
     ],
   },
   {
-    id: 'prohibited-conduct',
-    title: 'Prohibited Conduct',
+    id: 'premium',
+    title: 'Edudeen Premium',
     body: [
-      'You may not use Edudeen to list counterfeit, illegal, or infringing goods, to defraud buyers or sellers, or to circumvent platform fees or safety features.',
-      'We reserve the right to suspend or terminate accounts that violate these Terms or engage in abusive, fraudulent, or unlawful behavior.',
+      'Premium is an optional paid membership with member prices and perks for the period you buy. Its benefits and price are shown on the Premium page and may change for future periods. A membership does not renew unless you buy it again.',
+    ],
+  },
+  {
+    id: 'conduct',
+    title: 'Acceptable Use',
+    body: [
+      'Do not break the law, infringe others\' rights, upload harmful files, post false reviews, harass others, try to bypass our security or fees, scrape the site, or use Edudeen in a way that harms learners. Content must follow our Content Policy, including respect for Islam and other faiths.',
+    ],
+  },
+  {
+    id: 'content',
+    title: 'Reviews, Messages and Your Content',
+    body: [
+      'You own what you post. You give Edudeen a non-exclusive licence to show and use it to run and promote the platform. We may remove content that breaks our rules.',
+    ],
+  },
+  {
+    id: 'ip',
+    title: 'Our Property',
+    body: [
+      'The Edudeen name, logo, design and software belong to Edudeen or its licensors. You may not copy or use them without permission.',
     ],
   },
   {
     id: 'liability',
-    title: 'Limitation of Liability',
+    title: 'Limits of Responsibility',
     body: [
-      'Edudeen provides the marketplace platform "as is." To the fullest extent permitted by law, Edudeen is not liable for indirect, incidental, or consequential damages arising from your use of the platform, or from transactions between buyers and sellers.',
-    ],
-    callout: { type: 'warning', text: 'Edudeen provides the marketplace platform "as is." To the fullest extent permitted by law, Edudeen is not liable for indirect, incidental, or consequential damages arising from your use of the platform, or from transactions between buyers and sellers.' },
-  },
-  {
-    id: 'termination',
-    title: 'Termination',
-    body: [
-      'You may close your account at any time from your account settings. We may suspend or terminate access to Edudeen for violations of these Terms, with or without notice, depending on severity.',
+      'We work to keep Edudeen available and accurate but provide it "as is". To the extent the law allows, Edudeen is not liable for indirect or consequential losses, or for what sellers sell, and our total liability for a claim is limited to the amount you paid for the order concerned. Nothing here limits rights you have under consumer law that cannot be excluded.',
     ],
   },
   {
-    id: 'governing-law',
-    title: 'Governing Law',
+    id: 'law',
+    title: 'Governing Law and Disputes',
     body: [
-      'These Terms are governed by the laws of the jurisdiction in which Edudeen is registered, without regard to conflict-of-law principles, unless otherwise required by applicable local consumer-protection law.',
+      'These terms are governed by the laws of Pakistan. Please contact us first so we can try to resolve a problem; if we cannot, the courts of Pakistan have jurisdiction.',
     ],
   },
   {
-    id: 'contact',
-    title: 'Contact Us',
+    id: 'changes',
+    title: 'Changes and Contact',
     body: [
-      'Questions about these Terms can be directed to our support team through the Help Center or Contact Us page.',
+      'We may update these terms. Continued use after a change means you accept it. For questions, use the Contact Us page or write to support@edudeen.com.',
     ],
   },
 ];
@@ -109,7 +106,7 @@ export function TermsOfServicePage() {
       pageKey="terms-of-service"
       title="Terms of Service"
       subtitle="The rules and guidelines for using Edudeen as a buyer or seller."
-      lastUpdated="July 24, 2026"
+      lastUpdated="December 21, 2026"
       sections={SECTIONS}
       relatedPages={[
         { title: 'Privacy Policy', description: 'How Edudeen collects, uses, and protects your information.', path: '/privacy-policy' },

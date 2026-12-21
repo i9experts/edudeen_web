@@ -68,6 +68,10 @@ const ContactUsPage = lazy(() => import('@/features/buyer/pages/ContactUsPage').
 const AboutPage = lazy(() => import('@/features/buyer/pages/AboutPage').then(m => ({ default: m.AboutPage })));
 const GuidePage = lazy(() => import('@/features/buyer/pages/guides/GuidePages').then(m => ({ default: m.GuidePage })));
 const GuidesIndexPage = lazy(() => import('@/features/buyer/pages/guides/GuidePages').then(m => ({ default: m.GuidesIndexPage })));
+const BlogIndexPage = lazy(() => import('@/features/buyer/pages/guides/GuidePages').then(m => ({ default: m.BlogIndexPage })));
+const BlogPostPage = lazy(() => import('@/features/buyer/pages/guides/GuidePages').then(m => ({ default: m.BlogPostPage })));
+const CareersPage = lazy(() => import('@/features/buyer/pages/CareersPage').then(m => ({ default: m.CareersPage })));
+const CareerJobPage = lazy(() => import('@/features/buyer/pages/CareersPage').then(m => ({ default: m.CareerJobPage })));
 const ProductsOverviewPage = lazy(() => import('@/features/buyer/pages/products/ProductsOverviewPage').then(m => ({ default: m.ProductsOverviewPage })));
 const PlatformProductPage = lazy(() => import('@/features/buyer/pages/products/PlatformProductPage').then(m => ({ default: m.PlatformProductPage })));
 const SolutionsOverviewPage = lazy(() => import('@/features/buyer/pages/solutions/SolutionsOverviewPage').then(m => ({ default: m.SolutionsOverviewPage })));
@@ -238,6 +242,7 @@ const AdminMyPay           = lazy(() => named(import('@/features/admin/pages/pay
 const AdminStatutoryPayments  = lazy(() => named(import('@/features/admin/pages/payroll/AdminStatutoryPayments'),  'AdminStatutoryPayments'));
 const AdminStatutoryStatement = lazy(() => named(import('@/features/admin/pages/payroll/AdminStatutoryStatement'), 'AdminStatutoryStatement'));
 const AdminAcademy       = lazy(() => named(import('@/features/admin/pages/AdminAcademy'),                      'AdminAcademy'));
+const AdminCareers        = lazy(() => named(import('@/features/admin/pages/careers/AdminCareers'), 'AdminCareers'));
 const AdminHomeCards      = lazy(() => named(import('@/features/admin/pages/AdminHomeCards'),                     'AdminHomeCards'));
 const AdminBanners       = lazy(() => named(import('@/features/admin/pages/AdminBanners'),                       'AdminBanners'));
 const AdminFaqs          = lazy(() => named(import('@/features/admin/pages/AdminFaqs'),                          'AdminFaqs'));
@@ -400,6 +405,10 @@ const mainRouter = createBrowserRouter([
           // SEO guide pages (Admin -> Guides).
           { path: 'guides',          element: <GuidesIndexPage /> },
           { path: 'guides/:slug',    element: <GuidePage /> },
+          { path: 'blog',            element: <BlogIndexPage /> },
+          { path: 'blog/:slug',      element: <BlogPostPage /> },
+          { path: 'careers',         element: <CareersPage /> },
+          { path: 'careers/:slug',   element: <CareerJobPage /> },
           // Grade and subject landing pages (/learn/primary-school/mathematics).
           { path: 'learn',           element: <FeatureMaintenance feature="learn" variant="page"><LearnHubPage /></FeatureMaintenance> },
           { path: 'learn/:level/:subject?', element: <FeatureMaintenance feature="learn" variant="page"><LearnLevelPage /></FeatureMaintenance> },
@@ -623,6 +632,9 @@ const mainRouter = createBrowserRouter([
           { path: 'seo',          element: <RequireRole role="admin"><AdminSEO /></RequireRole> },
           { path: 'guides',       element: <RequirePermission nav="guides"><RequireRole role="admin"><AdminGuides /></RequireRole></RequirePermission> },
           { path: 'guides/:id',   element: <RequirePermission nav="guides"><RequireRole role="admin"><AdminGuideEdit /></RequireRole></RequirePermission> },
+          { path: 'blog',         element: <RequirePermission nav="blog"><RequireRole role="admin"><AdminGuides kind="post" /></RequireRole></RequirePermission> },
+          { path: 'blog/:id',     element: <RequirePermission nav="blog"><RequireRole role="admin"><AdminGuideEdit kind="post" /></RequireRole></RequirePermission> },
+          { path: 'careers',      element: <RequirePermission nav="careers"><RequireRole role="admin"><AdminCareers /></RequireRole></RequirePermission> },
           { path: 'seo/integrations/callback', element: <RequirePermission nav="seo"><RequireRole role="admin"><AdminSeoCallback /></RequireRole></RequirePermission> },
           { path: 'ai-studio',    element: <RequirePermission nav="ai-studio"><RequireRole role="admin"><AdminAiStudio /></RequireRole></RequirePermission> },
         ],
