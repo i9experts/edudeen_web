@@ -5,6 +5,7 @@ import { Check, SlidersHorizontal, Star, X } from 'lucide-react';
 import type { CategoryNode } from '@/api/services/categories';
 import { useCurrencyPreference } from '@/contexts/CurrencyPreferenceContext';
 import { currencyDecimals, currencySymbolOf, formatPrice } from '@/utils/formatPrice';
+import { FILE_TYPES, RESOURCE_TYPES } from '@/constants/resourceTypes';
 
 /** Sentinel for "no upper price limit". */
 export const PRICE_NO_MAX = 1_000_000_000;
@@ -14,9 +15,12 @@ export interface MarketplaceFilters {
   type: string[];
   minRating: number | null;
   onSale: boolean;
+  /** Optional: when present (even empty) the drawer offers the Resource type / File type groups. */
+  resourceType?: string[];
+  fileType?: string[];
 }
 
-export const EMPTY_FILTERS: MarketplaceFilters = { priceRange: [0, PRICE_NO_MAX], type: [], minRating: null, onSale: false };
+export const EMPTY_FILTERS: MarketplaceFilters = { priceRange: [0, PRICE_NO_MAX], type: [], minRating: null, onSale: false, resourceType: [], fileType: [] };
 
 /** Values are what the pages store in `filters.type`; labels are what the buyer reads. */
 export const ITEM_TYPES = [
@@ -186,13 +190,17 @@ export function FiltersDrawer({
 
   const setType = (t: string | null) => onChange({ ...filters, type: t ? [t] : [] });
   const selectedType = filters.type.length === 1 ? filters.type[0] : null;
+  const toggleIn = (key: 'resourceType' | 'fileType', v: string) => {
+    const cur = filters[key] ?? [];
+    onChange({ ...filters, [key]: cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v] });
+  };
   const applyCustom = () => {
     const lo = toBase(Math.max(0, Number(low) || 0));
     const hi = Number(high) > 0 ? toBase(Number(high)) : PRICE_NO_MAX;
     onChange({ ...filters, priceRange: lo <= hi ? [lo, hi] : [hi, lo] });
   };
 
-  const activeCount = (anyPrice ? 0 : 1) + filters.type.length + (filters.minRating ? 1 : 0) + (filters.onSale ? 1 : 0) + (selectedCategory ? 1 : 0) + extraActiveCount;
+  const activeCount = (anyPrice ? 0 : 1) + filters.type.length + (filters.resourceType?.length ?? 0) + (filters.fileType?.length ?? 0) + (filters.minRating ? 1 : 0) + (filters.onSale ? 1 : 0) + (selectedCategory ? 1 : 0) + extraActiveCount;
 
   return (
     <>
@@ -249,6 +257,21 @@ export function FiltersDrawer({
               <RadioRow key={t.value} name="f-type" label={t.label} checked={selectedType === t.value} onChange={() => setType(t.value)} />
             ))}
           </Section>
+
+          {filters.resourceType && (
+            <Section title="Resource type">
+              {RESOURCE_TYPES.map(r => (
+                <CheckRow key={r.value} label={r.label} checked={filters.resourceType!.includes(r.value)} onChange={() => toggleIn('resourceType', r.value)} />
+              ))}
+            </Section>
+          )}
+          {filters.fileType && (
+            <Section title="File type">
+              {FILE_TYPES.map(r => (
+                <CheckRow key={r.value} label={r.label} checked={filters.fileType!.includes(r.value)} onChange={() => toggleIn('fileType', r.value)} />
+              ))}
+            </Section>
+          )}
 
           <Section title={`Price (${currencySymbolOf(dispCur)})`} hint="Before delivery and other fees">
             <RadioRow

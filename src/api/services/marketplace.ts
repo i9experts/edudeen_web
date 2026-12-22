@@ -149,6 +149,8 @@ export interface MarketplaceProduct {
   seriesOrder?:      number | null;
   /** Optional chapter / unit the resource covers. */
   unit?:             string | null;
+  /** Optional kind of resource (digital); null/absent on old products. */
+  resourceType?:     string | null;
   /** Product page only: in the top sellers AND 10+ sold. */
   isBestseller?:     boolean;
   /** 'flat' = plain photo card (toys etc.); anything else = book-cover look. */
@@ -228,9 +230,13 @@ export function apiGetAllProducts(
   minPrice?: number, maxPrice?: number, minRating?: number, sortBy?: MarketplaceSortBy,
   format?: 'course',
   classValue?: string,
+  resourceType?: string,
+  fileType?: string,
 ) {
   const params = new URLSearchParams({ page: String(page), limit: String(limit) });
   if (format) params.set('format', format);
+  if (resourceType) params.set('resourceType', resourceType);
+  if (fileType) params.set('fileType', fileType);
   if (classValue) params.set('class', classValue);
   if (categoryId) params.set('id', categoryId);
   if (productType) params.set('productType', productType);
@@ -268,6 +274,9 @@ export interface BrowseParams {
   featured?:      boolean;
   /** Online course listings only. */
   format?:        'course';
+  /** Comma list of resource types (worksheet, lesson, ...) / file-type groups (pdf, word, ...). */
+  resourceType?:  string;
+  fileType?:      string;
   page?:          number;
   /** Server caps this at 50. */
   limit?:         number;
@@ -294,6 +303,8 @@ export function apiBrowseProducts(p: BrowseParams) {
   if (p.classValue) params.set('class', p.classValue);
   if (p.featured) params.set('featured', '1');
   if (p.format) params.set('format', p.format);
+  if (p.resourceType) params.set('resourceType', p.resourceType);
+  if (p.fileType) params.set('fileType', p.fileType);
   if (p.exact) params.set('exact', '1');
   return client.get<never, ProductsByCategoryResponse>(
     `${ENDPOINTS.MARKETPLACE.PRODUCTS_BY_CATEGORY}?${params.toString()}`,

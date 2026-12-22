@@ -553,6 +553,27 @@ export function apiGetFollowStatus(storeId: string) {
   return client.get<never, ApiResponse<FollowStatusData>>(ENDPOINTS.STORE.FOLLOW_STATUS(storeId));
 }
 
+export interface FollowingStore {
+  storeId: string;
+  name: string;
+  slug: string | null;
+  logo: string | null;
+  tagline: string | null;
+  productCount: number;
+  followedAt: string | null;
+  latestProduct: { name: string; slug: string | null; image: string | null; createdAt: string | null } | null;
+}
+
+export interface FollowingStoresData {
+  items: FollowingStore[];
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+}
+
+/** GET /api/store/following  (buyer: stores I follow, newest follow first) */
+export function apiGetFollowingStores(page = 1, limit = 12) {
+  return client.get<never, ApiResponse<FollowingStoresData>>(`${ENDPOINTS.STORE.FOLLOWING}?page=${page}&limit=${limit}`);
+}
+
 /** GET /api/store/:storeId/followers  (seller only) */
 export function apiGetStoreFollowers(storeId: string, page = 1, limit = 20) {
   return client.get<never, ApiResponse<FollowersData>>(

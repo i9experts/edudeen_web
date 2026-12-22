@@ -119,6 +119,7 @@ export const ENDPOINTS = {
     REVIEW:  (id: string) => `/api/admin/moderation/${id}/review`,
     APPROVE: (id: string) => `/api/admin/moderation/${id}/approve`,
     REMOVE:  (id: string) => `/api/admin/moderation/${id}/remove`,
+    HIDE_LISTING: (id: string) => `/api/admin/moderation/${id}/hide-listing`,
   },
 
   // ── AUTH ───────────────────────────────────────────────────────────────────
@@ -203,6 +204,7 @@ export const ENDPOINTS = {
     FOLLOW: (storeId: string) => `/api/store/${storeId}/follow`,
     FOLLOW_STATUS: (storeId: string) => `/api/store/${storeId}/follow-status`,
     FOLLOWERS: (storeId: string) => `/api/store/${storeId}/followers`,
+    FOLLOWING: '/api/store/following',
 
     // Customers (staff-facing — only people who ordered from this store)
     CUSTOMERS: {

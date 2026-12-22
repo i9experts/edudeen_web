@@ -13,7 +13,7 @@ const SECTIONS: LegalSection[] = [
     id: 'how',
     title: 'How to Report',
     body: [
-      'Email support@edudeen.com with the subject "Report a violation" and include:',
+      'The quickest way: open the resource page and press "Report this resource" under the buy box. You can also email support@edudeen.com with the subject "Report a violation" and include:',
       '1. The link to the listing or store.',
       '2. What the problem is (copyright, counterfeit, content that is disrespectful or unsuitable, other).',
       '3. For copyright claims: who owns the work, and proof or a link to the original.',

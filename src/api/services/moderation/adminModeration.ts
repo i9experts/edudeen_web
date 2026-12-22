@@ -39,6 +39,9 @@ export interface ModerationReportRow {
   riskLevel: RiskLevel;
   itemLabel: string;
   sellerName: string | null;
+  /** Listing reports: public product slug + current status (for the link and the Hide button). */
+  listingSlug?: string | null;
+  listingStatus?: string | null;
   createdAt: string;
 }
 
@@ -68,6 +71,11 @@ export function apiMarkReportReviewed(id: string) {
 
 export function apiApproveReport(id: string, note?: string) {
   return client.patch<never, ApiResponse<null>>(ENDPOINTS.MODERATION.APPROVE(id), note ? { note } : {});
+}
+
+/** Listing reports only: unpublishes the listing (existing admin unpublish) and closes the report. */
+export function apiHideReportedListing(id: string, note?: string) {
+  return client.patch<never, ApiResponse<null>>(ENDPOINTS.MODERATION.HIDE_LISTING(id), note ? { note } : {});
 }
 
 export function apiRemoveReportTarget(id: string, note?: string) {

@@ -5,6 +5,7 @@ import { BINDINGS, CURRICULA, LICENSE_LABEL, PRODUCT_LANGUAGES, type Binding, ty
 import { CLASS_LEVELS, classIndex } from '@/constants/classLevels';
 import { COVER_STYLES, suggestCoverStyle, type CoverStyle } from '@/constants/coverStyle';
 import { IMAGE_FITS, type ImageFit } from '@/constants/imageFit';
+import { RESOURCE_TYPES } from '@/constants/resourceTypes';
 
 // Seller product-form fields that make a listing findable by teachers and
 // parents: exam board, age range, a free sample, extra files and
@@ -13,7 +14,7 @@ import { IMAGE_FITS, type ImageFit } from '@/constants/imageFit';
 const inp = 'w-full px-3 py-[9px] text-[13px] border border-bone rounded-lg outline-none text-charcoal bg-white focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/10';
 const lbl = 'block text-[12.5px] font-semibold text-charcoal mb-1.5';
 
-export interface LearningValue { curricula: string[]; ageMin: string; ageMax: string; classFrom: string; classTo: string; coverStyle?: '' | CoverStyle; imageFit?: ImageFit; language?: '' | ProductLanguage; author?: string; publisher?: string; edition?: string; pages?: string; isbn?: string; binding?: '' | Binding; series?: string; seriesOrder?: string; unit?: string; bookType?: '' | BookType; originalTitle?: string; originalAuthor?: string; translator?: string; commentator?: string }
+export interface LearningValue { curricula: string[]; ageMin: string; ageMax: string; classFrom: string; classTo: string; coverStyle?: '' | CoverStyle; imageFit?: ImageFit; language?: '' | ProductLanguage; author?: string; publisher?: string; edition?: string; pages?: string; isbn?: string; binding?: '' | Binding; series?: string; seriesOrder?: string; unit?: string; resourceType?: string; bookType?: '' | BookType; originalTitle?: string; originalAuthor?: string; translator?: string; commentator?: string }
 export type BookType = 'original' | 'translation' | 'commentary' | 'summary';
 export const BOOK_TYPES: { value: BookType; label: string }[] = [
   { value: 'original', label: 'Original book' },
@@ -119,6 +120,7 @@ export function learningPayload(v: LearningValue) {
     translator: (v.translator ?? '').trim() || null,
     commentator: (v.commentator ?? '').trim() || null,
     unit: (v.unit ?? '').trim() || null,
+    resourceType: v.resourceType || null,
     series: (v.series ?? '').trim() || null,
     seriesOrder: (v.seriesOrder ?? '').trim() === '' ? null : Number(v.seriesOrder),
     curricula: v.curricula,
@@ -189,7 +191,7 @@ export function SeriesSelect({ id, value, options, settingsHref, onChange }: { i
   );
 }
 
-export function LearningFields({ value, onChange, classRequired = false, classWarning = null, bookCategory = false, seriesOptions, seriesSettingsHref, showSeries = false }: { value: LearningValue; onChange: (v: LearningValue) => void; /** Store's series names for the dropdown. */ seriesOptions?: string[]; /** Link to the Store settings card where series are added. */ seriesSettingsHref?: string; /** Always show the Series block (physical products). It also shows for books and when the product already has a series. */ showSeries?: boolean; /** Digital products need a class range to be published. */ classRequired?: boolean; /** Non-blocking message when the title and the class range disagree. */ classWarning?: string | null; /** Book categories only: the book-details block is shown for these (or when a value already exists). */ bookCategory?: boolean }) {
+export function LearningFields({ value, onChange, classRequired = false, classWarning = null, bookCategory = false, seriesOptions, seriesSettingsHref, showSeries = false, showResourceType = false }: { /** Digital products only: optional "Resource type" select (browse filter). */ showResourceType?: boolean; value: LearningValue; onChange: (v: LearningValue) => void; /** Store's series names for the dropdown. */ seriesOptions?: string[]; /** Link to the Store settings card where series are added. */ seriesSettingsHref?: string; /** Always show the Series block (physical products). It also shows for books and when the product already has a series. */ showSeries?: boolean; /** Digital products need a class range to be published. */ classRequired?: boolean; /** Non-blocking message when the title and the class range disagree. */ classWarning?: string | null; /** Book categories only: the book-details block is shown for these (or when a value already exists). */ bookCategory?: boolean }) {
   const showBook = bookCategory || value.coverStyle === 'book' || hasBookDetails(value);
   const showSeriesBlock = showSeries || showBook || !!(value.series ?? '').trim();
   const isbnMsg = isbnError(value.isbn);
@@ -250,6 +252,14 @@ export function LearningFields({ value, onChange, classRequired = false, classWa
         </select>
         <p className="text-[12px] text-slate mt-1.5">Optional. Shown to buyers on the product page.</p>
       </div>
+      {(showResourceType || !!value.resourceType) && <div>
+        <label htmlFor="lf-resource-type" className={lbl}>Resource type</label>
+        <select id="lf-resource-type" value={value.resourceType ?? ''} onChange={e => onChange({ ...value, resourceType: e.target.value })} className={clsx(inp, 'max-w-[320px]')}>
+          <option value="">Not stated</option>
+          {RESOURCE_TYPES.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
+        </select>
+        <p className="text-[12px] text-slate mt-1.5">Optional. Buyers can filter by it (worksheet, lesson, assessment...).</p>
+      </div>}
       <div>
         <label htmlFor="lf-unit" className={lbl}>Chapter / unit</label>
         <input id="lf-unit" type="text" maxLength={UNIT_MAX} placeholder="e.g. Unit 3: Fractions" value={value.unit ?? ''}

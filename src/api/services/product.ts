@@ -67,6 +67,7 @@ export interface LearningMetaInput {
   series?:    string | null;
   seriesOrder?: number | null;
   unit?:      string | null;
+  resourceType?: string | null;
   classFrom?: string | null;
   classTo?:   string | null;
   coverStyle?: 'book' | 'flat' | null;
@@ -161,6 +162,7 @@ export interface StoreProduct {
   series?:           string | null;
   seriesOrder?:      number | null;
   unit?:             string | null;
+  resourceType?:     string | null;
   coverStyle?:      'book' | 'flat' | null;
   imageFit?:         'cover' | 'contain' | null;
   classFrom?:        string | null;

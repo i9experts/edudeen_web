@@ -341,7 +341,7 @@ function HomeLanding() {
 
   const pageFilterCount = (subject ? 1 : 0) + (level ? 1 : 0) + (language ? 1 : 0) + (freeOnly ? 1 : 0) + (sort !== 'featured' ? 1 : 0);
   const drawerFilterCount =
-    (sameRange(filters.priceRange, EMPTY_FILTERS.priceRange) ? 0 : 1) + filters.type.length + (filters.minRating ? 1 : 0) + (filters.onSale ? 1 : 0);
+    (sameRange(filters.priceRange, EMPTY_FILTERS.priceRange) ? 0 : 1) + filters.type.length + (filters.resourceType?.length ?? 0) + (filters.fileType?.length ?? 0) + (filters.minRating ? 1 : 0) + (filters.onSale ? 1 : 0);
   const hasFilters = pageFilterCount + drawerFilterCount > 0 || !!campaignId;
 
   // ── Grid ↔ "By collection". Plain browsing defaults to rows; any search, filter or sort shows the grid. ──
@@ -366,6 +366,8 @@ function HomeLanding() {
     !searchQ,
     format || undefined,
     level || undefined,
+    filters.resourceType?.length ? filters.resourceType.join(',') : undefined,
+    filters.fileType?.length ? filters.fileType.join(',') : undefined,
   );
 
   const narrowed = useMemo(() => {
@@ -384,6 +386,7 @@ function HomeLanding() {
         const price = defaultVariant(p)?.price ?? 0;
         const kind = normalizeProductType(p.productType ?? p.type);
         if (format && p.deliveryFormat !== format) return false;
+        if (filters.resourceType?.length && !filters.resourceType.includes(p.resourceType ?? '')) return false;
         if (level && !coversClass(p, level)) return false;
         if (itemType && kind !== itemType) return false;
         if (freeOnly ? price > 0 : (price < minP || price > maxP)) return false;

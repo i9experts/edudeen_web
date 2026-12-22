@@ -6,6 +6,7 @@ import {
   apiMarkReportReviewed,
   apiApproveReport,
   apiRemoveReportTarget,
+  apiHideReportedListing,
   type ModerationQuery,
 } from '@/api/services/moderation/adminModeration';
 
@@ -63,5 +64,19 @@ export function useModerationActions() {
     }
   }, []);
 
-  return { markReviewed, approve, remove, processingId, error };
+  const hideListing = useCallback(async (id: string, note?: string) => {
+    setProcessingId(id);
+    setError('');
+    try {
+      await apiHideReportedListing(id, note);
+      return true;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to hide the listing.');
+      return false;
+    } finally {
+      setProcessingId(null);
+    }
+  }, []);
+
+  return { markReviewed, approve, remove, hideListing, processingId, error };
 }

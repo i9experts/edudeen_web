@@ -109,6 +109,7 @@ const OrderInvoice         = lazy(() => named(import('@/features/buyer/pages/acc
 const LearnHubPage         = lazy(() => named(import('@/features/buyer/pages/LearnPages'),                     'LearnHubPage'));
 const LearnLevelPage       = lazy(() => named(import('@/features/buyer/pages/LearnPages'),                     'LearnLevelPage'));
 const AccountWallet        = lazy(() => named(import('@/features/buyer/pages/account/WalletAccount'),           'WalletAccount'));
+const AccountFollowing     = lazy(() => named(import('@/features/buyer/pages/account/FollowingStores'),         'FollowingStores'));
 const AccountPremium       = lazy(() => named(import('@/features/buyer/pages/account/PremiumAccount'),          'PremiumAccount'));
 const PremiumLanding        = lazy(() => named(import('@/features/buyer/pages/PremiumPage'),                     'PremiumPage'));
 const AccountChildren      = lazy(() => named(import('@/features/buyer/pages/account/MyChildren'),             'MyChildren'));
@@ -366,6 +367,7 @@ const mainRouter = createBrowserRouter([
               { path: 'premium',       element: <AccountPremium /> },
               { path: 'wallet',        element: <AccountWallet /> },
               { path: 'wishlist',      element: <FeatureMaintenance feature="cart"><AccountWishlist /></FeatureMaintenance> },
+              { path: 'following',     element: <FeatureMaintenance feature="stores"><AccountFollowing /></FeatureMaintenance> },
               { path: 'reviews',       element: <FeatureMaintenance feature="reviews"><AccountReviews /></FeatureMaintenance> },
               { path: 'payments',      element: <AccountPayments /> },
               { path: 'profile',       element: <AccountProfile /> },

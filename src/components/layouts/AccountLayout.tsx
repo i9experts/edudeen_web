@@ -6,7 +6,7 @@ import { TokenStorage } from '@/api/services/auth';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { clsx } from 'clsx';
 import {
-  LayoutDashboard, ShoppingBag, Heart, Star, Baby,
+  LayoutDashboard, ShoppingBag, Heart, Star, Baby, Store,
   MessageSquare, Landmark, Download,
   User, Shield, MapPin, Bell, Crown, Undo2, Gift, Wallet,
   ChevronLeft, PanelLeftClose, PanelLeftOpen, type LucideIcon,
@@ -70,6 +70,7 @@ export function useNavGroups(): NavGroup[] {
         { id: 'returns',  label: t('Returns & refunds'),  Icon: Undo2,       path: 'returns' },
         { id: 'downloads', label: t('My Library'), Icon: Download,  path: 'downloads' },
         { id: 'wishlist', label: t('Saved'), Icon: Heart,       path: 'wishlist', badge: wishlistCount },
+        { id: 'following', label: t('Following'), Icon: Store,      path: 'following' },
         { id: 'reviews',  label: t('Reviews'),  Icon: Star,        path: 'reviews' },
         ...(bankTransferOn ? [{ id: 'payments', label: t('Bank Transfers'), Icon: Landmark, path: 'payments' }] : []),
       ],
@@ -265,7 +266,7 @@ function MobileTopBar({ label, isRoot, onBack }: { label: string; isRoot: boolea
 
 const ACCOUNT_TITLES: Record<string, string> = {
   dashboard: 'My Dashboard', orders: 'My Orders', returns: 'Returns & refunds', downloads: 'My Library',
-  wishlist: 'Saved Items', reviews: 'My Reviews', payments: 'Bank Transfers', messages: 'Messages',
+  wishlist: 'Saved Items', following: 'Stores I follow', reviews: 'My Reviews', payments: 'Bank Transfers', messages: 'Messages',
   notifications: 'Notifications', profile: 'My Profile', security: 'Login & Security',
   addresses: 'My Addresses', children: 'My Children', premium: 'Edudeen Premium', wallet: 'Wallet', referrals: 'Refer & Earn',
 };

@@ -63,6 +63,7 @@ import { responseTimeLabel, returnSummary } from '@/utils/sellerTrust';
 const ProductReviewsSection = lazyWithRetry(() => import('./ProductReviews').then(m => ({ default: m.ProductReviewsSection })));
 import { ProductQuestions } from '@/features/buyer/components/ProductQuestions';
 import { BundleOffer } from '@/features/buyer/components/BundleOffer';
+import { ReportResourceButton } from '@/features/buyer/components/ReportResourceButton';
 import { AlsoInBundleLine } from '@/features/buyer/components/AlsoInBundleLine';
 import { BuyTogetherPicker, type PickerItem } from '@/features/buyer/components/BuyTogetherPicker';
 import { CourseInfo } from '@/features/buyer/components/CourseInfo';
@@ -1377,6 +1378,7 @@ export function ProductDetail() {
                         {t('Ask the seller a question')}
                       </button>
                     )}
+                    {product?._id && <ReportResourceButton productId={product._id} />}
                   </div>
 
                   {/* Trust row */}

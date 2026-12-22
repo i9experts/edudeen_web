@@ -36,6 +36,15 @@ const RISK_OPTIONS = [
   { value: 'low', label: 'Low' },
 ];
 
+/** Readable names for the buyer "Report this resource" reason codes (older reports keep their own text). */
+const PRODUCT_REASON_LABEL: Record<string, string> = {
+  copyright: 'Copyright',
+  wrong_content: 'Wrong content',
+  offensive: 'Offensive or unsuitable',
+  spam: 'Spam or misleading',
+  other: 'Other',
+};
+
 function RiskBadge({ risk }: { risk: RiskLevel }) {
   const r = RISK[risk];
   return <Badge color={r.color} size="sm"><r.Icon size={10} /> {r.label}</Badge>;
@@ -72,9 +81,18 @@ function ReviewMediaThumbs({ media }: { media?: ModerationReportRow['reviewMedia
 function ReportDetailModal({ report, onClose, onDone, onRemove }: {
   report: ModerationReportRow; onClose: () => void; onDone: (msg: string) => void; onRemove: (note: string) => void;
 }) {
-  const { approve, markReviewed, processingId, error } = useModerationActions();
-  const [busy, setBusy] = useState<'approve' | 'review' | null>(null);
+  const { approve, markReviewed, hideListing, processingId, error } = useModerationActions();
+  const [busy, setBusy] = useState<'approve' | 'review' | 'hide' | null>(null);
   const [note, setNote] = useState('');
+  const [confirmHide, setConfirmHide] = useState(false);
+  const canHide = report.targetType === 'listing' && (report.listingStatus === 'active' || report.listingStatus === 'scheduled');
+
+  async function handleHide() {
+    setBusy('hide');
+    const ok = await hideListing(report._id, note.trim() || undefined);
+    setBusy(null);
+    if (ok) onDone('Listing hidden and report closed');
+  }
 
   async function handleApprove() {
     setBusy('approve');
@@ -104,6 +122,11 @@ function ReportDetailModal({ report, onClose, onDone, onRemove }: {
         <Button variant="secondary" onClick={handleApprove} loading={busy === 'approve'} disabled={working}>
           {report.targetType === 'review' ? 'Dismiss report' : 'Approve — No Action'}
         </Button>
+        {canHide && (
+          confirmHide
+            ? <Button variant="danger" onClick={handleHide} loading={busy === 'hide'} disabled={working}>Confirm hide listing</Button>
+            : <Button variant="outline" onClick={() => setConfirmHide(true)} disabled={working}>Hide listing</Button>
+        )}
         <Button variant="danger" onClick={() => onRemove(note.trim())} disabled={working}>
           {report.targetType === 'seller' ? 'Suspend' : report.targetType === 'review' ? 'Remove review' : 'Remove'}
         </Button>
@@ -117,11 +140,26 @@ function ReportDetailModal({ report, onClose, onDone, onRemove }: {
         <div>
           <p className="text-[13px] font-semibold text-charcoal">{report.itemLabel}</p>
           {report.sellerName && <p className="text-[12px] text-slate">Seller: {report.sellerName}</p>}
+          {report.targetType === 'listing' && report.listingSlug && (
+            <Link to={`/product/${report.listingSlug}`} target="_blank" className="text-[13px] text-brand-royal underline">Open the product page{report.listingStatus ? ` (${report.listingStatus})` : ''}</Link>
+          )}
         </div>
         <div>
           <p className="text-[12px] font-medium text-graphite mb-1">Reason</p>
-          <p className="text-[13px] text-charcoal">{report.reason}</p>
+          <p className="text-[13px] text-charcoal">{PRODUCT_REASON_LABEL[report.reason] ?? report.reason}</p>
         </div>
+        {canHide && (
+          <>
+            <p className="text-[12px] text-slate bg-cream border border-bone rounded-md px-2.5 py-2">
+              Hide listing takes the product off the marketplace (the seller can reactivate it) and closes this report. The note below is the reason that is logged.
+            </p>
+            <label className="flex flex-col gap-1">
+              <span className="text-[12px] font-medium text-graphite">Note (optional)</span>
+              <textarea value={note} onChange={e => setNote(e.target.value.slice(0, 300))} rows={2} maxLength={300}
+                className="w-full border border-bone rounded-lg px-3 py-2 text-[13px] text-charcoal outline-none box-border resize-y" />
+            </label>
+          </>
+        )}
         {report.details && (
           <div>
             <p className="text-[12px] font-medium text-graphite mb-1">Details</p>
@@ -211,7 +249,7 @@ export function AdminModeration() {
     { key: 'targetType', header: 'Type', render: (r) => <Badge color={TYPE_COLOR[r.targetType]} size="sm">{TYPE_LABEL[r.targetType]}</Badge> },
     { key: 'itemLabel', header: 'Item', render: (r) => <p className="text-[13px] font-medium text-charcoal max-w-[180px] truncate m-0">{r.itemLabel}</p> },
     { key: 'sellerName', header: 'Seller', render: (r) => <span className="text-[13px] text-graphite whitespace-nowrap">{r.sellerName ?? '—'}</span> },
-    { key: 'reason', header: 'Reason', render: (r) => <span className="text-[13px] text-graphite max-w-[200px] block truncate">{r.reason}</span> },
+    { key: 'reason', header: 'Reason', render: (r) => <span className="text-[13px] text-graphite max-w-[200px] block truncate">{PRODUCT_REASON_LABEL[r.reason] ?? r.reason}</span> },
     { key: 'riskLevel', header: 'Risk', render: (r) => <RiskBadge risk={r.riskLevel} /> },
     { key: 'createdAt', header: 'Reported', render: (r) => <span className="text-[13px] text-slate whitespace-nowrap">{formatDate(r.createdAt)}</span> },
     {
