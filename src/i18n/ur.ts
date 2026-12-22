@@ -1205,6 +1205,7 @@ export const UR: Record<string, string> = {
   'Missing pages or parts': 'صفحات یا حصے غائب',
   'Printing error': 'پرنٹنگ کی غلطی',
   'Wrong edition or class': 'غلط ایڈیشن یا جماعت',
+  'Chapter / unit': 'باب / یونٹ',
   'Not as described': 'بیان کے مطابق نہیں',
   'Digital file is not working': 'ڈیجیٹل فائل کام نہیں کر رہی',
   'Item received back': 'آئٹم واپس موصول ہو گیا',

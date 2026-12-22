@@ -17,6 +17,7 @@ export function getNotificationIcon(type: string, size: number = 14) {
   if (t.includes('follower')) return <UserPlus size={size} className="text-[#1a65a8]" />;
   if (t.includes('payment')) return <CreditCard size={size} className="text-brand-orange" />;
   if (t.includes('wishlist') || t.includes('cart') || t.includes('coupon') || t.includes('referral')) return <Tag size={size} className="text-[#c2255c]" />;
+  if (t.includes('new_product')) return <Sparkles size={size} className="text-[#d98e04]" />;   // before 'store': store_new_product (a store you follow added something)
   if (t.includes('store') || t.includes('listing') || t.includes('product_published') || t.includes('product_scheduled')) return <ShieldCheck size={size} className="text-brand-green" />;
   if (t.includes('question') || t.includes('quote') || t.includes('support')) return <HelpCircle size={size} className="text-[#1a65a8]" />;
   if (t.includes('order')) return <Package size={size} className="text-brand-orange" />;

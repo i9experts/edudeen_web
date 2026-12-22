@@ -17,7 +17,7 @@ function durationText(totalMinutes: number): string {
   return h ? `${h}h` : `${m}m`;
 }
 
-export function ProductFacts({ product, subject, className = 'mb-6' }: { product: Pick<MarketplaceProduct, 'classFrom' | 'classTo' | 'language' | 'author' | 'originalAuthor' | 'commentator' | 'translator' | 'publisher' | 'edition' | 'pages' | 'isbn' | 'binding' | 'digital' | 'courseSummary' | 'deliveryFormat' | 'type'>; subject?: string | null; className?: string }) {
+export function ProductFacts({ product, subject, className = 'mb-6' }: { product: Pick<MarketplaceProduct, 'classFrom' | 'classTo' | 'unit' | 'language' | 'author' | 'originalAuthor' | 'commentator' | 'translator' | 'publisher' | 'edition' | 'pages' | 'isbn' | 'binding' | 'digital' | 'courseSummary' | 'deliveryFormat' | 'type'>; subject?: string | null; className?: string }) {
   const t = useT();
   const isDigital = product.type === 'digital';
   const isCourse = isDigital && product.deliveryFormat === 'course';
@@ -26,6 +26,7 @@ export function ProductFacts({ product, subject, className = 'mb-6' }: { product
   const cls = classRangeLabel(product.classFrom, product.classTo);
   if (cls) facts.push({ label: t('Class'), value: cls });
   if (subject) facts.push({ label: t('Subject'), value: subject });
+  if (product.unit?.trim()) facts.push({ label: t('Chapter / unit'), value: product.unit.trim() });
 
   if (isCourse) {
     const s = product.courseSummary;

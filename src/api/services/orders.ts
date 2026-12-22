@@ -201,15 +201,6 @@ export interface SellerReturnItem {
 
 /** `q` = order number / item name / buyer name or email (server-side, list only — stats stay store-wide). 10 per page. */
 export interface SellerReturnsParams { storeId?: string; status?: string; page?: number; q?: string }
-interface SellerReturnsResponse {
-  success: boolean;
-  data: {
-    stats: { openRequests: number; returnRate: string; totalRefunded: number };
-    pagination: { page: number; limit: number; totalPages: number; total: number };
-    returns: SellerReturnItem[];
-  };
-}
-
 export interface ReturnActionPayload {
   storeId:      string;
   itemIds:      string[];
@@ -354,11 +345,6 @@ export function apiReportNotReceived(orderId: string, payload: { storeId?: strin
 /** POST /api/orders/return-request/:orderId — buyer requests a return on delivered items */
 export function apiRequestReturn(orderId: string, payload: ReturnRequestPayload) {
   return client.post<never, ReturnRequestResponse>(ENDPOINTS.ORDERS.RETURN_REQUEST(orderId), payload);
-}
-
-/** GET /api/orders/returns — seller's paginated return requests across their store(s) */
-export function apiGetSellerReturns(params?: SellerReturnsParams) {
-  return client.get<never, SellerReturnsResponse>(ENDPOINTS.ORDERS.SELLER_RETURNS, { params });
 }
 
 /** One row of the merged seller returns list (item return OR item refund request). */

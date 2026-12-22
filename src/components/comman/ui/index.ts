@@ -109,7 +109,6 @@ export { Footer }                            from './Footer';
 
 export { AppDownloadBanner, PhoneShell, StatusBar } from './AppDownloadBanner';
 
-export { ClosingCtaBanner }                   from './ClosingCtaBanner';
 
 
 export { SignInPreview }                      from './SignInPreview';

@@ -13,7 +13,7 @@ import { IMAGE_FITS, type ImageFit } from '@/constants/imageFit';
 const inp = 'w-full px-3 py-[9px] text-[13px] border border-bone rounded-lg outline-none text-charcoal bg-white focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/10';
 const lbl = 'block text-[12.5px] font-semibold text-charcoal mb-1.5';
 
-export interface LearningValue { curricula: string[]; ageMin: string; ageMax: string; classFrom: string; classTo: string; coverStyle?: '' | CoverStyle; imageFit?: ImageFit; language?: '' | ProductLanguage; author?: string; publisher?: string; edition?: string; pages?: string; isbn?: string; binding?: '' | Binding; series?: string; seriesOrder?: string; bookType?: '' | BookType; originalTitle?: string; originalAuthor?: string; translator?: string; commentator?: string }
+export interface LearningValue { curricula: string[]; ageMin: string; ageMax: string; classFrom: string; classTo: string; coverStyle?: '' | CoverStyle; imageFit?: ImageFit; language?: '' | ProductLanguage; author?: string; publisher?: string; edition?: string; pages?: string; isbn?: string; binding?: '' | Binding; series?: string; seriesOrder?: string; unit?: string; bookType?: '' | BookType; originalTitle?: string; originalAuthor?: string; translator?: string; commentator?: string }
 export type BookType = 'original' | 'translation' | 'commentary' | 'summary';
 export const BOOK_TYPES: { value: BookType; label: string }[] = [
   { value: 'original', label: 'Original book' },
@@ -27,6 +27,8 @@ export const EMPTY_LEARNING: LearningValue = { curricula: [], ageMin: '', ageMax
 /** Same limits as the API (`BOOK_DETAIL_LIMITS`, `BOOK_PAGES_MAX`). */
 export const BOOK_DETAIL_LIMITS = { author: 120, publisher: 120, edition: 60 } as const;
 export const BOOK_PAGES_MAX = Number.MAX_SAFE_INTEGER; // no practical limit
+/** Same limit as the API (`unit`, product-input.util). */
+export const UNIT_MAX = 80;
 
 /** Same ISBN-10 / ISBN-13 checksum as the API (`isValidIsbn`). Input may have hyphens or spaces. */
 export function isbnError(raw: string | undefined): string | null {
@@ -116,6 +118,7 @@ export function learningPayload(v: LearningValue) {
     originalAuthor: (v.originalAuthor ?? '').trim() || null,
     translator: (v.translator ?? '').trim() || null,
     commentator: (v.commentator ?? '').trim() || null,
+    unit: (v.unit ?? '').trim() || null,
     series: (v.series ?? '').trim() || null,
     seriesOrder: (v.seriesOrder ?? '').trim() === '' ? null : Number(v.seriesOrder),
     curricula: v.curricula,
@@ -153,6 +156,7 @@ export function learningError(v: LearningValue): string | null {
     if ((v[k] ?? '').trim().length > BOOK_VERSION_LIMITS[k]) return `${VERSION_LABEL[k]} can be at most ${BOOK_VERSION_LIMITS[k]} characters.`;
   }
   const versionMsg = bookVersionError(v); if (versionMsg) return versionMsg;
+  if ((v.unit ?? '').trim().length > UNIT_MAX) return `Chapter / unit can be at most ${UNIT_MAX} characters.`;
   if ((v.series ?? '').trim().length > 80) return 'Series name can be at most 80 characters.';
   const so = (v.seriesOrder ?? '').trim();
   if (so !== '' && (!Number.isInteger(Number(so)) || Number(so) < 1 || Number(so) > 999)) return 'Series position must be a whole number from 1 to 999.';
@@ -245,6 +249,12 @@ export function LearningFields({ value, onChange, classRequired = false, classWa
           {PRODUCT_LANGUAGES.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
         </select>
         <p className="text-[12px] text-slate mt-1.5">Optional. Shown to buyers on the product page.</p>
+      </div>
+      <div>
+        <label htmlFor="lf-unit" className={lbl}>Chapter / unit</label>
+        <input id="lf-unit" type="text" maxLength={UNIT_MAX} placeholder="e.g. Unit 3: Fractions" value={value.unit ?? ''}
+          onChange={e => onChange({ ...value, unit: e.target.value })} className={clsx(inp, 'max-w-[360px]')} />
+        <p className="text-[12px] text-slate mt-1.5">Optional. The chapter or unit of the textbook this resource covers. Teachers can find it by searching this.</p>
       </div>
       {showBook && <div>
         <span className={lbl}>Book details</span>

@@ -147,6 +147,8 @@ export interface MarketplaceProduct {
   /** Optional series name + position (same store); the product page lists the series in a table. */
   series?:           string | null;
   seriesOrder?:      number | null;
+  /** Optional chapter / unit the resource covers. */
+  unit?:             string | null;
   /** Product page only: in the top sellers AND 10+ sold. */
   isBestseller?:     boolean;
   /** 'flat' = plain photo card (toys etc.); anything else = book-cover look. */
@@ -396,9 +398,4 @@ export function apiGetRecommended(opts: { signedIn: boolean; viewedSlugs?: strin
     return client.get<never, Res>(`/api/products/recommended?limit=${limit}${q}`);
   }
   return client.post<never, Res>(`/api/products/recommended?limit=${limit}`, { viewedIds: (opts.viewedSlugs ?? []).slice(0, 20), class: opts.classValue });
-}
-
-/** GET /api/products/free-resources: free downloads (`freeKind: 'free'`) then paid products that offer a free sample (`'sample'`). */
-export function apiGetFreeResources(limit = 10) {
-  return client.get<never, { success: boolean; data: { products: (MarketplaceProduct & { freeKind?: 'free' | 'sample' })[] } }>(`/api/products/free-resources?limit=${limit}`);
 }
