@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { Link, useNavigate } from 'react-router-dom';
-import { Download, Clock, Star, Search, LibraryBig, PlayCircle, Mail, Loader2, Ban, CalendarX2 } from 'lucide-react';
+import { ClipboardList, Download, Clock, Star, Search, LibraryBig, PlayCircle, Mail, Loader2, Ban, CalendarX2 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { ProductCoverFallback } from '@/components/comman/marketplace/ProductCoverFallback';
 import { Card, EmptyState, SkeletonBox, PageHeader, Button } from '@/components/comman/ui';
@@ -320,6 +320,11 @@ export function Downloads() {
                           <div className="flex flex-col items-start gap-2">
                             {item.deliveryFormat === 'course' && <CourseActions item={item} course={courses.get(item.productId)} />}
                             {(item.deliveryFormat === 'download' || !item.deliveryFormat || item.fileCount > 0) && <DigitalFileDownloads orderId={item.orderId} productId={item.productId} />}
+                            {item.hasPractice && item.deliveryFormat !== 'course' && (
+                              <Link to={`/practice/${item.slug ?? item.productId}`} className="inline-flex items-center gap-1.5 min-h-[44px] rounded-lg border border-brand-royal px-3 text-[12.5px] font-bold text-brand-royal no-underline hover:bg-[#eaf2f8]">
+                                <ClipboardList size={13} /> Practice
+                              </Link>
+                            )}
                             {item.deliveryFormat !== 'course' && item.fileCount > 0 && <ResendLink orderId={item.orderId} productId={item.productId} />}
                           </div>
                         ) : (

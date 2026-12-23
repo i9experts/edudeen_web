@@ -35,6 +35,7 @@ import {
   useLeaveGuard, useWizard, type WizardIssue,
 } from './ProductWizard';
 import { ProductFormSteps } from './ProductFormSteps';
+import { EMPTY_PRACTICE, practiceFromProduct, practiceError, practicePayload } from './PracticeBuilder';
 import CourseBuilder, { type CourseBuilderStatus } from './CourseBuilder';
 import { EMPTY_VARIANTS, comboKey, stateFromVariants, variantsError, type VariantsState } from './variantUtils';
 const blankPhys: PhysForm = {
@@ -55,6 +56,7 @@ const blankDig: DigForm = {
   pdfStampingEnabled: false, licenseType: 'personal' as LicenseType,
   buyerDeliveryMessage: '',
   previewEnabled: false,
+  practice: EMPTY_PRACTICE,
 };
 
 // A listing waiting for review (or sent back) shows as "Active": saving it
@@ -99,6 +101,7 @@ function digFromEntry(p: StoreProduct, v: ProductVariant): DigForm {
     licenseType: (d?.licenseType as LicenseType) ?? 'personal',
     buyerDeliveryMessage: d?.buyerDeliveryMessage ?? '',
     previewEnabled: d?.preview?.enabled ?? false,
+    practice: practiceFromProduct(p),
   };
 }
 
@@ -245,6 +248,7 @@ export default function StoreEditProduct() {
             ...f,
             files: fresh.files,
             sampleFile: fresh.sampleFile,
+            practice: fresh.practice,
             tiers: EMPTY_TIERS.map(t => {
               const v = priceFor(t.license === 'school' ? 'Whole school' : 'One classroom');
               return v ? { ...t, enabled: true, price: String(v.price) } : t;
@@ -313,6 +317,10 @@ export default function StoreEditProduct() {
     const tErr0 = !cur.name.trim() ? 'Add a product title' : cur.name.trim() !== originalName.current.trim() ? titleFormError(cur.name) : null;
     if (tErr0) out.push({ step: 0, message: tErr0, fieldId: 'ap-name' });
     if (isDigitalFamily && delivery.format === 'download' && cur.status !== 'draft' && !dig.sampleFile && (!wasLive || hadSample.current)) out.push({ step: 1, message: 'Upload a free sample', fieldId: 'fld-sample' });
+    if (isDigitalFamily && delivery.format === 'download') {
+      const pErr = practiceError(dig.practice);
+      if (pErr) out.push({ step: 1, message: pErr, fieldId: 'fld-practice' });
+    }
     const descErr = descriptionError(cur.description);
     if (descErr) out.push({ step: 0, message: descErr, fieldId: 'ap-desc' });
     if (variantsOn) {
@@ -359,7 +367,7 @@ export default function StoreEditProduct() {
     }
     return out;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, cur, pType, phys.stock, phys.shippingWeight, phys.pkgL, phys.pkgW, phys.pkgH,store?.baseCurrency, dig.sampleFile, dig.tiers, delivery, learning, attrDefs, attributeValues, premiumPct, premiumOptOut, campaignIds, premiumTerms, storePremiumPct, offerFlags, courseBuilderLive, courseStatus, variants]);
+  }, [loaded, cur, pType, phys.stock, phys.shippingWeight, phys.pkgL, phys.pkgW, phys.pkgH,store?.baseCurrency, dig.sampleFile, dig.practice, dig.tiers, delivery, learning, attrDefs, attributeValues, premiumPct, premiumOptOut, campaignIds, premiumTerms, storePremiumPct, offerFlags, courseBuilderLive, courseStatus, variants]);
 
   const wiz = useWizard(issues, 'Edit', [0, 1, 2, 3, 4, 5, 6], steps);
 
@@ -490,6 +498,7 @@ export default function StoreEditProduct() {
           ...learningPayload(delivery.format === 'download' ? learning : { ...learning, coverStyle: learning.coverStyle || 'book' }),
           ...deliveryPayload(delivery),
           licenseTiers: dig.licenseType !== 'commercial' ? tiersPayload(dig.tiers.filter(t => t.license !== dig.licenseType)) : [],
+          ...(delivery.format === 'download' ? { practice: practicePayload(dig.practice, 'edit') } : {}),
           digital: { files, downloadLimit: dig.downloadLimit, linkExpiryDays: dig.linkExpiryDays ? Number(dig.linkExpiryDays) : null, pdfStampingEnabled: dig.pdfStampingEnabled, licenseType: dig.licenseType, buyerDeliveryMessage: dig.buyerDeliveryMessage, preview: { enabled: delivery.format === 'download' && files.length > 0 && dig.previewEnabled, sourceFileIndex: 0 }, sampleFile: dig.sampleFile ? toFile(dig.sampleFile) : null },
         });
         const note = reviewNoticeText(res); if (note) toast.info(note);
@@ -547,6 +556,7 @@ export default function StoreEditProduct() {
     { label: 'Description', value: cur.description ? `${cur.description.length} characters` : 'None yet (recommended)', step: 0 },
     { label: 'Photos', value: cur.images.length ? `${cur.images.length} added` : issues.some(i => i.fieldId === 'fld-photos') ? 'Missing (required to publish)' : 'None yet (optional for a draft)', step: 1, ok: cur.images.length > 0 || !issues.some(i => i.fieldId === 'fld-photos') },
     ...(isDigitalFamily ? [{ label: 'Files', value: dig.files.length ? `${dig.files.length} uploaded` : 'None', step: 1 }] : []),
+    ...(isDigitalFamily && delivery.format === 'download' && dig.practice.questions.length ? [{ label: 'Online practice', value: `${dig.practice.questions.length} question${dig.practice.questions.length === 1 ? '' : 's'}`, step: 1, ok: !practiceError(dig.practice) }] : []),
     { label: 'Price', value: String(cur.price).trim() === '' ? 'Missing' : `${currencySymbol} ${cur.price}${cur.compareAtPrice ? ` (was ${currencySymbol} ${cur.compareAtPrice})` : ''}`, step: 2, ok: String(cur.price).trim() !== '' },
     ...(pType === 'physical' ? [{ label: 'Stock', value: phys.stock === '' ? 'Not set' : phys.stock, step: 2 }] : []),
     { label: 'Category', value: [rootCategory?.name, subName].filter(Boolean).join(' › ') || 'Not chosen', step: 3 },

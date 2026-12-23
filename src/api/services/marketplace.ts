@@ -115,6 +115,8 @@ export interface MarketplaceProduct {
   /** Pictures the seller added inside the description (Description tab on the product page). */
   descriptionImages?: string[];
   samplePages?: string[];
+  /** Online practice: present only when the product has questions. */
+  practice?: { count: number; previewCount: number };
   /** Optional product video: played in the product page gallery (cards always show a picture). */
   video?:            { url: string; posterUrl: string | null; frontFirst: boolean } | null;
   productType?:      'physical' | 'digital';

@@ -7,6 +7,7 @@ import type { StoreData } from '@/api/services/store';
 import type { AttributeDefinition } from '@/api/services/attributes';
 import { ProductPhotosUploader } from './ProductPhotosUploader';
 import { ProductVideoField } from './ProductVideoField';
+import { PracticeBuilder } from './PracticeBuilder';
 import {
   LearningFields, CoverStyleField, ImageFitField, LicenseTiersField, DeliverableFilesField, SampleFileField,
   type LearningValue,
@@ -226,6 +227,12 @@ export function ProductFormSteps(p: ProductFormStepsProps) {
         {isDigitalFamily && p.delivery.format === 'download' && (
           <Block id="fld-sample" title="Free sample" need="required" hint="Required to publish — drafts can be saved without it.">
             <SampleFileField value={dig.sampleFile} onChange={v => sd('sampleFile', v)} />
+          </Block>
+        )}
+
+        {isDigitalFamily && p.delivery.format === 'download' && (
+          <Block id="fld-practice" title="Online practice (optional)" need="optional" hint="Add questions buyers answer on Edudeen and get marked at once. Up to 30 questions; the first few can be a free preview.">
+            <PracticeBuilder value={dig.practice} onChange={v => sd('practice', v)} storeId={p.storeId} description={dig.description} />
           </Block>
         )}
       </StepPanel>

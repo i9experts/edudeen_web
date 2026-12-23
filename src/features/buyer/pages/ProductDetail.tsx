@@ -1306,6 +1306,21 @@ export function ProductDetail() {
                       )}
                     </div>
                   )}
+                  {isDigital && !isCourse && !!product.practice && product.practice.count > 0 && (ownedItem || product.practice.previewCount > 0) && (
+                    <div className="rounded-xl border border-bone bg-cream/60 px-4 py-3 mb-3">
+                      <p className="flex items-center gap-2 text-[13px] font-semibold text-carbon m-0">
+                        <ClipboardList size={14} className="text-brand-orange shrink-0" /> {t('Online practice included')}
+                      </p>
+                      <p className="text-[12.5px] text-slate mt-1 mb-2">
+                        {ownedItem
+                          ? <>{product.practice.count} <span>{t('questions to practise, marked instantly.')}</span></>
+                          : <>{product.practice.count} <span>{t('questions to practise.')}</span> {product.practice.previewCount} <span>{t('are free to try.')}</span></>}
+                      </p>
+                      <Link to={`/practice/${product.slug ?? product._id}`} className="inline-flex min-h-[44px] items-center justify-center w-full rounded-lg border border-brand-royal px-3 text-[13.5px] font-semibold text-brand-royal no-underline hover:bg-brand-pale-orange">
+                        {ownedItem ? t('Start practice') : t('Try free preview')}
+                      </Link>
+                    </div>
+                  )}
                   {!isDigital && stock > 0 && (
                     <div className="flex items-center justify-between mb-4">
                       <span className="text-[12px] font-semibold text-charcoal">Quantity</span>

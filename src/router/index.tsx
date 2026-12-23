@@ -171,6 +171,7 @@ const AdminShelves       = lazy(() => named(import('@/features/admin/pages/Admin
 const AdminLearningPaths = lazy(() => named(import('@/features/admin/pages/AdminLearningPaths'), 'AdminLearningPaths'));
 const SharedWishlistPage = lazy(() => named(import('@/features/buyer/pages/SharedWishlistPage'), 'SharedWishlistPage'));
 const LearningPathsIndexPage = lazy(() => named(import('@/features/buyer/pages/LearningPathPages'), 'LearningPathsIndexPage'));
+const PracticePage       = lazy(() => named(import('@/features/buyer/pages/PracticePage'), 'PracticePage'));
 const LearningPathPage   = lazy(() => named(import('@/features/buyer/pages/LearningPathPages'), 'LearningPathPage'));
 import { ActAsLocked } from '@/features/seller/components/ActAsLocked';
 const StorePlanExpired   = lazy(() => import('@/features/seller/store/Dashboard/Manage/StorePlanExpired'));
@@ -417,6 +418,7 @@ const mainRouter = createBrowserRouter([
           { path: 'wishlist/shared/:token', element: <SharedWishlistPage /> },
           { path: 'learning-paths', element: <FeatureMaintenance feature="learn" variant="page"><LearningPathsIndexPage /></FeatureMaintenance> },
           { path: 'learning-paths/:slug', element: <FeatureMaintenance feature="learn" variant="page"><LearningPathPage /></FeatureMaintenance> },
+          { path: 'practice/:slug', element: <PracticePage /> },
           { path: 'bundles/:slug', element: <BundlePage /> },
           { path: 'picks/:slug', element: <ShelfPage /> }, { path: 'seasonal/:slug', element: <ShelfPage /> },
         ],

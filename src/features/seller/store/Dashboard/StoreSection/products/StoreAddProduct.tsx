@@ -31,6 +31,7 @@ import {
   useDraftAutosave, useLeaveGuard, useWizard, type WizardIssue,
 } from './ProductWizard';
 import { ProductFormSteps } from './ProductFormSteps';
+import { EMPTY_PRACTICE, practiceError, practicePayload } from './PracticeBuilder';
 import { AlertCircle } from 'lucide-react';
 import { EMPTY_VARIANTS, variantsError, variantsPayload, type VariantsState } from './variantUtils';
 
@@ -53,6 +54,7 @@ const initDig: DigForm = {
   pdfStampingEnabled: true, licenseType: 'personal',
   buyerDeliveryMessage: '',
   previewEnabled: true,
+  practice: EMPTY_PRACTICE,
 };
 
 interface DraftSnapshot {
@@ -158,6 +160,10 @@ export default function StoreAddProduct() {
         out.push({ step: 1, message: 'Upload the file buyers will receive (or save as draft)', fieldId: 'fld-files', publishOnly: true });
       if (delivery.format === 'download' && finalStatus !== 'draft' && !dig.sampleFile)
         out.push({ step: 1, message: 'Upload a free sample (or save as draft)', fieldId: 'fld-sample', publishOnly: true });
+      if (delivery.format === 'download') {
+        const pErr = practiceError(dig.practice);
+        if (pErr) out.push({ step: 1, message: pErr, fieldId: 'fld-practice' });
+      }
     }
     // free: this form documents "Enter 0 for a free resource", so a typed 0 is the seller's explicit free choice here.
     if (variantsOn) {
@@ -280,6 +286,7 @@ export default function StoreAddProduct() {
           ...learningPayload(delivery.format === 'download' ? learning : { ...learning, coverStyle: learning.coverStyle || 'book' }),
           ...deliveryPayload(delivery),
           licenseTiers: tiersPayload(dig.tiers.filter(t => t.license !== dig.licenseType)),
+          ...(delivery.format === 'download' ? (() => { const pr = practicePayload(dig.practice, 'add'); return pr === undefined ? {} : { practice: pr }; })() : {}),
           digital: { files, downloadLimit: dig.downloadLimit, linkExpiryDays: dig.linkExpiryDays ? Number(dig.linkExpiryDays) : null, pdfStampingEnabled: dig.pdfStampingEnabled, licenseType: dig.licenseType, buyerDeliveryMessage: dig.buyerDeliveryMessage, preview: delivery.format === 'download' && files.length > 0 && dig.previewEnabled ? { enabled: true, sourceFileIndex: 0 } : { enabled: false, sourceFileIndex: 0 }, sampleFile: dig.sampleFile ? toFile(dig.sampleFile) : null },
         });
         const note = reviewNoticeText(res); if (note) toast.info(note);
@@ -321,6 +328,7 @@ export default function StoreAddProduct() {
     // Same `issues` list as the missing counter and the stepper, so the three can never disagree.
     { label: 'Photos', value: cur.images.length ? `${cur.images.length} added` : issues.some(i => i.fieldId === 'fld-photos') ? 'Missing (required to publish)' : 'None yet (optional for a draft)', step: 1, ok: cur.images.length > 0 || !issues.some(i => i.fieldId === 'fld-photos') },
     ...(isDigitalFamily ? [{ label: 'Files', value: dig.files.length ? `${dig.files.length} uploaded` : delivery.format === 'download' ? 'None yet' : 'None', step: 1, ok: !(delivery.format === 'download' && cur.status !== 'draft' && dig.files.length === 0) }] : []),
+    ...(isDigitalFamily && delivery.format === 'download' && dig.practice.questions.length ? [{ label: 'Online practice', value: `${dig.practice.questions.length} question${dig.practice.questions.length === 1 ? '' : 's'}`, step: 1, ok: !practiceError(dig.practice) }] : []),
     ...(variantsOn
       ? [{ label: 'Variants', value: `${variants.rows.length} variant${variants.rows.length === 1 ? '' : 's'}`, step: 2, ok: !variantsError(variants, { currency: store?.baseCurrency }) }]
       : [

@@ -55,6 +55,8 @@ export interface DigForm {
   files: PrivateUploadData[]; sampleFile: PrivateUploadData | null; tiers: LicenseTierValue[];
   downloadLimit: string; linkExpiryDays: string; pdfStampingEnabled: boolean; licenseType: LicenseType;
   buyerDeliveryMessage: string; previewEnabled: boolean;
+  /** Online practice questions (download products only). Empty list = none. */
+  practice: import('./PracticeBuilder').PracticeValue;
 }
 export const isDigitalFamilyType = (t: ProductType) => t === 'digital';
 

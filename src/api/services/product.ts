@@ -141,6 +141,8 @@ export interface StoreProduct {
   /** Pictures the seller put inside the description (shown in the Description tab). */
   descriptionImages?: string[];
   samplePages?: string[];
+  /** Seller's own read: full practice set with answers (public views only carry a count). */
+  practice?: { questions: import('./practice').PracticeQuestion[]; previewCount: number } | null;
   /** Optional product video; null removes it on edit. */
   video?: { url: string; posterUrl: string | null; frontFirst: boolean } | null;
   tags:              string[];
@@ -256,6 +258,8 @@ export interface CreateDigitalPayload extends LearningMetaInput {
   compareAtPrice:    number | null;
   digital:           DigitalMeta;
   licenseTiers?:     LicenseTierInput[];
+  /** Online practice (digital downloads only). null/omitted = none. */
+  practice?:         import('./practice').PracticeSetInput | null;
 }
 
 // Physical products manage price/stock/options per-variant exclusively through
@@ -317,6 +321,8 @@ export interface EditDigitalPayload extends LearningMetaInput {
   digital:        DigitalMeta;
   /** Replaces all extra licenses; [] removes them. */
   licenseTiers?:  LicenseTierInput[];
+  /** Online practice (digital downloads only). null clears it; omit to leave unchanged. */
+  practice?:      import('./practice').PracticeSetInput | null;
 }
 
 // ── Response shapes ───────────────────────────────────────────────────────────

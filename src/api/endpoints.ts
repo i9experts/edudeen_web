@@ -495,6 +495,11 @@ export const ENDPOINTS = {
     GET_MY_SELLER_ORDERS: '/api/orders/seller-orders/my',
   },
 
+  PRACTICE: {
+    BY_PRODUCT:       (idOrSlug: string) => `/api/practice/${encodeURIComponent(idOrSlug)}`,
+    SUBMIT:           (idOrSlug: string) => `/api/practice/${encodeURIComponent(idOrSlug)}/submit`,
+    FROM_QUIZ:        '/api/practice/from-quiz',
+  },
   PAYMENT: {
     COD:              '/api/payment/cod-payment',
     FREE_CHECKOUT:    '/api/payment/free-checkout',

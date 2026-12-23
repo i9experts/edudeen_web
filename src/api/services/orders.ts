@@ -478,6 +478,8 @@ export interface LibraryItem {
   isPaid:         boolean;
   /** Free claim or a Rs 0 line: the library says "Enrolled", not "Bought". Absent on an older API. */
   isFree?:        boolean;
+  /** The product has an online practice set. */
+  hasPractice?:   boolean;
   purchasedAt:    string;
   downloadCount:  number;
   reviewable:     boolean;

@@ -35,9 +35,10 @@ function timeAgo(iso: string): string {
   return localeDate(new Date(iso), { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-type SortOption = 'recent' | 'highest' | 'lowest';
+type SortOption = 'recent' | 'helpful' | 'highest' | 'lowest';
 const SORT_OPTIONS: { value: SortOption; label: string }[] = [
   { value: 'recent', label: 'Most Recent' },
+  { value: 'helpful', label: 'Most Helpful' },
   { value: 'highest', label: 'Highest Rated' },
   { value: 'lowest', label: 'Lowest Rated' },
 ];
@@ -422,6 +423,10 @@ export function ProductReviewsSection({ productId, storeName, canReview }: Produ
     return [...list].sort((a, b) => {
       if (sortBy === 'highest') return (b.rating ?? 0) - (a.rating ?? 0);
       if (sortBy === 'lowest') return (a.rating ?? 0) - (b.rating ?? 0);
+      if (sortBy === 'helpful') {
+        const d = (b.helpfulCount ?? 0) - (a.helpfulCount ?? 0);
+        if (d !== 0) return d;
+      }
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
   }, [allReviews, ratingFilter, withPhotosOnly, usedForFilter, sortBy]);
