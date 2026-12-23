@@ -28,6 +28,8 @@ export interface MarketplaceFilters {
   /** Optional: language codes (ur/en/ar/mixed) and a chapter/unit text. Offered only when present (even empty). */
   language?: string[];
   unit?: string;
+  /** Optional: only products with online practice questions. Offered only when present (even false). */
+  practice?: boolean;
 }
 
 export const EMPTY_FILTERS: MarketplaceFilters = { priceRange: [0, PRICE_NO_MAX], type: [], minRating: null, onSale: false, resourceType: [], fileType: [], language: [], unit: '' };
@@ -217,7 +219,7 @@ export function FiltersDrawer({
     onChange({ ...filters, priceRange: lo <= hi ? [lo, hi] : [hi, lo] });
   };
 
-  const activeCount = (anyPrice ? 0 : 1) + filters.type.length + (filters.resourceType?.length ?? 0) + (filters.fileType?.length ?? 0) + (filters.language?.length ?? 0) + (filters.unit?.trim() ? 1 : 0) + (filters.minRating ? 1 : 0) + (filters.onSale ? 1 : 0) + (selectedCategory ? 1 : 0) + extraActiveCount;
+  const activeCount = (anyPrice ? 0 : 1) + filters.type.length + (filters.resourceType?.length ?? 0) + (filters.fileType?.length ?? 0) + (filters.language?.length ?? 0) + (filters.unit?.trim() ? 1 : 0) + (filters.practice ? 1 : 0) + (filters.minRating ? 1 : 0) + (filters.onSale ? 1 : 0) + (selectedCategory ? 1 : 0) + extraActiveCount;
 
   return (
     <>
@@ -294,6 +296,11 @@ export function FiltersDrawer({
               {LANGUAGES.map(r => (
                 <CheckRow key={r.value} label={withCount(r.label, counts?.language?.[r.value])} checked={filters.language!.includes(r.value)} onChange={() => toggleIn('language', r.value)} />
               ))}
+            </Section>
+          )}
+          {filters.practice !== undefined && (
+            <Section title="Online practice">
+              <CheckRow label="Has online practice" checked={!!filters.practice} onChange={() => onChange({ ...filters, practice: !filters.practice })} />
             </Section>
           )}
           {filters.unit !== undefined && (

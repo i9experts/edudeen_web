@@ -306,7 +306,10 @@ export interface CourseBuilderStatus {
  * The "Course builder" step (step 6) of the Edit product wizard: sections, lessons, quizzes and the certificate.
  * It saves its own content (the course lives in its own collection); the wizard's Review step publishes the listing.
  */
-export default function CourseBuilder({ productId, onStatus }: { productId: string; onStatus?: (s: CourseBuilderStatus) => void }) {
+/** A course needs this many lessons before its FIRST publish (same constant as the API). Already-live courses are not held to it. */
+const COURSE_MIN_LESSONS = 5;
+
+export default function CourseBuilder({ productId, onStatus, alreadyLive = false }: { productId: string; onStatus?: (s: CourseBuilderStatus) => void; alreadyLive?: boolean }) {
   const toast = useToast();
   const { storeId, store } = useStoreWorkspace();
   /** The bytes of a lesson's voice for the voice editor: a recording from this browser, or the saved one through the API. */
@@ -368,7 +371,8 @@ export default function CourseBuilder({ productId, onStatus }: { productId: stri
   // Listing problems (photo, class range) are other wizard steps and are reported there.
   const issues: BuilderIssue[] = [];
   if (data) {
-    if (!lessonCount) issues.push({ message: 'Add at least one lesson to the course', target: 'course-lessons', publishOnly: true });
+    if (!lessonCount) issues.push({ message: alreadyLive ? 'Add at least one lesson to the course' : `A course needs at least ${COURSE_MIN_LESSONS} lessons before it can be published. You have 0.`, target: 'course-lessons', publishOnly: true });
+    else if (!alreadyLive && lessonCount < COURSE_MIN_LESSONS) issues.push({ message: `A course needs at least ${COURSE_MIN_LESSONS} lessons before it can be published. You have ${lessonCount}.`, target: 'course-lessons', publishOnly: true });
     sections.forEach((s, si) => s.lessons.forEach((l, li) => {
       const p = lessonProblem(l);
       if (p) issues.push({ message: `Section ${si + 1}, lesson ${li + 1}${l.title.trim() ? ` "${l.title.trim()}"` : ''} ${p}`, target: `lesson-${si}-${li}` });

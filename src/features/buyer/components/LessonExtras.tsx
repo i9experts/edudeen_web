@@ -4,7 +4,7 @@ import { Button } from '@/components/comman/ui';
 import { useToast } from '@/contexts/ToastContext';
 import { localeDate } from '@/utils/localeTime';
 import {
-  apiAddLessonNote, apiAskTeacher, apiDeleteLessonNote, apiGetLearnerAnnouncements, apiGetLessonNotes, apiGetLessonQuestions,
+  apiAddLessonNote, apiAskTeacher, apiGetAllCourseNotes, apiDeleteLessonNote, apiGetLearnerAnnouncements, apiGetLessonNotes, apiGetLessonQuestions,
   type CourseAnnouncement, type LessonContent, type LessonNote, type LessonQuestion,
 } from '@/api/services/classroom';
 
@@ -93,6 +93,38 @@ export function LessonNotes({ slug, lessonId, timed }: { slug: string; lessonId:
   }, [slug, lessonId]);
   useEffect(() => { setRows(null); void load(); }, [load]);
 
+  // Course-wide count so the download button knows whether there is anything to save.
+  const [total, setTotal] = useState<number | null>(null);
+  const [exporting, setExporting] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    setTotal(null);
+    apiGetAllCourseNotes(slug).then(r => { if (alive) setTotal(r.data.notes.length); }).catch(() => { if (alive) setTotal(null); });
+    return () => { alive = false; };
+  }, [slug]);
+
+  const downloadNotes = async () => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      const { data } = await apiGetAllCourseNotes(slug);
+      if (!data.notes.length) { setTotal(0); toast.error('You have no notes in this course yet.'); return; }
+      const lines: string[] = [`${data.courseName} - my notes`, ''];
+      let last = '';
+      for (const n of data.notes) {
+        if (n.lessonId !== last) { if (last) lines.push(''); lines.push(`== ${n.lessonTitle} ==`); last = n.lessonId; }
+        lines.push(`${n.atSeconds !== null ? `[${clock(n.atSeconds)}] ` : ''}${n.text}`);
+      }
+      const blob = new Blob(['\uFEFF', lines.join('\r\n'), '\r\n'], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `${data.courseSlug || slug}-notes.txt`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch (e) { toast.error(e instanceof Error ? e.message : 'Could not download your notes.'); }
+    finally { setExporting(false); }
+  };
+
   const add = async () => {
     if (busy || !text.trim()) return;
     const at = timed && pin ? mediaEl()?.currentTime : undefined;
@@ -100,6 +132,7 @@ export function LessonNotes({ slug, lessonId, timed }: { slug: string; lessonId:
     try {
       const res = await apiAddLessonNote(slug, lessonId, text.trim(), at !== undefined && Number.isFinite(at) ? Math.round(at) : null);
       setRows(r => [...(r ?? []), res.data]);
+      setTotal(t => (t ?? 0) + 1);
       setText('');
     } catch (e) { toast.error(e instanceof Error ? e.message : 'Could not save your note.'); }
     finally { setBusy(false); }
@@ -107,8 +140,9 @@ export function LessonNotes({ slug, lessonId, timed }: { slug: string; lessonId:
   const remove = async (id: string) => {
     const before = rows;
     setRows(r => (r ?? []).filter(n => n._id !== id));
+    setTotal(t => (t === null ? t : Math.max(0, t - 1)));
     try { await apiDeleteLessonNote(slug, id); }
-    catch (e) { setRows(before); toast.error(e instanceof Error ? e.message : 'Could not delete the note.'); }
+    catch (e) { setRows(before); setTotal(t => (t === null ? t : t + 1)); toast.error(e instanceof Error ? e.message : 'Could not delete the note.'); }
   };
   const jump = (s: number) => { const m = mediaEl(); if (m) { m.currentTime = s; void m.play().catch(() => undefined); } };
 
@@ -124,7 +158,13 @@ export function LessonNotes({ slug, lessonId, timed }: { slug: string; lessonId:
             <input type="checkbox" checked={pin} onChange={e => setPin(e.target.checked)} className="accent-brand-royal" /> Save at the current time
           </label>
         )}
+        <button type="button" onClick={downloadNotes} disabled={exporting || total === 0}
+          title={total === 0 ? 'Write a note first, then you can download all your notes.' : undefined}
+          className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-3 rounded-lg border border-bone bg-white text-[12.5px] font-semibold text-carbon cursor-pointer hover:bg-fog disabled:opacity-50 disabled:cursor-not-allowed">
+          {exporting ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Download size={14} aria-hidden />} Download my notes
+        </button>
       </div>
+      {total === 0 && <p className="m-0 text-[12px] text-slate">Write a note first, then you can download all your notes.</p>}
       {rows === null && <div className="flex justify-center py-2"><Loader2 size={18} className="animate-spin text-slate" aria-label="Loading notes" /></div>}
       {error && <p role="alert" className="m-0 text-[13px] text-error">{error} <button type="button" onClick={() => { setRows(null); void load(); }} className="bg-transparent border-none p-0 cursor-pointer text-brand-royal font-semibold">Try again</button></p>}
       {rows && !error && rows.length === 0 && <p className="m-0 text-[13px] text-slate">No notes on this lesson yet.</p>}

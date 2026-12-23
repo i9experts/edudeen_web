@@ -38,6 +38,7 @@ export function rowFromSheet(p: ParsedSheetRow, type: BulkType): BulkRow {
     images: Array.isArray(d.images) ? d.images : [], descriptionImages: Array.isArray(d.descriptionImages) ? d.descriptionImages : [], samplePages: Array.isArray(d.samplePages) ? d.samplePages : [],
     coverStyle: (d.coverStyle ?? '') as BulkRow['coverStyle'],
     author: String(d.author ?? ''), publisher: String(d.publisher ?? ''), edition: String(d.edition ?? ''), pages: String(d.pages ?? ''), isbn: String(d.isbn ?? ''), binding: (d.binding ?? '') as BulkRow['binding'], bookType: (d.bookType ?? '') as BulkRow['bookType'], originalTitle: String(d.originalTitle ?? ''), originalAuthor: String(d.originalAuthor ?? ''), translator: String(d.translator ?? ''), commentator: String(d.commentator ?? ''),
+    resourceType: String(d.resourceType ?? ''), unit: String(d.unit ?? ''),
     series: String(d.series ?? ''), seriesOrder: String(d.series ? d.seriesOrder ?? '' : ''),
     scheduledAt: String(d.scheduledAt ?? ''), listed: d.listed !== false, sheetPublish: d.sheetPublish !== false, sheetRow: p.sheetRow,
   };

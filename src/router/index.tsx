@@ -138,7 +138,6 @@ const StoreDashboard     = lazy(() => import('@/features/seller/store/Dashboard/
 const StoreProductList   = lazy(() => import('@/features/seller/store/Dashboard/StoreSection/products/StoreProductList'));
 const StoreAddProduct    = lazy(() => import('@/features/seller/store/Dashboard/StoreSection/products/StoreAddProduct'));
 const StoreBulkUpload   = lazy(() => import('@/features/seller/store/Dashboard/StoreSection/products/StoreBulkUpload'));
-const StoreProductImport = lazy(() => import('@/features/seller/store/Dashboard/StoreSection/products/StoreProductImport'));
 const MoveFromShopify    = lazy(() => import('@/features/seller/store/Dashboard/StoreSection/shopify/MoveFromShopify'));
 const SellerArStudio     = lazy(() => import('@/features/seller/store/Dashboard/StoreSection/ar/ArStudio'));
 const SellerArProject    = lazy(() => import('@/features/seller/store/Dashboard/StoreSection/ar/ArProjectPage'));
@@ -505,7 +504,6 @@ const mainRouter = createBrowserRouter([
           { path: 'products',                         element: <StoreProductList /> },
           { path: 'products/add',                     element: <StoreAddProduct /> },
           { path: 'products/bulk',                    element: <StoreBulkUpload /> },
-          { path: 'products/import',                  element: <StoreProductImport /> },
           { path: 'shopify',                          element: <MoveFromShopify /> },
           { path: 'ar',                               element: <SellerArStudio /> },
           { path: 'ar/:projectId',                    element: <SellerArProject /> },

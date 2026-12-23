@@ -12,12 +12,13 @@ import { inp, ta } from './ProductFormKit';
 import { costLabel } from '@/features/seller/store/Dashboard/Analytic/ai/components/costLabel';
 
 /** Mirrors API classroom/practice.util.ts PRACTICE_LIMITS. */
-const LIM = { prompt: 600, explanation: 300, choice: 200, minChoices: 2, maxChoices: 6, maxAccepted: 5, accepted: 100 } as const;
+const LIM = { prompt: 600, explanation: 300, choice: 200, minChoices: 2, maxChoices: 6, maxAccepted: 5, accepted: 100, minPairs: 2, maxPairs: 6, pairText: 100, minItems: 2, maxItems: 6, itemText: 100 } as const;
 
 export type PracticeValue = PracticeSetInput;
 export const EMPTY_PRACTICE: PracticeValue = { questions: [], previewCount: 3 };
 
 const t = (s: string | undefined) => (s ?? '').trim();
+const TYPE_LABEL: Record<PracticeQuestion['type'], string> = { mcq: 'Multiple choice', short: 'Short answer', match: 'Matching', order: 'Ordering' };
 
 /** One message per question (null = fine). Same rules as the API. */
 export function questionErrors(v: PracticeValue): (string | null)[] {
@@ -32,6 +33,23 @@ export function questionErrors(v: PracticeValue): (string | null)[] {
       if (ch.some(c => c.length > LIM.choice)) return `Each choice can be up to ${LIM.choice} characters.`;
       if (new Set(ch.map(c => c.toLowerCase())).size !== ch.length) return 'Choices must be different from each other.';
       if (q.answerIndex == null || q.answerIndex < 0 || q.answerIndex >= ch.length) return 'Mark the correct choice.';
+      return null;
+    }
+    if (q.type === 'match') {
+      const pr = (q.pairs ?? []).map(x => ({ left: t(x.left), right: t(x.right) }));
+      if (pr.length < LIM.minPairs) return `Give at least ${LIM.minPairs} pairs.`;
+      if (pr.some(x => !x.left || !x.right)) return 'Fill in both sides of every pair or remove the empty one.';
+      if (pr.some(x => x.left.length > LIM.pairText || x.right.length > LIM.pairText)) return `Each side can be up to ${LIM.pairText} characters.`;
+      if (new Set(pr.map(x => x.left.toLowerCase())).size !== pr.length) return 'Left sides must be different from each other.';
+      if (new Set(pr.map(x => x.right.toLowerCase())).size !== pr.length) return 'Right sides must be different from each other.';
+      return null;
+    }
+    if (q.type === 'order') {
+      const it = (q.items ?? []).map(t);
+      if (it.length < LIM.minItems) return `Give at least ${LIM.minItems} items.`;
+      if (it.some(x => !x)) return 'Fill in every item or remove the empty one.';
+      if (it.some(x => x.length > LIM.itemText)) return `Each item can be up to ${LIM.itemText} characters.`;
+      if (new Set(it.map(x => x.toLowerCase())).size !== it.length) return 'Items must be different from each other.';
       return null;
     }
     const ans = (q.acceptedAnswers ?? []).map(t);
@@ -55,7 +73,11 @@ export function practicePayload(v: PracticeValue, mode: 'add' | 'edit'): Practic
   if (!v.questions.length) return mode === 'edit' ? null : undefined;
   return {
     previewCount: Math.min(PRACTICE_MAX_PREVIEW, Math.max(0, v.previewCount)),
-    questions: v.questions.map(q => q.type === 'mcq'
+    questions: v.questions.map(q => q.type === 'match'
+      ? { ...(q._id ? { _id: q._id } : {}), type: 'match' as const, prompt: t(q.prompt), ...(t(q.explanation) ? { explanation: t(q.explanation) } : {}), pairs: (q.pairs ?? []).map(x => ({ left: t(x.left), right: t(x.right) })) }
+      : q.type === 'order'
+      ? { ...(q._id ? { _id: q._id } : {}), type: 'order' as const, prompt: t(q.prompt), ...(t(q.explanation) ? { explanation: t(q.explanation) } : {}), items: (q.items ?? []).map(t) }
+      : q.type === 'mcq'
       ? { ...(q._id ? { _id: q._id } : {}), type: 'mcq' as const, prompt: t(q.prompt), ...(t(q.explanation) ? { explanation: t(q.explanation) } : {}), choices: (q.choices ?? []).map(t), answerIndex: q.answerIndex ?? 0 }
       : { ...(q._id ? { _id: q._id } : {}), type: 'short' as const, prompt: t(q.prompt), ...(t(q.explanation) ? { explanation: t(q.explanation) } : {}), acceptedAnswers: (q.acceptedAnswers ?? []).map(t) }),
   };
@@ -65,7 +87,7 @@ export function practicePayload(v: PracticeValue, mode: 'add' | 'edit'): Practic
 export function practiceFromProduct(p: { practice?: PracticeSetInput | null } | null | undefined): PracticeValue {
   const pr = p?.practice;
   if (!pr || !pr.questions?.length) return { ...EMPTY_PRACTICE, questions: [] };
-  return { previewCount: typeof pr.previewCount === 'number' ? pr.previewCount : 3, questions: pr.questions.map(q => ({ ...q, choices: q.choices ? [...q.choices] : undefined, acceptedAnswers: q.acceptedAnswers ? [...q.acceptedAnswers] : undefined })) };
+  return { previewCount: typeof pr.previewCount === 'number' ? pr.previewCount : 3, questions: pr.questions.map(q => ({ ...q, choices: q.choices ? [...q.choices] : undefined, acceptedAnswers: q.acceptedAnswers ? [...q.acceptedAnswers] : undefined, pairs: q.pairs ? q.pairs.map(x => ({ ...x })) : undefined, items: q.items ? [...q.items] : undefined })) };
 }
 
 const btn = 'inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-lg border border-bone bg-white text-[13px] font-semibold text-carbon cursor-pointer hover:bg-cream disabled:opacity-40 disabled:cursor-not-allowed';
@@ -87,10 +109,12 @@ export function PracticeBuilder({ value, onChange, storeId, description }: Props
 
   const setQ = (i: number, patch: Partial<PracticeQuestion>) =>
     onChange({ ...value, questions: questions.map((q, k) => (k === i ? { ...q, ...patch } : q)) });
-  const addQ = (type: 'mcq' | 'short') => {
+  const addQ = (type: PracticeQuestion['type']) => {
     if (full) return;
     const q: PracticeQuestion = type === 'mcq'
       ? { type, prompt: '', choices: ['', ''], answerIndex: 0 }
+      : type === 'match' ? { type, prompt: '', pairs: [{ left: '', right: '' }, { left: '', right: '' }] }
+      : type === 'order' ? { type, prompt: '', items: ['', ''] }
       : { type, prompt: '', acceptedAnswers: [] };
     onChange({ ...value, questions: [...questions, q] });
   };
@@ -130,7 +154,7 @@ export function PracticeBuilder({ value, onChange, storeId, description }: Props
           <li key={q._id ?? `n${i}`} className="border border-bone rounded-xl bg-white p-3 sm:p-4" onBlurCapture={() => mark(i)}>
             <div className="flex items-center justify-between gap-2 mb-2">
               <span className="text-[12.5px] font-bold text-carbon">
-                Question {i + 1} <span className="ms-1 font-normal text-slate">{q.type === 'mcq' ? 'Multiple choice' : 'Short answer'}</span>
+                Question {i + 1} <span className="ms-1 font-normal text-slate">{TYPE_LABEL[q.type]}</span>
                 {i < value.previewCount && <span className="ms-2 text-[12px] font-bold text-[#3b6720] bg-[#eaf3e3] rounded-full px-2 py-px">Free preview</span>}
               </span>
               <span className="flex items-center gap-1">
@@ -168,6 +192,10 @@ export function PracticeBuilder({ value, onChange, storeId, description }: Props
                 <button type="button" className={`${btn} mt-2`} disabled={(q.choices ?? []).length >= LIM.maxChoices}
                   onClick={() => setQ(i, { choices: [...(q.choices ?? []), ''] })}><Plus size={14} /> Add choice</button>
               </fieldset>
+            ) : q.type === 'match' ? (
+              <PairsEditor index={i} pairs={q.pairs ?? []} onChange={p => setQ(i, { pairs: p })} />
+            ) : q.type === 'order' ? (
+              <ItemsEditor index={i} items={q.items ?? []} onChange={p => setQ(i, { items: p })} />
             ) : (
               <AcceptedAnswers index={i} answers={q.acceptedAnswers ?? []} onChange={a => setQ(i, { acceptedAnswers: a })} />
             )}
@@ -183,6 +211,8 @@ export function PracticeBuilder({ value, onChange, storeId, description }: Props
       <div className="flex flex-wrap gap-2">
         <button type="button" className={btn} disabled={full} onClick={() => addQ('mcq')}><Plus size={14} /> Add multiple choice</button>
         <button type="button" className={btn} disabled={full} onClick={() => addQ('short')}><Plus size={14} /> Add short answer</button>
+        <button type="button" className={btn} disabled={full} onClick={() => addQ('match')}><Plus size={14} /> Add matching</button>
+        <button type="button" className={btn} disabled={full} onClick={() => addQ('order')}><Plus size={14} /> Add ordering</button>
       </div>
       {full && <p className="text-[12px] text-slate m-0">You have reached {PRACTICE_MAX_QUESTIONS} questions.</p>}
 
@@ -192,6 +222,49 @@ export function PracticeBuilder({ value, onChange, storeId, description }: Props
   );
 }
 
+
+/** Matching: 2-6 pairs. The order here is the correct pairing; buyers see the right sides shuffled. */
+function PairsEditor({ index, pairs, onChange }: { index: number; pairs: { left: string; right: string }[]; onChange: (p: { left: string; right: string }[]) => void }) {
+  const set = (k: number, patch: Partial<{ left: string; right: string }>) => onChange(pairs.map((p, x) => (x === k ? { ...p, ...patch } : p)));
+  return (
+    <fieldset className="border-0 p-0 m-0 mt-3">
+      <legend className="text-[12.5px] font-bold text-carbon mb-1.5">Pairs <span className="font-normal text-slate">({LIM.minPairs} to {LIM.maxPairs}; buyers match each left side with its right side)</span></legend>
+      <div className="flex flex-col gap-2">
+        {pairs.map((p, k) => (
+          <div key={k} className="flex items-center gap-2">
+            <input dir="auto" value={p.left} maxLength={LIM.pairText} placeholder="Left side" aria-label={`Question ${index + 1} pair ${k + 1} left side`} onChange={e => set(k, { left: e.target.value })} className={inp} />
+            <span aria-hidden className="text-slate text-[14px] shrink-0">=</span>
+            <input dir="auto" value={p.right} maxLength={LIM.pairText} placeholder="Right side" aria-label={`Question ${index + 1} pair ${k + 1} right side`} onChange={e => set(k, { right: e.target.value })} className={inp} />
+            <button type="button" className={iconBtn} aria-label={`Remove pair ${k + 1}`} disabled={pairs.length <= LIM.minPairs} onClick={() => onChange(pairs.filter((_, x) => x !== k))}><X size={16} /></button>
+          </div>
+        ))}
+      </div>
+      <button type="button" className={`${btn} mt-2`} disabled={pairs.length >= LIM.maxPairs} onClick={() => onChange([...pairs, { left: '', right: '' }])}><Plus size={14} /> Add pair</button>
+    </fieldset>
+  );
+}
+
+/** Ordering: 2-6 items written in the CORRECT order; buyers see them shuffled. */
+function ItemsEditor({ index, items, onChange }: { index: number; items: string[]; onChange: (p: string[]) => void }) {
+  const move = (k: number, d: -1 | 1) => { const j = k + d; if (j < 0 || j >= items.length) return; const n = [...items]; [n[k], n[j]] = [n[j], n[k]]; onChange(n); };
+  return (
+    <fieldset className="border-0 p-0 m-0 mt-3">
+      <legend className="text-[12.5px] font-bold text-carbon mb-1.5">Items in the CORRECT order <span className="font-normal text-slate">({LIM.minItems} to {LIM.maxItems}; buyers see them mixed up)</span></legend>
+      <div className="flex flex-col gap-2">
+        {items.map((it, k) => (
+          <div key={k} className="flex items-center gap-2">
+            <span className="w-6 shrink-0 text-center text-[13px] font-bold text-slate" aria-hidden>{k + 1}</span>
+            <input dir="auto" value={it} maxLength={LIM.itemText} placeholder={`Item ${k + 1}`} aria-label={`Question ${index + 1} item ${k + 1}`} onChange={e => onChange(items.map((x, y) => (y === k ? e.target.value : x)))} className={inp} />
+            <button type="button" className={iconBtn} aria-label={`Move item ${k + 1} up`} disabled={k === 0} onClick={() => move(k, -1)}><ArrowUp size={16} /></button>
+            <button type="button" className={iconBtn} aria-label={`Move item ${k + 1} down`} disabled={k === items.length - 1} onClick={() => move(k, 1)}><ArrowDown size={16} /></button>
+            <button type="button" className={iconBtn} aria-label={`Remove item ${k + 1}`} disabled={items.length <= LIM.minItems} onClick={() => onChange(items.filter((_, x) => x !== k))}><X size={16} /></button>
+          </div>
+        ))}
+      </div>
+      <button type="button" className={`${btn} mt-2`} disabled={items.length >= LIM.maxItems} onClick={() => onChange([...items, ''])}><Plus size={14} /> Add item</button>
+    </fieldset>
+  );
+}
 function AcceptedAnswers({ index, answers, onChange }: { index: number; answers: string[]; onChange: (a: string[]) => void }) {
   const [draft, setDraft] = useState('');
   const add = () => {

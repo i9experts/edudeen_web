@@ -43,7 +43,7 @@ export function DeliveryFormatField({ value, onChange }: { value: DeliveryState;
 
       {value.format === 'course' && (
         <p className="text-[12.5px] text-graphite rounded-lg bg-cream px-3 py-2 m-0">
-          After you save, the course builder opens so you can add sections, lessons and quizzes. A course can be published once it has at least one lesson.
+          After you save, the course builder opens so you can add sections, lessons and quizzes. A course can be published once it has at least 5 lessons.
         </p>
       )}
     </div>

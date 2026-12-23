@@ -6,7 +6,7 @@ import type { VariantOption } from '@/api/services/product';
 import type { ProductLanguage, Binding } from '@/constants/learning';
 import type { CoverStyle } from '@/constants/coverStyle';
 import type { ImageFit } from '@/constants/imageFit';
-import { isbnError, pagesError, tiersError, EMPTY_TIERS, BOOK_DETAIL_LIMITS, bookVersionError, type BookType, type LicenseTierValue } from '@/features/seller/components/products/LearningFields';
+import { isbnError, pagesError, tiersError, EMPTY_TIERS, BOOK_DETAIL_LIMITS, UNIT_MAX, bookVersionError, type BookType, type LicenseTierValue } from '@/features/seller/components/products/LearningFields';
 import { premiumPercentError } from './PremiumPriceField';
 import { packageSizeError, dispatchOverrideError, type ProductVideoValue, type ParcelType } from './ProductFormKit';
 import type { AttributeValuesState } from './attributeFormUtils';
@@ -33,7 +33,7 @@ export type CreateState = 'idle' | 'creating' | 'created' | 'failed';
 export type DetailGroup =
   | 'price' | 'photos' | 'tags' | 'inventory' | 'download' | 'age' | 'series'
   | 'descImages' | 'samplePages' | 'video' | 'board' | 'book' | 'cardStyle' | 'attrs'
-  | 'offers' | 'publishing' | 'parcel' | 'license' | 'extraFiles' | 'variants';
+  | 'offers' | 'publishing' | 'parcel' | 'license' | 'extraFiles' | 'variants' | 'resource';
 /** Groups edited in BulkExtraDetailModal (the older ones keep their own modal). */
 export const EXTRA_GROUPS: DetailGroup[] = ['variants', 'descImages', 'samplePages', 'video', 'board', 'book', 'cardStyle', 'attrs', 'offers', 'publishing', 'parcel', 'license', 'extraFiles'];
 
@@ -66,6 +66,9 @@ export interface BulkRow {
   /** Optional product series (a name from the store's series list) and the position in it. */
   series: string;
   seriesOrder: string;
+  /** Optional resource type (digital only; value of constants/resourceTypes) and chapter / unit (max 80 characters). */
+  resourceType: string;
+  unit: string;
   images: string[];
   // Physical
   stock: string;
@@ -174,7 +177,7 @@ export function blankRow(file?: { name: string; size: number }, hasFile = true):
     id: newId(), fileName: file?.name ?? '', fileSize: file?.size ?? 0, upload: null,
     uploadState: file && hasFile ? 'queued' : 'none', uploadPct: 0, uploadError: '',
     title: file ? titleFromFileName(file.name) : '', description: '', price: '', free: false, savedPrice: '', savedStock: '', compareAt: '', categoryId: '', subCategoryId: '',
-    classFrom: '', classTo: '', ageMin: '', ageMax: '', series: '', seriesOrder: '', images: [],
+    classFrom: '', classTo: '', ageMin: '', ageMax: '', series: '', seriesOrder: '', resourceType: '', unit: '', images: [],
     stock: '', unlimitedStock: false, sku: '', weight: '', weightUnit: 'kg', zeroStockOk: false,
     downloadLimit: 'unlimited', linkExpiryDays: '', buyerMessage: '', tags: [],
     descriptionImages: [], samplePages: [], video: null, curricula: [], language: '',
@@ -230,6 +233,7 @@ export function seriesOrderError(v: string): string | null {
 
 /** Problems in the optional fields added from the single product form (same rules as there), or null. */
 export function extraFieldsError(row: BulkRow, type: BulkType): string | null {
+  if ((row.unit ?? '').trim().length > UNIT_MAX) return `Chapter / unit can be at most ${UNIT_MAX} characters`;
   for (const k of ['author', 'publisher', 'edition'] as const) {
     if (row[k].trim().length > BOOK_DETAIL_LIMITS[k]) return `${k[0].toUpperCase()}${k.slice(1)} can be at most ${BOOK_DETAIL_LIMITS[k]} characters`;
   }
@@ -312,6 +316,7 @@ export function groupsFor(type: BulkType): GroupDef[] {
     g('Who it is for', 'age', 'Suitable ages', 'Youngest and oldest age in years'),
     g('Who it is for', 'board', 'Exam board & language', 'Boards, syllabus and language'),
     g('Who it is for', 'book', 'Book details', 'Author, publisher, pages, ISBN, original book, translator, sharh'),
+    g('Who it is for', 'resource', phys ? 'Chapter / unit' : 'Resource type & unit', phys ? 'Chapter or unit of the textbook it covers' : 'Worksheet, lesson, assessment... and the chapter or unit'),
     g('Who it is for', 'series', 'Series', 'Pick one of your series from Store settings'),
     g('Who it is for', 'attrs', 'Category details', 'Extra details of the chosen category'),
     ...(phys
@@ -340,6 +345,7 @@ export function filledGroups(r: BulkRow, type: BulkType): DetailGroup[] {
   if (r.curricula.length || r.language) out.push('board');
   if (r.author.trim() || r.publisher.trim() || r.edition.trim() || r.pages.trim() || r.isbn.trim() || r.binding || r.bookType || r.originalTitle.trim() || r.originalAuthor.trim() || r.translator.trim() || r.commentator.trim()) out.push('book');
   if (r.series.trim()) out.push('series');
+  if ((r.unit ?? '').trim() || (type === 'digital' && r.resourceType)) out.push('resource');
   if (Object.values(r.attrs ?? {}).some(v => v.length)) out.push('attrs');
   if (type === 'physical') {
     if (r.sku.trim()) out.push('inventory');

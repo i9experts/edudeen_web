@@ -646,7 +646,7 @@ export default function StoreEditProduct() {
               ) : undefined}
               courseStep={isCourseFormat ? (
                 courseBuilderLive
-                  ? <CourseBuilder productId={productId} onStatus={setCourseStatus} />
+                  ? <CourseBuilder productId={productId} onStatus={setCourseStatus} alreadyLive={['active', 'scheduled', 'pending_review'].includes(originalStatus.current ?? '')} />
                   : (
                     <div className="rounded-xl border border-bone bg-white p-5 text-[13px] text-graphite">
                       <p className="m-0 font-bold text-carbon text-[15px]">Course builder</p>

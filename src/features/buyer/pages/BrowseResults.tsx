@@ -70,6 +70,7 @@ function useBrowseState() {
     fileTypes: parseTypeList(params.get('fileType'), FILE_TYPES),
     languages: parseTypeList(params.get('language'), LANGUAGES),
     unit: (params.get('unit') ?? '').trim().slice(0, 60),
+    practice: params.get('practice') === '1',
     min: num(params.get('min')),
     max: num(params.get('max')),
     rating: num(params.get('rating')),
@@ -211,6 +212,7 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
       fileType: state.fileTypes.length ? state.fileTypes.join(',') : undefined,
       language: state.languages.length ? state.languages.join(',') : undefined,
       unit: state.unit || undefined,
+      practice: state.practice || undefined,
       exact: state.exact,
       page: state.page,
     };
@@ -241,7 +243,7 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
       .catch(err => { if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load resources.'); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [state.q, effectiveCategory, state.type, state.grade, state.min, maxPrice, state.free, state.rating, state.sort, state.board, state.age, state.classes.join(','), state.format, state.resourceTypes.join(','), state.fileTypes.join(','), state.languages.join(','), state.unit, state.exact, state.page, reload, fixedGrade, subjectsKey]);
+  }, [state.q, effectiveCategory, state.type, state.grade, state.min, maxPrice, state.free, state.rating, state.sort, state.board, state.age, state.classes.join(','), state.format, state.resourceTypes.join(','), state.fileTypes.join(','), state.languages.join(','), state.unit, state.practice, state.exact, state.page, reload, fixedGrade, subjectsKey]);
 
   // Back to the top of the results when the page number changes.
   useEffect(() => { window.document.getElementById('browse-top')?.scrollIntoView({ block: 'start' }); }, [state.page]);
@@ -257,6 +259,7 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
     fileType: state.fileTypes,
     language: state.languages,
     unit: state.unit,
+    practice: state.practice,
   };
   const applyDrawer = (f: MarketplaceFilters) => update({
     min: f.priceRange[0] > 0 ? f.priceRange[0] : undefined,
@@ -268,6 +271,7 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
     fileType: f.fileType?.length ? f.fileType.join(',') : undefined,
     language: f.language?.length ? f.language.join(',') : undefined,
     unit: f.unit?.trim() ? f.unit.trim() : undefined,
+    practice: f.practice ? '1' : undefined,
   });
   // Option counts (only while the drawer is open; they respect category + class + search + type; null = none shown).
   const filterCounts = useFilterCounts(drawerOpen, {
@@ -286,7 +290,7 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
     const i = priceBuckets.findIndex(b => sameRange(b.range, cur));
     return i >= 0 ? String(i) : 'custom';
   })();
-  const clearAll = () => update({ resourceType: undefined, fileType: undefined, language: undefined, unit: undefined, subjects: undefined, format: undefined, board: undefined, age: undefined, class: undefined, cat: undefined, grade: undefined, type: undefined, min: undefined, max: undefined, rating: undefined, free: undefined, sort: undefined });
+  const clearAll = () => update({ resourceType: undefined, fileType: undefined, language: undefined, unit: undefined, practice: undefined, subjects: undefined, format: undefined, board: undefined, age: undefined, class: undefined, cat: undefined, grade: undefined, type: undefined, min: undefined, max: undefined, rating: undefined, free: undefined, sort: undefined });
 
   const catName = state.cat ? tree.flatMap(c => [c, ...(c.children ?? [])]).find(c => c._id === state.cat)?.name : null;
   const chips: { key: string; label: string; clear: () => void }[] = [
@@ -316,6 +320,7 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
       clear: () => update({ language: state.languages.filter(x => x !== v).join(',') || undefined }),
     })),
     ...(state.unit ? [{ key: 'unit', label: state.unit, clear: () => update({ unit: undefined }) }] : []),
+    ...(state.practice ? [{ key: 'practice', label: 'Has online practice', clear: () => update({ practice: undefined }) }] : []),
     ...(state.free ? [{ key: 'free', label: 'Free only', clear: () => update({ free: undefined }) }] : []),
     ...(!state.free && (state.min != null || state.max != null)
       ? [{ key: 'price', label: `${chipMoney(state.min ?? 0)} – ${state.max != null ? chipMoney(state.max) : 'any'}`, clear: () => update({ min: undefined, max: undefined }) }]

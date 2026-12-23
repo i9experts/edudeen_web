@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { CheckCircle2, ClipboardList, Lock, XCircle } from 'lucide-react';
+import { ArrowDown, ArrowUp, CheckCircle2, ClipboardList, Lock, XCircle } from 'lucide-react';
 import { BuyerNavbar, Breadcrumb, Footer, EmptyState, SkeletonBox } from '@/components/comman/ui';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import {
@@ -10,6 +10,54 @@ import {
 
 const errStatus = (e: unknown) => (e as { status?: number })?.status;
 
+/** Matching: one select per left side (accessible, works on touch). The value is the picked right side ('' = none yet). */
+function MatchQuestion({ id, lefts, rights, value, locked, onChange }: { id: string; lefts: string[]; rights: string[]; value: string[]; locked: boolean; onChange: (v: string[]) => void }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-[12.5px] text-slate m-0">Match each item with its pair.</p>
+      {lefts.map((l, k) => (
+        <div key={k} className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">
+          <span className="sm:w-1/2 text-[14.5px] font-semibold text-carbon" dir="auto">{l}</span>
+          <label htmlFor={`m-${id}-${k}`} className="sr-only">Choose a match</label>
+          <select id={`m-${id}-${k}`} dir="auto" disabled={locked} value={value[k] ?? ''}
+            onChange={e => { const n = lefts.map((_, x) => value[x] ?? ''); n[k] = e.target.value; onChange(n); }}
+            className="sm:w-1/2 min-h-[48px] px-3 text-[14.5px] border border-bone rounded-xl text-carbon bg-white outline-none focus:border-brand-royal focus:ring-2 focus:ring-brand-royal/15 disabled:bg-cream">
+            <option value="">Choose a match</option>
+            {rights.map(r => <option key={r} value={r}>{r}</option>)}
+          </select>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Ordering: Up / Down buttons per item (required, work everywhere); desktop can also drag an item. */
+function OrderQuestion({ items, locked, onChange }: { items: string[]; locked: boolean; onChange: (v: string[]) => void }) {
+  const [drag, setDrag] = useState<number | null>(null);
+  const move = (from: number, to: number) => {
+    if (to < 0 || to >= items.length || from === to) return;
+    const n = [...items]; const [it] = n.splice(from, 1); n.splice(to, 0, it); onChange(n);
+  };
+  return (
+    <div>
+      <p className="text-[12.5px] text-slate m-0 mb-2">Put the items in the correct order.</p>
+      <ol className="list-none p-0 m-0 flex flex-col gap-2">
+        {items.map((it, k) => (
+          <li key={it} draggable={!locked} onDragStart={() => setDrag(k)} onDragEnd={() => setDrag(null)}
+            onDragOver={e => { if (drag != null) e.preventDefault(); }} onDrop={e => { e.preventDefault(); if (drag != null) move(drag, k); setDrag(null); }}
+            className={`flex items-center gap-2 min-h-[48px] ps-3 pe-1 py-1 rounded-xl border bg-white ${drag === k ? 'border-brand-royal opacity-60' : 'border-bone'}`}>
+            <span className="w-6 shrink-0 text-center text-[13px] font-bold text-slate" aria-hidden>{k + 1}</span>
+            <span className="flex-1 text-[14.5px] text-carbon" dir="auto">{it}</span>
+            <button type="button" disabled={locked || k === 0} onClick={() => move(k, k - 1)} aria-label="Move up"
+              className="inline-flex items-center justify-center size-11 rounded-lg border border-bone bg-white text-slate cursor-pointer hover:bg-cream disabled:opacity-30 disabled:cursor-not-allowed"><ArrowUp size={16} /></button>
+            <button type="button" disabled={locked || k === items.length - 1} onClick={() => move(k, k + 1)} aria-label="Move down"
+              className="inline-flex items-center justify-center size-11 rounded-lg border border-bone bg-white text-slate cursor-pointer hover:bg-cream disabled:opacity-30 disabled:cursor-not-allowed"><ArrowDown size={16} /></button>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
 /** `/practice/:slug` - answer the product's online practice questions and see the marked result. Works signed out (free preview). */
 export function PracticePage() {
   const { slug = '' } = useParams<{ slug: string }>();
@@ -34,7 +82,7 @@ export function PracticePage() {
   useEffect(() => { load(); }, [load]);
 
   const answered = useMemo(
-    () => Object.values(answers).filter(v => (typeof v === 'number' ? true : String(v).trim() !== '')).length,
+    () => Object.values(answers).filter(v => (typeof v === 'number' ? true : Array.isArray(v) ? v.some(x => x !== '') : String(v).trim() !== '')).length,
     [answers],
   );
 
@@ -43,7 +91,10 @@ export function PracticePage() {
     setSubmitting(true); setSubmitError('');
     // Blank short answers are left out so they count as "not answered".
     const clean: PracticeAnswers = {};
-    for (const [k, v] of Object.entries(answers)) if (typeof v === 'number' || String(v).trim() !== '') clean[k] = v;
+    for (const [k, v] of Object.entries(answers)) {
+      if (Array.isArray(v)) { if (v.some(x => x !== '')) clean[k] = v; }
+      else if (typeof v === 'number' || String(v).trim() !== '') clean[k] = v;
+    }
     try {
       const r = await apiSubmitPractice(slug, clean);
       setResult(r.data);
@@ -141,6 +192,11 @@ export function PracticePage() {
                           );
                         })}
                       </fieldset>
+                    ) : q.type === 'match' ? (
+                      <MatchQuestion id={q.id} lefts={q.lefts ?? []} rights={q.rights ?? []} locked={!!result}
+                        value={Array.isArray(val) ? val : []} onChange={v => setAnswers(a => ({ ...a, [q.id]: v }))} />
+                    ) : q.type === 'order' ? (
+                      <OrderQuestion items={Array.isArray(val) ? val : (q.items ?? [])} locked={!!result} onChange={v => setAnswers(a => ({ ...a, [q.id]: v }))} />
                     ) : (
                       <>
                         <label htmlFor={`q-${q.id}`} className="sr-only">Type your answer</label>
@@ -155,7 +211,13 @@ export function PracticePage() {
                         <p className={`m-0 flex items-center gap-1.5 font-bold ${res.correct ? 'text-success' : 'text-error'}`}>
                           {res.correct ? <CheckCircle2 size={16} /> : <XCircle size={16} />} {res.correct ? 'Correct' : 'Not quite'}
                         </p>
-                        {!res.correct && <p className="m-0 mt-1 text-carbon"><span className="font-semibold">Correct answer:</span> <span dir="auto">{res.correctAnswer}</span></p>}
+                        {!res.correct && res.correctPairs?.length ? (
+                          <div className="m-0 mt-1 text-carbon"><p className="m-0 font-semibold">Correct matches:</p>
+                            <ul className="m-0 mt-1 ps-5">{res.correctPairs.map(pr => <li key={pr.left} dir="auto">{pr.left} = {pr.right}</li>)}</ul></div>
+                        ) : !res.correct && res.correctOrder?.length ? (
+                          <div className="m-0 mt-1 text-carbon"><p className="m-0 font-semibold">Correct order:</p>
+                            <ol className="m-0 mt-1 ps-5">{res.correctOrder.map(x => <li key={x} dir="auto">{x}</li>)}</ol></div>
+                        ) : !res.correct && <p className="m-0 mt-1 text-carbon"><span className="font-semibold">Correct answer:</span> <span dir="auto">{res.correctAnswer}</span></p>}
                         {res.explanation && <p className="m-0 mt-1 text-graphite"><span className="font-semibold">Explanation:</span> <span dir="auto">{res.explanation}</span></p>}
                       </div>
                     )}

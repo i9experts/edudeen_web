@@ -288,6 +288,8 @@ export interface BrowseParams {
   /** Comma list of languages (ur, en, ar, mixed) and a chapter/unit text (contains match). */
   language?:      string;
   unit?:          string;
+  /** Only products that carry online practice questions. */
+  practice?:      boolean;
   page?:          number;
   /** Server caps this at 50. */
   limit?:         number;
@@ -318,6 +320,7 @@ export function apiBrowseProducts(p: BrowseParams) {
   if (p.fileType) params.set('fileType', p.fileType);
   if (p.language) params.set('language', p.language);
   if (p.unit?.trim()) params.set('unit', p.unit.trim());
+  if (p.practice) params.set('practice', '1');
   if (p.exact) params.set('exact', '1');
   return client.get<never, ProductsByCategoryResponse>(
     `${ENDPOINTS.MARKETPLACE.PRODUCTS_BY_CATEGORY}?${params.toString()}`,

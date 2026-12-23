@@ -15,7 +15,8 @@ import { currencySymbol as symbolForCurrency } from '@/utils/currency';
 import { CLASS_LEVELS } from '@/constants/classLevels';
 import { PRODUCT_LANGUAGES, type ProductLanguage } from '@/constants/learning';
 import { EMPTY_DELIVERY, deliveryPayload } from '@/features/seller/components/products/DeliveryFormatField';
-import { learningPayload, SeriesSelect } from '@/features/seller/components/products/LearningFields';
+import { learningPayload, SeriesSelect, UNIT_MAX } from '@/features/seller/components/products/LearningFields';
+import { RESOURCE_TYPES } from '@/constants/resourceTypes';
 import { ProductPhotosUploader } from './ProductPhotosUploader';
 import { BulkExtraDetailModal } from './BulkExtraDetailModal';
 import { offersPayload } from './ProductOffersCard';
@@ -499,6 +500,7 @@ export default function StoreBulkUpload() {
         ...learningPayload({
           curricula: r.curricula, ageMin: r.ageMin.trim(), ageMax: r.ageMax.trim(),
           series: r.series.trim(), seriesOrder: r.series.trim() ? r.seriesOrder.trim() : '', classFrom: r.classFrom, classTo: r.classTo,
+          unit: r.unit, resourceType: type === 'digital' ? r.resourceType : '',
           language: r.language, author: r.author, publisher: r.publisher, edition: r.edition, pages: r.pages, isbn: r.isbn, binding: r.binding, bookType: r.bookType, originalTitle: r.originalTitle, originalAuthor: r.originalAuthor, translator: r.translator, commentator: r.commentator,
           imageFit: r.imageFit,
           // Chosen by the seller, else: files are printed-material style; physical items follow their category (toys etc. = flat), default flat.
@@ -1007,6 +1009,7 @@ const CHIP_LABEL = (g: DetailGroup, r: BulkRow) => ({
   video: 'Video', cardStyle: r.coverStyle === 'flat' ? 'Card: plain photo' : r.coverStyle === 'book' ? 'Card: book' : 'Card style',
   board: [r.curricula.length ? `${r.curricula.length} board${r.curricula.length === 1 ? '' : 's'}` : '', r.language ? r.language.toUpperCase() : ''].filter(Boolean).join(' · ') || 'Board',
   book: 'Book details', attrs: 'Category details',
+  resource: [r.resourceType ? (RESOURCE_TYPES.find(x => x.value === r.resourceType)?.label ?? '') : '', r.unit.trim() ? `Unit: ${r.unit.trim()}` : ''].filter(Boolean).join(' · ') || 'Resource type & unit',
   offers: r.campaignIds.length ? 'Platform sale' : r.premiumOptOut ? 'No Premium' : `Premium ${r.premiumPct.trim() || 'store'}%`,
   publishing: r.scheduledAt ? 'Scheduled' : 'Not on marketplace', parcel: 'Parcel & options',
   license: 'Licences', extraFiles: `${r.extraFiles.length} extra file${r.extraFiles.length === 1 ? '' : 's'}`,
@@ -1020,13 +1023,14 @@ function DetailModal({ row, group, type, currency, currencyCode, tray, seriesOpt
 }) {
   const [d, setD] = useState({
     compareAt: row.compareAt, classFrom: row.classFrom, classTo: row.classTo, tags: row.tags, tagInput: '',
-    sku: row.sku, ageMin: row.ageMin, ageMax: row.ageMax, series: row.series, seriesOrder: row.seriesOrder,
+    sku: row.sku, ageMin: row.ageMin, ageMax: row.ageMax, series: row.series, seriesOrder: row.seriesOrder, resourceType: row.resourceType, unit: row.unit,
     downloadLimit: row.downloadLimit === 'unlimited' ? '' : row.downloadLimit, linkExpiryDays: row.linkExpiryDays, buyerMessage: row.buyerMessage,
   });
   const label = groupsFor(type).find(g => g.key === group)?.label ?? 'Details';
   const err = (() => {
     if (group === 'price' && d.compareAt.trim()) { const c = validatePrices({ price: row.free ? '0' : row.price, compareAt: d.compareAt, currency: currencyCode, free: row.free }).compareAt; if (c) return c; }
     if (group === 'age') { const a = ageRangeError(d.ageMin, d.ageMax); if (a) return a; }
+    if (group === 'resource' && d.unit.trim().length > UNIT_MAX) return `Chapter / unit can be at most ${UNIT_MAX} characters.`;
     if (group === 'series' && d.series.trim()) { const s = seriesOrderError(d.seriesOrder); if (s) return s; }
     if (group === 'download' && d.downloadLimit.trim() && !(Number.isInteger(Number(d.downloadLimit)) && Number(d.downloadLimit) >= 1)) return 'Download limit must be a whole number, or leave it empty for unlimited.';
     if (group === 'download' && d.linkExpiryDays.trim() && !(Number.isInteger(Number(d.linkExpiryDays)) && Number(d.linkExpiryDays) >= 1)) return 'Link expiry must be a whole number of days.';
@@ -1046,6 +1050,7 @@ function DetailModal({ row, group, type, currency, currencyCode, tray, seriesOpt
     }
     if (group === 'inventory') onPatch({ sku: d.sku.trim() });
     if (group === 'age') onPatch({ ageMin: d.ageMin.trim(), ageMax: d.ageMax.trim() });
+    if (group === 'resource') onPatch({ resourceType: type === 'digital' ? d.resourceType : '', unit: d.unit.trim() });
     if (group === 'series') onPatch({ series: d.series.trim(), seriesOrder: d.series.trim() ? d.seriesOrder.trim() : '' });
     if (group === 'download') onPatch({ downloadLimit: d.downloadLimit.trim() || 'unlimited', linkExpiryDays: d.linkExpiryDays.trim(), buyerMessage: d.buyerMessage.trim() });
     onClose();
@@ -1082,6 +1087,24 @@ function DetailModal({ row, group, type, currency, currencyCode, tray, seriesOpt
               </div>
             )}
             {baseOf(row.fileName) && <p className="m-0 text-[12px] text-slate">Tip: a photo named <b>{baseOf(row.fileName)}.jpg</b> dropped on the page attaches itself.</p>}
+          </>
+        )}
+        {group === 'resource' && (
+          <>
+            {type === 'digital' && (
+              <div>
+                <label htmlFor="dm-resource-type" className={lab}>Resource type</label>
+                <select id="dm-resource-type" className={sel} value={d.resourceType} onChange={e => setD(x => ({ ...x, resourceType: e.target.value }))}>
+                  <option value="">Not stated</option>
+                  {RESOURCE_TYPES.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
+                </select>
+              </div>
+            )}
+            <div>
+              <label htmlFor="dm-unit" className={lab}>Chapter / unit</label>
+              <input id="dm-unit" type="text" maxLength={UNIT_MAX} placeholder="e.g. Unit 3: Fractions" className={inp} value={d.unit} onChange={e => setD(x => ({ ...x, unit: e.target.value }))} />
+              <p className="m-0 mt-1.5 text-[12px] text-slate">Optional. The chapter or unit of the textbook it covers. Teachers can find it by searching this.</p>
+            </div>
           </>
         )}
         {group === 'series' && (

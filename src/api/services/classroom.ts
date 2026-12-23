@@ -343,6 +343,10 @@ export const apiGetLessonNotes = (idOrSlug: string, lessonId: string) => client.
 export const apiAddLessonNote = (idOrSlug: string, lessonId: string, text: string, atSeconds: number | null) =>
   client.post<never, Ok<LessonNote>>(`/api/courses/learn/${idOrSlug}/lessons/${lessonId}/notes`, { text, atSeconds });
 export const apiDeleteLessonNote = (idOrSlug: string, noteId: string) => client.delete<never, { success: boolean }>(`/api/courses/learn/${idOrSlug}/notes/${noteId}`);
+/** Every note the learner wrote in a course, in lesson order (for the "Download my notes" file). */
+export interface CourseNoteExportRow { _id: string; lessonId: string; lessonTitle: string; text: string; atSeconds: number | null; createdAt: string }
+export const apiGetAllCourseNotes = (idOrSlug: string) =>
+  client.get<never, Ok<{ courseName: string; courseSlug: string; notes: CourseNoteExportRow[] }>>(`/api/courses/learn/${idOrSlug}/notes`);
 export const apiSubmitQuiz =(idOrSlug: string, lessonId: string, answers: number[]) =>
   client.post<never, Ok<QuizResult>>(`/api/courses/learn/${idOrSlug}/lessons/${lessonId}/quiz`, { answers });
 export const apiVerifyCertificate = (code: string) => client.get<never, Ok<CertificateData>>(`/api/courses/certificates/${encodeURIComponent(code)}`);
