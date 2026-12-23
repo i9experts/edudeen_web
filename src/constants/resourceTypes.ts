@@ -30,3 +30,12 @@ export const parseTypeList = (raw: string | null | undefined, list: readonly { v
   const ok = new Set(list.map(i => i.value));
   return Array.from(new Set((raw ?? '').split(',').map(s => s.trim()).filter(s => ok.has(s))));
 };
+
+/** Optional "Language" filter (Product.language). Values mirror the API. */
+export const LANGUAGES = [
+  { value: 'ur',    label: 'Urdu' },
+  { value: 'en',    label: 'English' },
+  { value: 'ar',    label: 'Arabic' },
+  { value: 'mixed', label: 'Mixed' },
+] as const;
+export const languageLabel = (v: string) => LANGUAGES.find(r => r.value === v)?.label ?? v;

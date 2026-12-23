@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { CalendarDays, Clock, MapPin, Star, Truck } from 'lucide-react';
+import { CalendarDays, Clock, MapPin, Package, ShoppingBag, Star, Truck } from 'lucide-react';
 import type { PublicStoreData } from '@/api/services/store';
 import { memberSinceLabel, trustPctLabel, TRUST_MIN_SAMPLES } from '@/utils/sellerTrust';
 
@@ -20,7 +20,7 @@ function Item({ icon, label, value, hint }: { icon: ReactNode; label: string; va
  * fewer than TRUST_MIN_SAMPLES data points is simply not shown (no "Not enough data" clutter); if nothing is
  * available the strip is hidden.
  */
-export function StoreTrustStrip({ store }: { store: Pick<PublicStoreData, 'averageRating' | 'reviewCount' | 'trust' | 'createdAt'> }) {
+export function StoreTrustStrip({ store }: { store: Pick<PublicStoreData, 'averageRating' | 'reviewCount' | 'trust' | 'createdAt' | 'stats'> }) {
   const reviews = store.reviewCount ?? 0;
   const trust = store.trust;
   const since = memberSinceLabel(store.createdAt);
@@ -33,6 +33,9 @@ export function StoreTrustStrip({ store }: { store: Pick<PublicStoreData, 'avera
   const items: ReactNode[] = [];
   if (reviews >= TRUST_MIN_SAMPLES)
     items.push(<Item key="r" icon={<Star size={15} />} label="Rating" value={`${(store.averageRating ?? 0).toFixed(1)} (${reviews.toLocaleString()})`} />);
+  // Real public numbers only (API sends null below its thresholds), never revenue or buyer data.
+  if (store.stats?.products) items.push(<Item key="p" icon={<Package size={15} />} label="Products" value={store.stats.products.toLocaleString()} />);
+  if (store.stats?.sold) items.push(<Item key="so" icon={<ShoppingBag size={15} />} label="Sold" value={store.stats.sold.toLocaleString()} />);
   if (response)
     items.push(<Item key="rp" icon={<Clock size={15} />} label={`Replies within ${responseHours}h`} value={response}
       hint={`Share of buyer messages answered within ${responseHours} hours (last 90 days)`} />);

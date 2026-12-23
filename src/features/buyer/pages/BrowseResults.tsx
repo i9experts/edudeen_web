@@ -18,7 +18,8 @@ import { CURRICULA, CURRICULUM_LABEL } from '@/constants/learning';
 import { CLASS_LEVELS, canonicalClass, classLabel, isClassValue } from '@/constants/classLevels';
 import { useBrowsePath } from './browsePathCtx';
 import { browsePath } from '@/utils/browsePath';
-import { FILE_TYPES, RESOURCE_TYPES, fileTypeLabel, parseTypeList, resourceTypeLabel } from '@/constants/resourceTypes';
+import { FILE_TYPES, LANGUAGES, RESOURCE_TYPES, fileTypeLabel, languageLabel, parseTypeList, resourceTypeLabel } from '@/constants/resourceTypes';
+import { useFilterCounts } from '@/hooks/marketplace/useFilterCounts';
 import { ShoppingForBar } from '@/features/buyer/components/ShoppingForBar';
 import { useChildren, childLevelLabel } from '@/hooks/useChildren';
 import type { CategoryNode } from '@/api/services/categories';
@@ -67,6 +68,8 @@ function useBrowseState() {
     format: (params.get('format') === 'course' ? 'course' : '') as 'course' | '',
     resourceTypes: parseTypeList(params.get('resourceType'), RESOURCE_TYPES),
     fileTypes: parseTypeList(params.get('fileType'), FILE_TYPES),
+    languages: parseTypeList(params.get('language'), LANGUAGES),
+    unit: (params.get('unit') ?? '').trim().slice(0, 60),
     min: num(params.get('min')),
     max: num(params.get('max')),
     rating: num(params.get('rating')),
@@ -206,6 +209,8 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
       format: state.format || undefined,
       resourceType: state.resourceTypes.length ? state.resourceTypes.join(',') : undefined,
       fileType: state.fileTypes.length ? state.fileTypes.join(',') : undefined,
+      language: state.languages.length ? state.languages.join(',') : undefined,
+      unit: state.unit || undefined,
       exact: state.exact,
       page: state.page,
     };
@@ -236,7 +241,7 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
       .catch(err => { if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load resources.'); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [state.q, effectiveCategory, state.type, state.grade, state.min, maxPrice, state.free, state.rating, state.sort, state.board, state.age, state.classes.join(','), state.format, state.resourceTypes.join(','), state.fileTypes.join(','), state.exact, state.page, reload, fixedGrade, subjectsKey]);
+  }, [state.q, effectiveCategory, state.type, state.grade, state.min, maxPrice, state.free, state.rating, state.sort, state.board, state.age, state.classes.join(','), state.format, state.resourceTypes.join(','), state.fileTypes.join(','), state.languages.join(','), state.unit, state.exact, state.page, reload, fixedGrade, subjectsKey]);
 
   // Back to the top of the results when the page number changes.
   useEffect(() => { window.document.getElementById('browse-top')?.scrollIntoView({ block: 'start' }); }, [state.page]);
@@ -250,6 +255,8 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
     onSale: false,
     resourceType: state.resourceTypes,
     fileType: state.fileTypes,
+    language: state.languages,
+    unit: state.unit,
   };
   const applyDrawer = (f: MarketplaceFilters) => update({
     min: f.priceRange[0] > 0 ? f.priceRange[0] : undefined,
@@ -259,6 +266,15 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
     rating: f.minRating ?? undefined,
     resourceType: f.resourceType?.length ? f.resourceType.join(',') : undefined,
     fileType: f.fileType?.length ? f.fileType.join(',') : undefined,
+    language: f.language?.length ? f.language.join(',') : undefined,
+    unit: f.unit?.trim() ? f.unit.trim() : undefined,
+  });
+  // Option counts (only while the drawer is open; they respect category + class + search + type; null = none shown).
+  const filterCounts = useFilterCounts(drawerOpen, {
+    categoryId: effectiveCategory,
+    classValue: state.classes.length ? state.classes.join(',') : undefined,
+    q: state.q || undefined,
+    productType: TYPE_TO_PARAM[PARAM_TO_TYPE[state.type] ?? ''],
   });
   // Quick-filter row (above the results): reads/writes the same params as the drawer.
   const { buckets: priceBuckets } = usePriceBuckets();
@@ -270,7 +286,7 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
     const i = priceBuckets.findIndex(b => sameRange(b.range, cur));
     return i >= 0 ? String(i) : 'custom';
   })();
-  const clearAll = () => update({ resourceType: undefined, fileType: undefined, subjects: undefined, format: undefined, board: undefined, age: undefined, class: undefined, cat: undefined, grade: undefined, type: undefined, min: undefined, max: undefined, rating: undefined, free: undefined, sort: undefined });
+  const clearAll = () => update({ resourceType: undefined, fileType: undefined, language: undefined, unit: undefined, subjects: undefined, format: undefined, board: undefined, age: undefined, class: undefined, cat: undefined, grade: undefined, type: undefined, min: undefined, max: undefined, rating: undefined, free: undefined, sort: undefined });
 
   const catName = state.cat ? tree.flatMap(c => [c, ...(c.children ?? [])]).find(c => c._id === state.cat)?.name : null;
   const chips: { key: string; label: string; clear: () => void }[] = [
@@ -295,6 +311,11 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
       key: `ft-${v}`, label: fileTypeLabel(v),
       clear: () => update({ fileType: state.fileTypes.filter(x => x !== v).join(',') || undefined }),
     })),
+    ...state.languages.map(v => ({
+      key: `lang-${v}`, label: languageLabel(v),
+      clear: () => update({ language: state.languages.filter(x => x !== v).join(',') || undefined }),
+    })),
+    ...(state.unit ? [{ key: 'unit', label: state.unit, clear: () => update({ unit: undefined }) }] : []),
     ...(state.free ? [{ key: 'free', label: 'Free only', clear: () => update({ free: undefined }) }] : []),
     ...(!state.free && (state.min != null || state.max != null)
       ? [{ key: 'price', label: `${chipMoney(state.min ?? 0)} – ${state.max != null ? chipMoney(state.max) : 'any'}`, clear: () => update({ min: undefined, max: undefined }) }]
@@ -539,6 +560,7 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
         onChange={applyDrawer}
         onClear={clearAll}
         total={total}
+        counts={filterCounts}
         showOnSale={false}
         categories={showCategoryFilter ? tree : []}
         selectedCategory={showCategoryFilter ? state.cat : ''}

@@ -5,7 +5,14 @@ import { Check, SlidersHorizontal, Star, X } from 'lucide-react';
 import type { CategoryNode } from '@/api/services/categories';
 import { useCurrencyPreference } from '@/contexts/CurrencyPreferenceContext';
 import { currencyDecimals, currencySymbolOf, formatPrice } from '@/utils/formatPrice';
-import { FILE_TYPES, RESOURCE_TYPES } from '@/constants/resourceTypes';
+import { FILE_TYPES, LANGUAGES, RESOURCE_TYPES } from '@/constants/resourceTypes';
+import type { FilterCounts } from '@/api/services/marketplace';
+import { useT } from '@/contexts/languageCtx';
+
+/** Label with an optional (count). No count known = just the label. */
+function withCount(label: string, n?: number): ReactNode {
+  return n === undefined ? label : <>{label} <span className="text-slate text-[14px]" translate="no">({n})</span></>;
+}
 
 /** Sentinel for "no upper price limit". */
 export const PRICE_NO_MAX = 1_000_000_000;
@@ -18,9 +25,12 @@ export interface MarketplaceFilters {
   /** Optional: when present (even empty) the drawer offers the Resource type / File type groups. */
   resourceType?: string[];
   fileType?: string[];
+  /** Optional: language codes (ur/en/ar/mixed) and a chapter/unit text. Offered only when present (even empty). */
+  language?: string[];
+  unit?: string;
 }
 
-export const EMPTY_FILTERS: MarketplaceFilters = { priceRange: [0, PRICE_NO_MAX], type: [], minRating: null, onSale: false, resourceType: [], fileType: [] };
+export const EMPTY_FILTERS: MarketplaceFilters = { priceRange: [0, PRICE_NO_MAX], type: [], minRating: null, onSale: false, resourceType: [], fileType: [], language: [], unit: '' };
 
 /** Values are what the pages store in `filters.type`; labels are what the buyer reads. */
 export const ITEM_TYPES = [
@@ -150,7 +160,7 @@ function Stars({ n }: { n: number }) {
 export function FiltersDrawer({
   open, onClose, filters, onChange, onClear, total,
   categories = [], selectedCategory = '', onCategoryChange = () => {},
-  children, extraActiveCount = 0, showOnSale = true,
+  children, extraActiveCount = 0, showOnSale = true, counts = null,
 }: {
   open: boolean;
   onClose: () => void;
@@ -167,7 +177,10 @@ export function FiltersDrawer({
   extraActiveCount?: number;
   /** Hide "On sale" where the page can't filter by it. */
   showOnSale?: boolean;
+  /** Optional option counts (null = none shown). */
+  counts?: FilterCounts | null;
 }) {
+  const t = useT();
   const { dispCur, toBase, fromBase, buckets: PRICE_BUCKETS } = usePriceBuckets();
   const bucketMatch = PRICE_BUCKETS.find(b => sameRange(b.range, filters.priceRange));
   const anyPrice = sameRange(filters.priceRange, EMPTY_FILTERS.priceRange);
@@ -190,7 +203,11 @@ export function FiltersDrawer({
 
   const setType = (t: string | null) => onChange({ ...filters, type: t ? [t] : [] });
   const selectedType = filters.type.length === 1 ? filters.type[0] : null;
-  const toggleIn = (key: 'resourceType' | 'fileType', v: string) => {
+  // Chapter / unit is text: applied on Enter or when leaving the box (not on every key, so the list does not reload per letter).
+  const [unitText, setUnitText] = useState(filters.unit ?? '');
+  useEffect(() => { setUnitText(filters.unit ?? ''); }, [filters.unit]);
+  const commitUnit = () => { const v = unitText.trim().slice(0, 60); if (v !== (filters.unit ?? '')) onChange({ ...filters, unit: v }); };
+  const toggleIn = (key: 'resourceType' | 'fileType' | 'language', v: string) => {
     const cur = filters[key] ?? [];
     onChange({ ...filters, [key]: cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v] });
   };
@@ -200,7 +217,7 @@ export function FiltersDrawer({
     onChange({ ...filters, priceRange: lo <= hi ? [lo, hi] : [hi, lo] });
   };
 
-  const activeCount = (anyPrice ? 0 : 1) + filters.type.length + (filters.resourceType?.length ?? 0) + (filters.fileType?.length ?? 0) + (filters.minRating ? 1 : 0) + (filters.onSale ? 1 : 0) + (selectedCategory ? 1 : 0) + extraActiveCount;
+  const activeCount = (anyPrice ? 0 : 1) + filters.type.length + (filters.resourceType?.length ?? 0) + (filters.fileType?.length ?? 0) + (filters.language?.length ?? 0) + (filters.unit?.trim() ? 1 : 0) + (filters.minRating ? 1 : 0) + (filters.onSale ? 1 : 0) + (selectedCategory ? 1 : 0) + extraActiveCount;
 
   return (
     <>
@@ -261,15 +278,33 @@ export function FiltersDrawer({
           {filters.resourceType && (
             <Section title="Resource type">
               {RESOURCE_TYPES.map(r => (
-                <CheckRow key={r.value} label={r.label} checked={filters.resourceType!.includes(r.value)} onChange={() => toggleIn('resourceType', r.value)} />
+                <CheckRow key={r.value} label={withCount(r.label, counts?.resourceType?.[r.value])} checked={filters.resourceType!.includes(r.value)} onChange={() => toggleIn('resourceType', r.value)} />
               ))}
             </Section>
           )}
           {filters.fileType && (
             <Section title="File type">
               {FILE_TYPES.map(r => (
-                <CheckRow key={r.value} label={r.label} checked={filters.fileType!.includes(r.value)} onChange={() => toggleIn('fileType', r.value)} />
+                <CheckRow key={r.value} label={withCount(r.label, counts?.fileType?.[r.value])} checked={filters.fileType!.includes(r.value)} onChange={() => toggleIn('fileType', r.value)} />
               ))}
+            </Section>
+          )}
+          {filters.language && (
+            <Section title="Language">
+              {LANGUAGES.map(r => (
+                <CheckRow key={r.value} label={withCount(r.label, counts?.language?.[r.value])} checked={filters.language!.includes(r.value)} onChange={() => toggleIn('language', r.value)} />
+              ))}
+            </Section>
+          )}
+          {filters.unit !== undefined && (
+            <Section title="Chapter / unit">
+              <input
+                type="text" maxLength={60} value={unitText} aria-label={t('Chapter / unit')} placeholder={t('e.g. Unit 3')}
+                onChange={e => setUnitText(e.target.value)}
+                onBlur={commitUnit}
+                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commitUnit(); } }}
+                className="w-full min-h-11 rounded-lg border border-[#8a959d] px-3 text-[16px] text-carbon bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-orange"
+              />
             </Section>
           )}
 

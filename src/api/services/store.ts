@@ -311,6 +311,8 @@ export interface PublicStoreData {
   responseStats?: StoreResponseStats | null;
   /** Cached response rate / dispatch on time / city; numbers are null below the minimum sample. */
   trust?:         StoreTrust | null;
+  /** Public numbers: published products (>= 1) and units sold (>= 10); null = hidden. */
+  stats?:         { products: number | null; sold: number | null } | null;
   /** Seller's About text (max 1500). */
   aboutBio?:      string | null;
   contactEmail:   string | null;

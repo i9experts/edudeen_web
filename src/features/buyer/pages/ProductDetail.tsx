@@ -8,7 +8,6 @@ import { lazyWithRetry } from '@/utils/lazyWithRetry';
 import { useTrackView } from '@/utils/visitTracking';
 import { track } from '@/utils/growthTracker';
 import { AwayText, holidayBlocksType, holidayLabel } from '@/utils/storeHoliday';
-import { getScrollTop } from '@/utils/scrollRoot';
 import { clsx } from 'clsx';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useDeliveryFormat } from '@/features/buyer/components/DigitalItemAccess';
@@ -85,6 +84,12 @@ const LICENSE_LABEL: Record<string, string> = {
   school: 'Whole school',
   commercial: 'Commercial',
 };
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  const mb = bytes / (1024 * 1024);
+  return mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${mb.toFixed(mb >= 100 ? 0 : 1)} MB`;
+}
+
 // One plain-language line per license, shown in the "What you get" box.
 const LICENSE_MEANING: Record<string, string> = {
   personal: 'For you or your own children only',
@@ -689,15 +694,9 @@ export function ProductDetail() {
   const [belowFold, belowRef] = useInView('700px');
   const isDesktop = useIsDesktop();
 
-  // The mobile sticky price/CTA bar only appears once the inline purchase panel has scrolled away (no duplicate CTAs on screen).
-  const [showStickyBar, setShowStickyBar] = useState(false);
-  useEffect(() => {
-    // RootLayout's wrapper is the scroll container (scroll events don't bubble, so capture on document).
-    const onScroll = () => setShowStickyBar(getScrollTop() > 520);
-    onScroll();
-    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
-    return () => document.removeEventListener('scroll', onScroll, { capture: true });
-  }, []);
+  // The mobile/tablet sticky price/CTA bar (below lg only) is shown from the first screen: below lg the inline buy box sits far
+  // below the gallery, so there is no duplicate CTA on screen. At lg+ the bar is hidden (lg:hidden).
+  const showStickyBar = true;
 
   // "#questions" (from an "answered" notification) opens the Q&A tab.
   useEffect(() => {
@@ -1240,6 +1239,7 @@ export function ProductDetail() {
                                 {formats.length > 0 && <span className="font-semibold">{formats.join(' · ')}</span>}
                                 {fileCount > 0 && <span className="text-slate">{formats.length > 0 ? ' · ' : ''}{fileCount} {fileCount > 1 ? t('files') : t('file')}</span>}
                                 {!!product.digital?.pageCount && <span className="text-slate"> · {product.digital.pageCount} {product.digital.pageCount > 1 ? t('pages') : t('page')}</span>}
+                                {!!product.digital?.fileSizeTotal && product.digital.fileSizeTotal > 0 && <span className="text-slate" translate="no"> · {formatFileSize(product.digital.fileSizeTotal)}</span>}
                               </span>
                             </li>
                           )}
@@ -1740,8 +1740,10 @@ export function ProductDetail() {
       )}
 
       {/* Mobile sticky Add to Cart bar */}
+      {/* Spacer so the fixed bar never covers the end of the page (bar ~64px + bottom nav 64px). */}
+      {!loading && product && activeVariant && showStickyBar && <div aria-hidden className="h-20 lg:hidden" />}
       {!loading && product && activeVariant && showStickyBar && (
-        <div className="fixed bottom-16 inset-x-0 z-50 lg:hidden bg-white border-t border-bone px-4 py-3 flex items-center gap-3">
+        <div data-chat-avoid className="fixed bottom-16 inset-x-0 z-50 lg:hidden bg-white border-t border-bone px-4 py-3 flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-[12px] text-slate leading-none mb-[3px]">Price</p>
             <p className="text-[17px] font-extrabold text-carbon leading-none truncate">{displayPrice === 0 ? t('Free') : formatPrice(displayPrice, displayCurrency)}</p>

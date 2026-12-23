@@ -31,6 +31,7 @@ import { TokenStorage } from '@/api/services/auth';
 import { ResourceCard, ResourceCardSkeleton } from '@/components/comman/marketplace/ResourceCard';
 import { ScrollRow } from '@/components/comman/ui/ScrollRow';
 import { FlashSaleCard } from '@/components/comman/marketplace/FlashSaleCard';
+import { useFilterCounts } from '@/hooks/marketplace/useFilterCounts';
 import { MegaMenuBar } from '@/components/comman/marketplace/MegaMenuBar';
 import { CategoryTabs } from '@/components/comman/marketplace/CategoryTabs';
 import {
@@ -81,6 +82,8 @@ const SORT_TO_API: Record<SortFilter, MarketplaceSortBy | undefined> = {
 };
 
 const PAGE_SIZE = 50;
+/** The home drawer has its own Language group (keyword match), so the shared drawer's Language group stays off (language undefined). */
+const HOME_EMPTY_FILTERS: MarketplaceFilters = { ...EMPTY_FILTERS, language: undefined };
 // The API caps a page at 50 — the pool used when a filter has to run in the browser.
 const CLIENT_POOL = 100;
 
@@ -284,7 +287,7 @@ function HomeLanding() {
   const [language, setLanguage] = useState('');
   const [sort, setSort]         = useState<SortFilter>('featured');
   const [freeOnly, setFreeOnly] = useState(false);
-  const [filters, setFilters]   = useState<MarketplaceFilters>(EMPTY_FILTERS);
+  const [filters, setFilters]   = useState<MarketplaceFilters>(HOME_EMPTY_FILTERS);
   // ONE "Type" group in the drawer: Physical / Digital download / Online course (a course is the old `format=course`).
   const typeSel = filters.type[0];
   const format: 'course' | '' = typeSel === 'Online course' ? 'course' : '';
@@ -341,7 +344,7 @@ function HomeLanding() {
 
   const pageFilterCount = (subject ? 1 : 0) + (level ? 1 : 0) + (language ? 1 : 0) + (freeOnly ? 1 : 0) + (sort !== 'featured' ? 1 : 0);
   const drawerFilterCount =
-    (sameRange(filters.priceRange, EMPTY_FILTERS.priceRange) ? 0 : 1) + filters.type.length + (filters.resourceType?.length ?? 0) + (filters.fileType?.length ?? 0) + (filters.minRating ? 1 : 0) + (filters.onSale ? 1 : 0);
+    (sameRange(filters.priceRange, EMPTY_FILTERS.priceRange) ? 0 : 1) + filters.type.length + (filters.resourceType?.length ?? 0) + (filters.fileType?.length ?? 0) + (filters.unit?.trim() ? 1 : 0) + (filters.minRating ? 1 : 0) + (filters.onSale ? 1 : 0);
   const hasFilters = pageFilterCount + drawerFilterCount > 0 || !!campaignId;
 
   // ── Grid ↔ "By collection". Plain browsing defaults to rows; any search, filter or sort shows the grid. ──
@@ -354,6 +357,13 @@ function HomeLanding() {
   // product instead of a full page. The full page loads if the rows can't be shown and the grid is the fallback.
   const [rowsUnavailable, setRowsUnavailable] = useState(false);
   const gridShown = catalogueView !== 'collections' || rowsUnavailable;
+
+  const filterCounts = useFilterCounts(filtersOpen, {
+    categoryId: subjectTab?.categoryId,
+    classValue: level || undefined,
+    q: searchQ || undefined,
+    productType: itemType || undefined,
+  });
 
   const { products: browsed, total: serverTotal, loading: browseLoading } = useProductsByCategory(
     1, clientSide ? CLIENT_POOL : gridShown ? limit : 1, subjectTab?.categoryId,
@@ -368,6 +378,8 @@ function HomeLanding() {
     level || undefined,
     filters.resourceType?.length ? filters.resourceType.join(',') : undefined,
     filters.fileType?.length ? filters.fileType.join(',') : undefined,
+    undefined, // language: this page has its own Language group (keyword match), so the drawer one is off here
+    filters.unit?.trim() || undefined,
   );
 
   const narrowed = useMemo(() => {
@@ -420,7 +432,7 @@ function HomeLanding() {
   }, [subjectTab, searchQ, campaignId, freeOnly]);
 
   const resetFilters = () => {
-    setSubject(null); setLevel(''); setLanguage(''); setSort('featured'); setFreeOnly(false); setFilters(EMPTY_FILTERS);
+    setSubject(null); setLevel(''); setLanguage(''); setSort('featured'); setFreeOnly(false); setFilters(HOME_EMPTY_FILTERS);
     if (searchQ) clearSearch();
     if (campaignId) clearCampaign();
   };
@@ -429,7 +441,7 @@ function HomeLanding() {
     setStoredView(v);
     if (v === 'collections' && catalogueFiltered) {
       // Rows can't show a filtered list: going back to them clears the filters (one URL update, not three).
-      setSubject(null); setLevel(''); setLanguage(''); setSort('featured'); setFreeOnly(false); setFilters(EMPTY_FILTERS);
+      setSubject(null); setLevel(''); setLanguage(''); setSort('featured'); setFreeOnly(false); setFilters(HOME_EMPTY_FILTERS);
     }
     setSearchParams(prev => {
       const next = withView(prev, v);
@@ -827,6 +839,7 @@ function HomeLanding() {
             onClear={resetFilters}
             total={total}
             extraActiveCount={pageFilterCount}
+            counts={filterCounts}
           >
             <Section title="Subject">
               <RadioRow name="f-subject" label="All resources" checked={!subject} onChange={() => setSubject(null)} />

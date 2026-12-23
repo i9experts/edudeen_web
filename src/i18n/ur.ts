@@ -3111,6 +3111,9 @@ export const UR: Record<string, string> = {
   'Spam or misleading': 'اسپیم یا گمراہ کن',
   'Something else': 'کچھ اور',
   'Describe the problem (10 to 500 characters)': 'مسئلہ بیان کریں (10 سے 500 حروف)',
+  'Mixed': 'ملی جلی',
+  'Sold': 'فروخت شدہ',
+  'e.g. Unit 3': 'مثلاً یونٹ 3',
   'The quickest way: open the resource page and press "Report this resource" under the buy box. You can also email support@edudeen.com with the subject "Report a violation" and include:': 'سب سے تیز طریقہ: وسیلے کے صفحے پر خریداری کے خانے کے نیچے "اس وسیلے کی رپورٹ کریں" دبائیں۔ آپ support@edudeen.com پر "Report a violation" کے عنوان سے ای میل بھی کر سکتے ہیں اور یہ شامل کریں:',
 };
 

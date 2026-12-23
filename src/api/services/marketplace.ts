@@ -59,6 +59,8 @@ export interface DigitalProduct {
   fileCount?:            number;
   /** Upper-case file extensions of the deliverable (PDF, DOCX, MP4...) — public views only. */
   fileFormats?:          string[];
+  /** Total size of the files in bytes, when every file's size is known. */
+  fileSizeTotal?:        number | null;
   /** Total PDF pages across the files, when known. */
   pageCount?:            number | null;
   /** A free sample exists — fetch it with apiGetProductSample. */
@@ -232,11 +234,15 @@ export function apiGetAllProducts(
   classValue?: string,
   resourceType?: string,
   fileType?: string,
+  language?: string,
+  unit?: string,
 ) {
   const params = new URLSearchParams({ page: String(page), limit: String(limit) });
   if (format) params.set('format', format);
   if (resourceType) params.set('resourceType', resourceType);
   if (fileType) params.set('fileType', fileType);
+  if (language) params.set('language', language);
+  if (unit?.trim()) params.set('unit', unit.trim());
   if (classValue) params.set('class', classValue);
   if (categoryId) params.set('id', categoryId);
   if (productType) params.set('productType', productType);
@@ -277,6 +283,9 @@ export interface BrowseParams {
   /** Comma list of resource types (worksheet, lesson, ...) / file-type groups (pdf, word, ...). */
   resourceType?:  string;
   fileType?:      string;
+  /** Comma list of languages (ur, en, ar, mixed) and a chapter/unit text (contains match). */
+  language?:      string;
+  unit?:          string;
   page?:          number;
   /** Server caps this at 50. */
   limit?:         number;
@@ -305,10 +314,23 @@ export function apiBrowseProducts(p: BrowseParams) {
   if (p.format) params.set('format', p.format);
   if (p.resourceType) params.set('resourceType', p.resourceType);
   if (p.fileType) params.set('fileType', p.fileType);
+  if (p.language) params.set('language', p.language);
+  if (p.unit?.trim()) params.set('unit', p.unit.trim());
   if (p.exact) params.set('exact', '1');
   return client.get<never, ProductsByCategoryResponse>(
     `${ENDPOINTS.MARKETPLACE.PRODUCTS_BY_CATEGORY}?${params.toString()}`,
   );
+}
+
+/** Option counts for the filter drawer. Respects category + class + search + type only. Callers must treat any failure as 'no counts'. */
+export interface FilterCounts { resourceType: Record<string, number>; fileType: Record<string, number>; language: Record<string, number>; sampled: number }
+export function apiGetFilterCounts(p: { categoryId?: string; classValue?: string; q?: string; productType?: 'physical' | 'digital' }) {
+  const params = new URLSearchParams();
+  if (p.categoryId) params.set('id', p.categoryId);
+  if (p.classValue) params.set('class', p.classValue);
+  if (p.q?.trim()) params.set('q', p.q.trim());
+  if (p.productType) params.set('productType', p.productType);
+  return client.get<never, { success: boolean; data: FilterCounts }>(`/api/products/filter-counts?${params.toString()}`);
 }
 
 /** GET /api/products/compare?ids=a,b,c — public, max 4, same sanitised shape as listings. */

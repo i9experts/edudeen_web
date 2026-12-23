@@ -23,6 +23,8 @@ export function useProductsByCategory(
   classValue?: string,
   resourceType?: string,
   fileType?: string,
+  language?: string,
+  unit?: string,
 ) {
   const [products, setProducts] = useState<MarketplaceProduct[]>([]);
   const [total,    setTotal]    = useState(0);
@@ -40,7 +42,7 @@ export function useProductsByCategory(
     let cancelled = false;
     const quiet = quietRef.current;
     quietRef.current = false;
-    const key = JSON.stringify([page, limit, categoryId, productType, educationLevel, campaignId, minPrice, maxPrice, minRating, sortBy, format, classValue, resourceType, fileType]);
+    const key = JSON.stringify([page, limit, categoryId, productType, educationLevel, campaignId, minPrice, maxPrice, minRating, sortBy, format, classValue, resourceType, fileType, language, unit]);
     const hit = answerCache.get(key);
     if (!quiet && hit && Date.now() - hit.at < CACHE_TTL_MS) {
       setProducts(hit.products);
@@ -51,7 +53,7 @@ export function useProductsByCategory(
     }
     if (!quiet) setLoading(true);
     setError('');
-    apiGetAllProducts(page, limit, categoryId, productType, educationLevel, campaignId, minPrice, maxPrice, minRating, sortBy, format, classValue, resourceType, fileType)
+    apiGetAllProducts(page, limit, categoryId, productType, educationLevel, campaignId, minPrice, maxPrice, minRating, sortBy, format, classValue, resourceType, fileType, language, unit)
       .then(res => {
         const list = res.data?.products ?? [];
         const count = res.data?.total ?? 0;
@@ -68,7 +70,7 @@ export function useProductsByCategory(
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, limit, categoryId, productType, educationLevel, campaignId, minPrice, maxPrice, minRating, sortBy, enabled, format, classValue, resourceType, fileType, reloadKey]);
+  }, [page, limit, categoryId, productType, educationLevel, campaignId, minPrice, maxPrice, minRating, sortBy, enabled, format, classValue, resourceType, fileType, language, unit, reloadKey]);
 
   return { products, total, loading, error, refetch };
 }
