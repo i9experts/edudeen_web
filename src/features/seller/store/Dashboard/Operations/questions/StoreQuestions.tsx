@@ -50,6 +50,7 @@ function QuestionCard({ q, storeId, onChange }: { q: SellerQuestion; storeId: st
         <Button variant="ghost" size="xs" onClick={toggleHidden}>{q.hidden ? <><Eye size={12} /> Show</> : <><EyeOff size={12} /> Hide</>}</Button>
       </div>
       <div className="px-4 md:px-5 py-3 flex flex-col gap-2">
+        {q.lessonTitle && <p className="text-[12px] text-brand-royal font-semibold m-0">Asked in the course player · Lesson: {q.lessonTitle}</p>}
         <p className="text-[13.5px] text-carbon font-medium">{q.question}</p>
         {editing ? (
           <>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { minutesFromSeconds } from '@/utils/lessonLength';
-import { Plus, Trash2, ChevronUp, ChevronDown, Video, Mic, Scissors, Loader2, Award, Users } from 'lucide-react';
+import { Plus, Trash2, ChevronUp, ChevronDown, Video, Mic, Scissors, Loader2, Award, Users, FileText } from 'lucide-react';
 import { isAllowedExternalVideo } from '@/utils/externalVideo';
 import { clsx } from 'clsx';
 import { useStoreWorkspace } from '@/components/layouts/StoreLayout';
@@ -23,7 +23,7 @@ const TYPES: { value: LessonType; label: string; Icon: typeof Video }[] = [
 ];
 
 const newLesson = (type: LessonType = 'video'): CourseLessonInput => ({
-  title: '', type, file: null, videoUrl: null, subtitles: [], text: '', durationMinutes: null, isPreview: false,
+  title: '', type, file: null, videoUrl: null, subtitles: [], resources: [], text: '', durationMinutes: null, isPreview: false,
   quiz: type === 'quiz' ? { passPercent: 60, questions: [{ question: '', options: ['', ''], answerIndex: 0 }] } : null,
 });
 
@@ -252,6 +252,8 @@ function LessonEditor({ id, lesson, index, count, onChange, onMove, onRemove, lo
       )}
       {lesson.type === 'quiz' && lesson.quiz && <QuizEditor quiz={lesson.quiz} onChange={q => set('quiz', q)} />}
 
+      {lesson.type !== 'quiz' && <ResourcesEditor resources={lesson.resources ?? []} onChange={r => set('resources', r)} />}
+
       <div className="flex items-center gap-4 flex-wrap">
         {lesson.type !== 'quiz' && (
           <div className="w-[150px]"><Input aria-label="Length in minutes" type="number" min={0.01} step="0.01" placeholder="Minutes" value={lesson.durationMinutes ?? ''} onChange={e => set('durationMinutes', e.target.value ? Number(e.target.value) : null)} /></div>
@@ -262,6 +264,32 @@ function LessonEditor({ id, lesson, index, count, onChange, onMove, onRemove, lo
           </label>
         )}
       </div>
+    </div>
+  );
+}
+
+const MAX_RESOURCES = 5;
+
+/** Files learners can download next to a lesson (worksheet, notes, answer key). Not shown in the free preview. */
+function ResourcesEditor({ resources, onChange }: { resources: NonNullable<CourseLessonInput['resources']>; onChange: (r: NonNullable<CourseLessonInput['resources']>) => void }) {
+  const full = resources.length >= MAX_RESOURCES;
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="m-0 text-[12.5px] font-semibold text-carbon">Downloads for this lesson <span className="font-normal text-slate">(optional, up to {MAX_RESOURCES}: worksheet, notes, answer key)</span></p>
+      {resources.length > 0 && (
+        <ul className="list-none m-0 p-0 flex flex-col gap-1.5">
+          {resources.map((r, i) => (
+            <li key={`${r.url}-${i}`} className="flex items-center gap-2 rounded-lg border border-bone bg-white px-3 py-2 text-[13px]">
+              <FileText size={14} className="text-slate shrink-0" />
+              <span className="flex-1 min-w-0 truncate" title={r.name}>{r.name}</span>
+              <button type="button" aria-label={`Remove ${r.name}`} onClick={() => onChange(resources.filter((_, k) => k !== i))} className="p-1 bg-transparent border-none cursor-pointer text-slate hover:text-error"><Trash2 size={14} /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!full
+        ? <FileUpload value={null} label="Attach a file (PDF, Word, image, ZIP...)" onChange={d => { if (d) onChange([...resources, { url: d.publicId, name: d.fileName, size: d.fileSize, mimeType: d.mimeType }].slice(0, MAX_RESOURCES)); }} />
+        : <p className="m-0 text-[12px] text-slate">You reached the limit of {MAX_RESOURCES} files for this lesson.</p>}
     </div>
   );
 }

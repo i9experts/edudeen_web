@@ -11,6 +11,7 @@ import { useToast } from '@/contexts/ToastContext';
 import { LessonVideo } from '@/features/buyer/components/LessonVideo';
 import { LessonAudio } from '@/features/buyer/components/LessonAudio';
 import { LessonSubtitles } from '@/features/buyer/components/LessonSubtitles';
+import { LessonResources, LessonQuestions } from '@/features/buyer/components/LessonExtras';
 import { CertificateDetailsModal } from '@/features/buyer/components/CertificateDetailsModal';
 import { useGetProfile } from '@/hooks/auth/useGetProfile';
 import {
@@ -272,6 +273,9 @@ export function CoursePlayerPage() {
               ) : lesson.text ? (
                 <div className="text-[15px] leading-[1.75] text-charcoal whitespace-pre-line">{lesson.text}</div>
               ) : null}
+
+              <LessonResources resources={lesson.resources} />
+              {!view.isTeacher && <LessonQuestions key={lesson._id} slug={slug} lessonId={lesson._id} />}
 
               <div className="flex items-center gap-2 flex-wrap border-t border-bone pt-4 mt-2">
                 <Button variant="ghost" size="sm" disabled={idx <= 0} onClick={() => idx > 0 && open(flat[idx - 1]._id)}><ChevronLeft size={14} /> Previous</Button>

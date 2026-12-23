@@ -6,6 +6,7 @@ import { useLanguage } from '@/contexts/languageCtx';
 import type { LessonSubtitle } from '@/api/services/classroom';
 import { parseCues } from '@/utils/subtitles';
 import { createPlayTracker } from '@/utils/playTracker';
+import { PlaybackSpeed, usePlaybackRate } from './PlaybackSpeed';
 
 const IDLE_MS = 60_000;
 /** A jump bigger than this between two time reports is a seek, not normal playback. */
@@ -47,6 +48,8 @@ export function LessonVideo({ file, videoUrl, title, autoPlay, guard, lockSeek, 
     .map(s => ({ lang: s.lang, label: subtitleShortLabel(s.lang), src: `data:text/vtt;charset=utf-8,${encodeURIComponent(s.content)}` })), [subtitles]);
   const defaultLang = (tracks.find(t => t.lang === appLang) ?? tracks[0])?.lang;
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [rate, setRate] = usePlaybackRate();
+  useEffect(() => { if (videoRef.current) videoRef.current.playbackRate = rate; }, [rate, file?.url]);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const ctl = useRef<Ctl | null>(null);
   const playing = useRef(false);
@@ -212,9 +215,11 @@ export function LessonVideo({ file, videoUrl, title, autoPlay, guard, lockSeek, 
   if (file?.url) {
     return (
       <>
-        <video ref={videoRef} src={file.url} controls autoPlay={autoPlay} controlsList="nodownload" className="w-full rounded-lg bg-black aspect-video">
+        <video ref={videoRef} src={file.url} controls autoPlay={autoPlay} controlsList="nodownload" className="w-full rounded-lg bg-black aspect-video"
+          onLoadedMetadata={e => { e.currentTarget.playbackRate = rate; }}>
           {tracks.map(t => <track key={t.lang} kind="subtitles" src={t.src} srcLang={subtitleHtmlLang(t.lang)} label={t.label} default={t.lang === defaultLang} />)}
         </video>
+        <PlaybackSpeed rate={rate} onChange={setRate} />
         {idleNotice}
       </>
     );

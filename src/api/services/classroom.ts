@@ -17,6 +17,8 @@ export interface ProductQuestion {
 
 export interface SellerQuestion {
   _id: string;
+  /** Set when the learner asked from inside the course player. */
+  lessonTitle?: string | null;
   productId: string;
   productName: string;
   productSlug: string | null;
@@ -177,6 +179,8 @@ export interface CourseLessonInput {
   /** External video (YouTube / Vimeo https link) used instead of an uploaded file. */
   videoUrl?: string | null;
   subtitles?: LessonSubtitle[];
+  /** Files learners can download next to the lesson (max 5). */
+  resources?: CourseFileRef[];
   text: string;
   durationMinutes: number | null;
   isPreview: boolean;
@@ -227,6 +231,8 @@ export interface CourseOutline {
 
 export interface LearnView {
   product: { _id: string; name: string; slug: string; image: string | null; storeName: string | null; storeSlug: string | null };
+  /** True when the viewer is the course's own teacher (no "Ask the teacher" box for them). Older API: missing. */
+  isTeacher?: boolean;
   sections: { _id: string; title: string; lessons: { _id: string; title: string; type: LessonType; durationMinutes: number | null }[] }[];
   certificateEnabled: boolean;
   certificateDetails?: CertificateDetails | null;
@@ -244,6 +250,8 @@ export interface LessonContent {
   /** External video link (YouTube / Vimeo). */
   videoUrl?: string | null;
   subtitles?: LessonSubtitle[];
+  /** Attached downloads (signed, short-lived links). Only sent to enrolled learners. */
+  resources?: { name: string; size: number | null; mimeType: string; url: string }[];
   kind?: 'external' | 'file';
   url?: string;
   quiz?: { passPercent: number; questions: { question: string; options: string[] }[] };
@@ -315,6 +323,12 @@ export const apiCompleteLesson = (idOrSlug: string, lessonId: string) =>
 /** Audio/video: tell the server how many seconds were really played since the last report. `enough` = server counts >= 90%. */
 export const apiReportPlayed = (idOrSlug: string, lessonId: string, seconds: number, durationSeconds: number | null) =>
   client.post<never, Ok<{ seconds: number; enough: boolean }>>(`/api/courses/learn/${idOrSlug}/lessons/${lessonId}/played`, { seconds, ...(durationSeconds ? { durationSeconds } : {}) });
+/** "Ask the teacher" inside the player: questions about one lesson. */
+export interface LessonQuestion { _id: string; question: string; answer: string | null; answeredAt: string | null; askerName: string; createdAt: string; isMine: boolean }
+export const apiGetLessonQuestions = (idOrSlug: string, lessonId: string) =>
+  client.get<never, Ok<LessonQuestion[]>>(`/api/courses/learn/${idOrSlug}/lessons/${lessonId}/questions`);
+export const apiAskTeacher = (idOrSlug: string, lessonId: string, question: string) =>
+  client.post<never, { success: boolean; message?: string }>(`/api/courses/learn/${idOrSlug}/lessons/${lessonId}/questions`, { question });
 export const apiSubmitQuiz =(idOrSlug: string, lessonId: string, answers: number[]) =>
   client.post<never, Ok<QuizResult>>(`/api/courses/learn/${idOrSlug}/lessons/${lessonId}/quiz`, { answers });
 export const apiVerifyCertificate = (code: string) => client.get<never, Ok<CertificateData>>(`/api/courses/certificates/${encodeURIComponent(code)}`);

@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Captions, Headphones } from 'lucide-react';
 import { clsx } from 'clsx';
 import type { LessonSubtitle } from '@/api/services/classroom';
 import { LessonSubtitles } from './LessonSubtitles';
+import { PlaybackSpeed, usePlaybackRate } from './PlaybackSpeed';
 import { createPlayTracker } from '@/utils/playTracker';
 import { subtitleShortLabel } from '@/utils/subtitles';
 
@@ -44,6 +45,8 @@ export function LessonAudio({ file, title, subtitles, autoPlay, lockSeek, onFini
     });
   }
   const [time, setTime] = useState(0);
+  const [rate, setRate] = usePlaybackRate();
+  useEffect(() => { if (ref.current) ref.current.playbackRate = rate; }, [rate]);
   const subs = subtitles ?? [];
   // null = not asked yet. A remembered answer is only used when this lesson actually has that language.
   const [choice, setChoice] = useState<Choice | null>(() => {
@@ -100,8 +103,10 @@ export function LessonAudio({ file, title, subtitles, autoPlay, lockSeek, onFini
             tracker.current?.seeked();
             if (lockSeek && a.currentTime > maxT.current + 0.75) a.currentTime = maxT.current;
           }}
+          onLoadedMetadata={e => { e.currentTarget.playbackRate = rate; }}
           onEnded={() => { if (onPlayed) tracker.current?.end(); else onFinished?.(); }}
         />
+        <PlaybackSpeed rate={rate} onChange={setRate} />
       </div>
       {subs.length > 0 && (
         <LessonSubtitles live subtitles={subs} time={time} choice={choice} onChoice={pick} onSeek={t => { const a = ref.current; if (a) a.currentTime = t; }} />
