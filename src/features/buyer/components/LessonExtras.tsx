@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Download, FileText, MessageCircleQuestion, Loader2 } from 'lucide-react';
+import { Download, FileText, MessageCircleQuestion, Loader2, Megaphone, NotebookPen, Trash2 } from 'lucide-react';
 import { Button } from '@/components/comman/ui';
 import { useToast } from '@/contexts/ToastContext';
 import { localeDate } from '@/utils/localeTime';
-import { apiAskTeacher, apiGetLessonQuestions, type LessonContent, type LessonQuestion } from '@/api/services/classroom';
+import {
+  apiAddLessonNote, apiAskTeacher, apiDeleteLessonNote, apiGetLearnerAnnouncements, apiGetLessonNotes, apiGetLessonQuestions,
+  type CourseAnnouncement, type LessonContent, type LessonNote, type LessonQuestion,
+} from '@/api/services/classroom';
 
 const sizeLabel = (n: number | null) => (!n ? '' : n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 
@@ -26,6 +29,119 @@ export function LessonResources({ resources }: { resources?: LessonContent['reso
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+const seenKey = (slug: string) => `edudeen.announcementsSeen.${slug}`;
+const readSeen = (slug: string) => { try { return localStorage.getItem(seenKey(slug)) ?? ''; } catch { return ''; } };
+
+/** Teacher announcements for this course: one collapsed card above the lesson ("New" until opened). Hidden when there are none or the call fails. */
+export function CourseAnnouncementsCard({ slug }: { slug: string }) {
+  const [rows, setRows] = useState<CourseAnnouncement[]>([]);
+  const [open, setOpen] = useState(false);
+  const [seen, setSeen] = useState(() => readSeen(slug));
+  useEffect(() => {
+    let alive = true;
+    apiGetLearnerAnnouncements(slug).then(r => { if (alive) setRows(r.data); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [slug]);
+  if (!rows.length) return null;
+  const latest = rows[0];
+  const unread = !seen || new Date(latest.createdAt).getTime() > new Date(seen).getTime();
+  const toggle = () => {
+    setOpen(o => !o);
+    if (unread) { try { localStorage.setItem(seenKey(slug), latest.createdAt); } catch { /* private mode */ } setSeen(latest.createdAt); }
+  };
+  return (
+    <section aria-label="Announcements" className="mb-5 rounded-xl border border-brand-gold/40 bg-brand-pale-orange/40">
+      <button type="button" onClick={toggle} aria-expanded={open} className="w-full flex items-center gap-2 px-4 py-3 min-h-[44px] bg-transparent border-none cursor-pointer text-start">
+        <Megaphone size={16} className="text-brand-royal shrink-0" aria-hidden />
+        <span className="flex-1 min-w-0 text-[13.5px] font-semibold text-carbon truncate">{open ? 'Announcements from your teacher' : latest.message}</span>
+        {unread && <span className="rounded-full bg-brand-royal text-white text-[11px] font-bold px-2 py-0.5 shrink-0">New</span>}
+        <span className="text-[12px] text-slate shrink-0" aria-hidden>{rows.length}</span>
+      </button>
+      {open && (
+        <ul className="list-none m-0 px-4 pb-3 flex flex-col gap-2.5">
+          {rows.map(a => (
+            <li key={a._id} className="text-[13.5px] text-charcoal">
+              <p className="m-0 whitespace-pre-line break-words">{a.message}</p>
+              <p className="m-0 text-[12px] text-slate"><bdi>{localeDate(new Date(a.createdAt), { month: 'short', day: 'numeric', year: 'numeric' })}</bdi></p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const mediaEl = () => document.querySelector('main video, main audio') as HTMLMediaElement | null;
+
+/** The learner's private notes on this lesson. On video / voice lessons a note can be pinned to the current moment (tap the time to jump back). */
+export function LessonNotes({ slug, lessonId, timed }: { slug: string; lessonId: string; timed: boolean }) {
+  const toast = useToast();
+  const [rows, setRows] = useState<LessonNote[] | null>(null);
+  const [error, setError] = useState('');
+  const [text, setText] = useState('');
+  const [pin, setPin] = useState(true);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(() => {
+    setError('');
+    return apiGetLessonNotes(slug, lessonId).then(r => setRows(r.data)).catch(e => { setRows([]); setError(e instanceof Error ? e.message : 'Could not load your notes.'); });
+  }, [slug, lessonId]);
+  useEffect(() => { setRows(null); void load(); }, [load]);
+
+  const add = async () => {
+    if (busy || !text.trim()) return;
+    const at = timed && pin ? mediaEl()?.currentTime : undefined;
+    setBusy(true);
+    try {
+      const res = await apiAddLessonNote(slug, lessonId, text.trim(), at !== undefined && Number.isFinite(at) ? Math.round(at) : null);
+      setRows(r => [...(r ?? []), res.data]);
+      setText('');
+    } catch (e) { toast.error(e instanceof Error ? e.message : 'Could not save your note.'); }
+    finally { setBusy(false); }
+  };
+  const remove = async (id: string) => {
+    const before = rows;
+    setRows(r => (r ?? []).filter(n => n._id !== id));
+    try { await apiDeleteLessonNote(slug, id); }
+    catch (e) { setRows(before); toast.error(e instanceof Error ? e.message : 'Could not delete the note.'); }
+  };
+  const jump = (s: number) => { const m = mediaEl(); if (m) { m.currentTime = s; void m.play().catch(() => undefined); } };
+
+  return (
+    <section aria-label="My notes" className="rounded-xl border border-bone p-4 flex flex-col gap-3">
+      <h2 className="m-0 text-[14px] font-bold text-carbon inline-flex items-center gap-1.5"><NotebookPen size={16} aria-hidden /> My notes <span className="text-[12px] font-normal text-slate">(only you can see these)</span></h2>
+      <textarea aria-label="Write a note" rows={2} maxLength={1000} value={text} onChange={e => setText(e.target.value)} placeholder="Write a note for yourself"
+        className="w-full rounded-lg border border-bone px-3 py-2 text-[14px] text-carbon resize-y focus:outline-none focus:border-brand-royal" />
+      <div className="flex items-center gap-3 flex-wrap">
+        <Button variant="outline" size="sm" loading={busy} disabled={!text.trim()} onClick={add}>Save note</Button>
+        {timed && (
+          <label className="inline-flex items-center gap-1.5 text-[12.5px] text-charcoal cursor-pointer min-h-[32px]">
+            <input type="checkbox" checked={pin} onChange={e => setPin(e.target.checked)} className="accent-brand-royal" /> Save at the current time
+          </label>
+        )}
+      </div>
+      {rows === null && <div className="flex justify-center py-2"><Loader2 size={18} className="animate-spin text-slate" aria-label="Loading notes" /></div>}
+      {error && <p role="alert" className="m-0 text-[13px] text-error">{error} <button type="button" onClick={() => { setRows(null); void load(); }} className="bg-transparent border-none p-0 cursor-pointer text-brand-royal font-semibold">Try again</button></p>}
+      {rows && !error && rows.length === 0 && <p className="m-0 text-[13px] text-slate">No notes on this lesson yet.</p>}
+      {rows && rows.length > 0 && (
+        <ul className="list-none m-0 p-0 flex flex-col gap-2">
+          {rows.map(n => (
+            <li key={n._id} className="flex items-start gap-2 rounded-lg bg-cream/60 px-3 py-2">
+              {n.atSeconds !== null && timed && (
+                <button type="button" onClick={() => jump(n.atSeconds!)} aria-label={`Jump to ${clock(n.atSeconds)}`}
+                  className="shrink-0 rounded-full border border-brand-royal text-brand-royal bg-white px-2 py-0.5 text-[12px] font-semibold tabular-nums cursor-pointer min-h-[28px]"><bdi>{clock(n.atSeconds)}</bdi></button>
+              )}
+              <p className="m-0 flex-1 min-w-0 text-[13.5px] text-carbon whitespace-pre-line break-words">{n.text}</p>
+              <button type="button" aria-label="Delete note" onClick={() => remove(n._id)} className="p-2 -m-1 bg-transparent border-none cursor-pointer text-slate hover:text-error"><Trash2 size={14} /></button>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

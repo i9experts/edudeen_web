@@ -11,7 +11,7 @@ import { useToast } from '@/contexts/ToastContext';
 import { LessonVideo } from '@/features/buyer/components/LessonVideo';
 import { LessonAudio } from '@/features/buyer/components/LessonAudio';
 import { LessonSubtitles } from '@/features/buyer/components/LessonSubtitles';
-import { LessonResources, LessonQuestions } from '@/features/buyer/components/LessonExtras';
+import { CourseAnnouncementsCard, LessonResources, LessonQuestions, LessonNotes } from '@/features/buyer/components/LessonExtras';
 import { CertificateDetailsModal } from '@/features/buyer/components/CertificateDetailsModal';
 import { useGetProfile } from '@/hooks/auth/useGetProfile';
 import {
@@ -226,6 +226,7 @@ export function CoursePlayerPage() {
 
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-[1fr_340px]">
         <main className="min-w-0 px-4 md:px-8 py-6 max-w-[960px] w-full mx-auto">
+          <CourseAnnouncementsCard slug={slug} />
           {needsDetails && !detailsOpen && (
             <div role="status" className="mb-5 rounded-xl bg-brand-pale-orange/50 border border-brand-gold/40 px-4 py-3 flex items-center gap-3 flex-wrap">
               <Award size={18} className="text-brand-royal shrink-0" />
@@ -275,6 +276,7 @@ export function CoursePlayerPage() {
               ) : null}
 
               <LessonResources resources={lesson.resources} />
+              <LessonNotes key={`n-${lesson._id}`} slug={slug} lessonId={lesson._id} timed={(lesson.type === 'video' && !!lesson.file) || (lesson.type === 'audio' && !!lesson.file)} />
               {!view.isTeacher && <LessonQuestions key={lesson._id} slug={slug} lessonId={lesson._id} />}
 
               <div className="flex items-center gap-2 flex-wrap border-t border-bone pt-4 mt-2">

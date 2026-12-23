@@ -329,6 +329,20 @@ export const apiGetLessonQuestions = (idOrSlug: string, lessonId: string) =>
   client.get<never, Ok<LessonQuestion[]>>(`/api/courses/learn/${idOrSlug}/lessons/${lessonId}/questions`);
 export const apiAskTeacher = (idOrSlug: string, lessonId: string, question: string) =>
   client.post<never, { success: boolean; message?: string }>(`/api/courses/learn/${idOrSlug}/lessons/${lessonId}/questions`, { question });
+/** Teacher announcements to everyone enrolled in a course. */
+export interface CourseAnnouncement { _id: string; message: string; createdAt: string; notified?: number }
+export const apiGetLearnerAnnouncements = (idOrSlug: string) => client.get<never, Ok<CourseAnnouncement[]>>(`/api/courses/learn/${idOrSlug}/announcements`);
+export const apiGetSellerAnnouncements = (storeId: string, productId: string) => client.get<never, Ok<CourseAnnouncement[]>>(`/api/courses/seller/${storeId}/${productId}/announcements`);
+export const apiPostAnnouncement = (storeId: string, productId: string, message: string) =>
+  client.post<never, { success: boolean; message?: string }>(`/api/courses/seller/${storeId}/${productId}/announcements`, { message });
+export const apiDeleteAnnouncement = (storeId: string, productId: string, id: string) => client.delete<never, { success: boolean }>(`/api/courses/seller/${storeId}/${productId}/announcements/${id}`);
+
+/** A learner's private note on a lesson; `atSeconds` pins it to a moment of a video / voice lesson. */
+export interface LessonNote { _id: string; text: string; atSeconds: number | null; createdAt: string }
+export const apiGetLessonNotes = (idOrSlug: string, lessonId: string) => client.get<never, Ok<LessonNote[]>>(`/api/courses/learn/${idOrSlug}/lessons/${lessonId}/notes`);
+export const apiAddLessonNote = (idOrSlug: string, lessonId: string, text: string, atSeconds: number | null) =>
+  client.post<never, Ok<LessonNote>>(`/api/courses/learn/${idOrSlug}/lessons/${lessonId}/notes`, { text, atSeconds });
+export const apiDeleteLessonNote = (idOrSlug: string, noteId: string) => client.delete<never, { success: boolean }>(`/api/courses/learn/${idOrSlug}/notes/${noteId}`);
 export const apiSubmitQuiz =(idOrSlug: string, lessonId: string, answers: number[]) =>
   client.post<never, Ok<QuizResult>>(`/api/courses/learn/${idOrSlug}/lessons/${lessonId}/quiz`, { answers });
 export const apiVerifyCertificate = (code: string) => client.get<never, Ok<CertificateData>>(`/api/courses/certificates/${encodeURIComponent(code)}`);

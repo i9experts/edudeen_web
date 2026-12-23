@@ -6,6 +6,7 @@ import { clsx } from 'clsx';
 import { useStoreWorkspace } from '@/components/layouts/StoreLayout';
 import { Button, Card, Input, Textarea, Toggle, FileUpload, type PrivateUploadData } from '@/components/comman/ui';
 import { useToast } from '@/contexts/ToastContext';
+import { CourseAnnouncements } from './CourseAnnouncements';
 import { CertificateDesigner, EMPTY_DESIGN, designFromConfig, configFromDesign, type CertDesign } from './CertificateDesigner';
 import { LessonSubtitlesEditor } from './LessonSubtitlesEditor';
 import { VoiceRecorder } from './VoiceRecorder';
@@ -565,6 +566,8 @@ export default function CourseBuilder({ productId, onStatus }: { productId: stri
             />
           )}
         </Card>
+
+        <CourseAnnouncements storeId={storeId} productId={productId} />
       </div>
     </div>
   );
