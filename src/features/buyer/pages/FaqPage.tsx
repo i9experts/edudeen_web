@@ -1,10 +1,13 @@
 import { useState, useId, useMemo } from 'react';
 import { clsx } from 'clsx';
-import { Search, ChevronDown, HelpCircle, LifeBuoy, MessageCircle } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Search, ChevronDown, HelpCircle, LifeBuoy, MessageCircle, BookOpen, Store, Undo2, ArrowRight } from 'lucide-react';
+import { BUYER_SECTIONS, SELLER_SECTIONS } from './guide/guideData';
+import { searchGuides } from './guide/guideSearch';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useFaqs, useFaqCategories } from '@/hooks/useFaqs';
 import { usePublicPlatformConfig } from '@/hooks/usePublicPlatformConfig';
-import { useLanguage } from '@/contexts/languageCtx';
+import { useLanguage, useT } from '@/contexts/languageCtx';
 import { DEFAULT_CHATBOT } from '@/components/chat/chatbotDefaults';
 import { withLivePayments } from '@/components/chat/chatbotLive';
 import { Button, SkeletonBox } from '@/components/comman/ui';
@@ -59,9 +62,23 @@ function FaqSkeleton() {
   );
 }
 
+const HELP_TOPICS = [
+  { Icon: BookOpen, label: 'Buyer guide', hint: 'Find, buy and download', to: '/sitemap?tab=buyer' },
+  { Icon: Store, label: 'Seller guide', hint: 'Open a store and upload products', to: '/sitemap?tab=seller' },
+  { Icon: Undo2, label: 'Returns & refunds', hint: 'Our refund rules', to: '/returns' },
+  { Icon: MessageCircle, label: 'Contact Us', hint: 'Talk to our team', to: '/contact-us' },
+];
+
+const GUIDE_SOURCES = [
+  { audience: 'buyer' as const, sections: BUYER_SECTIONS },
+  { audience: 'seller' as const, sections: SELLER_SECTIONS },
+];
+
 export function FaqPage() {
   usePageTitle('FAQ');
   const [query, setQuery] = useState('');
+  const t = useT();
+  const guideHits = useMemo(() => searchGuides(query, GUIDE_SOURCES, 5), [query]);
   const [category, setCategory] = useState('');
   const categories = useFaqCategories();
   const { faqs: savedFaqs, loading, error, refetch } = useFaqs(category || undefined, query);
@@ -114,6 +131,8 @@ export function FaqPage() {
           <div className="flex items-center gap-[6px] border border-bone rounded-lg px-4 bg-white max-w-[440px] mx-auto transition-colors focus-within:border-brand-orange/50 focus-within:ring-2 focus-within:ring-brand-orange/10">
             <Search size={15} className="text-slate shrink-0" />
             <input
+              type="search"
+              aria-label={t('Search the Help Center')}
               placeholder="Search for a question…"
               value={query}
               onChange={e => setQuery(e.target.value)}
@@ -122,6 +141,19 @@ export function FaqPage() {
           </div>
         </Reveal>
       </div>
+
+      {/* ── Help topics (hidden while searching) ── */}
+      {!query.trim() && (
+        <nav aria-label={t('Help topics')} className="grid grid-cols-2 lg:grid-cols-4 gap-3 px-4 md:px-8 pb-10 max-w-[900px] mx-auto">
+          {HELP_TOPICS.map(({ Icon, label, hint, to }) => (
+            <Link key={to} to={to} className="no-underline flex flex-col gap-1.5 rounded-xl border border-bone bg-white p-4 min-h-[44px] hover:border-brand-orange/40 transition-colors">
+              <span className="w-8 h-8 rounded-lg bg-brand-pale-orange flex items-center justify-center"><Icon size={15} className="text-brand-orange" aria-hidden="true" /></span>
+              <span className="text-[13px] font-bold text-carbon">{label}</span>
+              <span className="text-[12px] text-slate">{hint}</span>
+            </Link>
+          ))}
+        </nav>
+      )}
 
       {/* ── Category filter ── */}
       {!query && categories.length > 0 && (
@@ -154,6 +186,26 @@ export function FaqPage() {
       <EditableFaqs onChanged={refetch}>
       <div className="bg-white px-4 md:px-8 lg:px-12 py-10 border-t border-bone">
         <div className="max-w-[720px] mx-auto">
+          {guideHits.length > 0 && (
+            <section aria-label={t('From the guides')} className="mb-8">
+              <p className="text-[12px] font-bold text-brand-orange uppercase tracking-[0.08em] mb-2">From the guides</p>
+              <ul className="list-none m-0 p-0 flex flex-col gap-2">
+                {guideHits.map(h => (
+                  <li key={`${h.audience}-${h.id}`}>
+                    <Link to={h.to} className="no-underline flex items-center justify-between gap-3 rounded-xl border border-bone px-4 py-3 min-h-[44px] hover:border-brand-orange/40 transition-colors">
+                      <span className="min-w-0">
+                        <span className="block text-[13.5px] font-semibold text-carbon">{h.title}</span>
+                        <span className="block text-[12px] text-slate">{h.summary}</span>
+                      </span>
+                      <span className="shrink-0 flex items-center gap-1 text-[11.5px] font-semibold text-brand-orange">
+                        {h.audience === 'seller' ? 'Seller guide' : 'Buyer guide'} <ArrowRight size={12} aria-hidden="true" className="rtl:-scale-x-100" />
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {loading ? (
             <FaqSkeleton />
           ) : error ? (
@@ -161,12 +213,13 @@ export function FaqPage() {
               <p className="text-[13px] text-error text-center">{error}</p>
               <Button variant="outline" size="sm" onClick={refetch}>Try again</Button>
             </div>
-          ) : faqs.length === 0 ? (
+          ) : faqs.length === 0 && guideHits.length > 0 ? null : faqs.length === 0 ? (
             <div className="flex flex-col items-center gap-3 py-14">
               <div className="w-12 h-12 rounded-full bg-cream flex items-center justify-center">
                 <HelpCircle size={22} className="text-slate" />
               </div>
               <p className="text-[13px] text-slate">No FAQs found{query ? ` for "${query}"` : ''}.</p>
+              {query && <Button variant="outline" size="sm" to={'/contact-us'}>Ask our team</Button>}
             </div>
           ) : grouped ? (
             <div className="flex flex-col gap-9">
