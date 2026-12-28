@@ -756,7 +756,7 @@ export function MegaMenuBar({
             <GraduationCap size={13} className={clsx('shrink-0 text-slate group-hover:text-brand-orange', compact && 'md:hidden')} />
             {t('Learn by grade')}
           </Link>
-          {([['/?format=course', 'Online courses', PlayCircle]] as const).map(([to, label, Icon]) => (
+          {([['/courses', 'Online courses', PlayCircle]] as const).map(([to, label, Icon]) => (
             <Link
               key={to}
               to={to}

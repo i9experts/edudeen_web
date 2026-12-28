@@ -13,7 +13,7 @@ const linkCls = 'text-[13.5px] text-slate hover:text-brand-orange transition-col
 const EDUDEEN_LINKS: { label: string; to: string }[] = [
   { label: 'Home', to: '/' },
   { label: 'Browse everything', to: '/?browse=1' },
-  { label: 'Online courses', to: '/?format=course' },
+  { label: 'Online courses', to: '/courses' },
   { label: 'Free resources', to: '/?free=1' },
   { label: 'Learn by grade', to: '/learn' },
   { label: 'Edudeen Premium', to: '/premium' },

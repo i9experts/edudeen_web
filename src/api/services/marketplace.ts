@@ -335,7 +335,10 @@ export function apiGetFilterCounts(p: { categoryId?: string; classValue?: string
   if (p.classValue) params.set('class', p.classValue);
   if (p.q?.trim()) params.set('q', p.q.trim());
   if (p.productType) params.set('productType', p.productType);
-  return client.get<never, { success: boolean; data: FilterCounts }>(`/api/products/filter-counts?${params.toString()}`);
+  // 30 s in memory: the home "Shop by resource type" row and the filter drawer ask the same question, and for a signed-in
+  // buyer the API cannot cache it (it depends on the account), so this keeps repeat visits off the database.
+  const qs = params.toString();
+  return cachedRequest(`filter-counts:${qs}`, 30_000, () => client.get<never, { success: boolean; data: FilterCounts }>(`/api/products/filter-counts?${qs}`));
 }
 
 /** GET /api/products/compare?ids=a,b,c — public, max 4, same sanitised shape as listings. */

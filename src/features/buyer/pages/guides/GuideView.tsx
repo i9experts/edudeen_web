@@ -27,6 +27,22 @@ function PickCard({ p }: { p: GuidePick }) {
   );
 }
 
+/** Blog posts only (admin picks it per post): a short "Start selling on Edudeen" card that leads to /become-a-seller. */
+function SellerCta() {
+  return (
+    <aside aria-labelledby="post-cta-title" className="mt-10 rounded-2xl border border-bone bg-[#eaf2f8] p-5 md:p-6">
+      <h2 id="post-cta-title" className="font-serif font-normal text-[22px] md:text-[26px] leading-snug text-carbon m-0">Start selling on Edudeen</h2>
+      <p className="text-[14.5px] text-carbon mt-1.5 mb-3">Reach buyers across Pakistan with your worksheets, notes, books and courses.</p>
+      <ul className="list-disc ps-5 m-0 mb-4 space-y-1 text-[14.5px] text-graphite">
+        <li>Sell digital downloads, printed books and online courses</li>
+        <li>Get your own store page with your name and logo</li>
+        <li>Buyers can browse your store in English and Urdu</li>
+      </ul>
+      <Link to="/become-a-seller" className="inline-flex items-center justify-center min-h-[44px] w-full sm:w-auto px-5 rounded-lg bg-brand-orange text-white text-[14.5px] font-semibold no-underline hover:bg-brand-deep-orange">Become a seller</Link>
+    </aside>
+  );
+}
+
 /** The guide article (public page and the admin preview use the same view). */
 export function GuideView({ guide: g, preview = false }: { guide: PublicGuide; preview?: boolean }) {
   const shopAll = g.links[0]?.path ?? null;
@@ -66,6 +82,7 @@ export function GuideView({ guide: g, preview = false }: { guide: PublicGuide; p
             </section>
           ))}
         </div>
+        {post && g.ctaType === 'seller' && <SellerCta />}
       </div>
 
       {g.picks.length > 0 && (

@@ -162,8 +162,10 @@ function Stars({ n }: { n: number }) {
 export function FiltersDrawer({
   open, onClose, filters, onChange, onClear, total,
   categories = [], selectedCategory = '', onCategoryChange = () => {},
-  children, extraActiveCount = 0, showOnSale = true, counts = null,
+  children, extraActiveCount = 0, showOnSale = true, counts = null, hideType = false,
 }: {
+  /** Hide the Type group (the page already pins the type, e.g. /courses). */
+  hideType?: boolean;
   open: boolean;
   onClose: () => void;
   filters: MarketplaceFilters;
@@ -270,12 +272,14 @@ export function FiltersDrawer({
           )}
 
           {/* ONE type group (it was "Format" + "Item type"). `Online course` maps to the old format=course. */}
-          <Section title="Type">
-            <RadioRow name="f-type" label="All types" checked={!selectedType} onChange={() => setType(null)} />
-            {ITEM_TYPES.map(t => (
-              <RadioRow key={t.value} name="f-type" label={t.label} checked={selectedType === t.value} onChange={() => setType(t.value)} />
-            ))}
-          </Section>
+          {!hideType && (
+            <Section title="Type">
+              <RadioRow name="f-type" label="All types" checked={!selectedType} onChange={() => setType(null)} />
+              {ITEM_TYPES.map(t => (
+                <RadioRow key={t.value} name="f-type" label={t.label} checked={selectedType === t.value} onChange={() => setType(t.value)} />
+              ))}
+            </Section>
+          )}
 
           {filters.resourceType && (
             <Section title="Resource type">

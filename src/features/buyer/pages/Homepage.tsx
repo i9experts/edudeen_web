@@ -58,6 +58,7 @@ import { ShoppingForBar } from '@/features/buyer/components/ShoppingForBar';
 import { HomeHero, HomeHeroSkeleton } from '@/features/buyer/components/home/HomeHero';
 import { ShopByCategory } from '@/features/buyer/components/home/ShopByCategory';
 import { HomeCardGrid } from '@/features/buyer/components/home/HomeCardGrid';
+import { ShopByResourceType } from '@/features/buyer/components/home/ShopByResourceType';
 import { AppSideCard } from '@/features/buyer/components/home/AppSideCard';
 import { APP_LIVE } from '@/utils/appLive';
 import { useHomeCards } from '@/hooks/useHomeCards';
@@ -674,6 +675,9 @@ function HomeLanding() {
 
         {/* ── Shop by category ── */}
         {homeCards.loaded && homeCards.cards.length === 0 && <ShopByCategory categories={categories} loading={!categoriesLoaded} />}
+
+        {/* ── Shop by resource type: scroll row (real counts; hidden when no type has a product or on error) ── */}
+        <ShopByResourceType className="mb-12" />
 
         {/* While an admin has the flash sale / deals under maintenance, their message replaces this block. */}
         <FeatureMaintenance feature="flash_sale">

@@ -19,6 +19,7 @@ import { usePublicPlatformConfig } from '@/hooks/usePublicPlatformConfig';
 import { EditableSellerSection } from '@/components/admin-edit/EditableSellerSection';
 import { effectiveSellerPage, FROM_PRICE_TOKEN } from '@/components/seller-page/sellerPageDefaults';
 import { FeatureVisual } from '@/components/seller-page/SellerPageMocks';
+import { SellerFeesSection } from '@/components/seller-page/SellerFeesSection';
 import { sellerIcon } from '@/components/seller-page/sellerPageIcons';
 
 const SERIF = "Georgia, 'Times New Roman', serif";
@@ -41,8 +42,10 @@ export function BecomeSellerPage() {
   const [stats, setStats] = useState<PlatformStats | null>(null);
   const [statsFailed, setStatsFailed] = useState(false);
   const [topProducts, setTopProducts] = useState<MarketplaceProduct[]>([]);
-  const { config } = usePublicPlatformConfig();
+  const { config, loading: configLoading } = usePublicPlatformConfig();
   const page = effectiveSellerPage(config?.sellerPage);
+  // Fees come from the admin's Platform fees. `platformFees` missing = an API that does not send it yet: show nothing (never a guess).
+  const showFees = !!config?.commerce && 'platformFees' in config.commerce;
   // A buyer who already has a seller account should go to their store, not through plans again.
   const hasSellerAccount = useHasSellerAccount();
   const { switchToStore, busy: switching, error: switchError } = useSwitchToStore(navigate);
@@ -115,6 +118,7 @@ export function BecomeSellerPage() {
     ...(hasBenefitRows ? [['benefits', 'Benefits']] : hasBenefitCards ? [['benefit-cards', 'Benefits']] : []),
     ...(V.whoSells && page.whoSells.length ? [['community', 'Who sells']] : []),
     ...(V.supportCards && page.supportCards.length ? [['support', 'Support']] : []),
+    ...(showFees ? [['fees', 'Fees']] : []),
     ...(V.faqs && page.faqs.length ? [['faqs', 'FAQs']] : []),
   ] as [string, string][];
 
@@ -273,6 +277,13 @@ export function BecomeSellerPage() {
           </ol>
         </section>
       </EditableSellerSection>
+
+      {/* What Edudeen charges (display only, from Admin -> Platform fees) */}
+      {configLoading ? (
+        <section className="px-4 md:px-10 py-14" aria-busy="true"><SkeletonBox height={220} className="max-w-[900px] mx-auto rounded-2xl" /></section>
+      ) : showFees ? (
+        <SellerFeesSection fees={config?.commerce?.platformFees ?? null} />
+      ) : null}
 
       {/* Benefits: feature rows */}
       <EditableSellerSection section="featureRows" visible={V.featureRows && page.featureRows.length > 0}>

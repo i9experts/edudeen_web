@@ -254,6 +254,7 @@ function pickEdit(g: AdminGuide | GuideEdit): GuideEdit {
     slug: g.slug, title: g.title, topic: g.topic, metaTitle: g.metaTitle, metaDescription: g.metaDescription, targetKeyword: g.targetKeyword,
     keywords: (g.keywords ?? []).map(k => k.trim()).filter(Boolean), intro: g.intro, sections: g.sections, faqs: g.faqs, picks: g.picks,
     coverImage: g.coverImage ?? '', authorName: g.authorName ?? '', excerpt: g.excerpt ?? '', category: g.category ?? '',
+    ctaType: g.ctaType === 'seller' ? 'seller' : 'none',
   };
 }
 
@@ -284,6 +285,13 @@ function PostFields({ f, set }: { f: GuideEdit; set: (p: GuideEdit) => void }) {
         <Input label="Category (optional)" value={f.category ?? ''} onChange={e => set({ category: e.target.value })} placeholder="News" />
       </div>
       <div><Textarea label="Short summary (shown on the blog list, 40-300 characters)" rows={2} value={f.excerpt ?? ''} onChange={e => set({ excerpt: e.target.value })} /><Counter n={(f.excerpt ?? '').length} max={300} min={40} /></div>
+      <div>
+        <label htmlFor="post-cta" className="block m-0 mb-1 text-[13px] text-carbon">Card at the end of the post</label>
+        <select id="post-cta" value={f.ctaType === 'seller' ? 'seller' : 'none'} onChange={e => set({ ctaType: e.target.value === 'seller' ? 'seller' : 'none' })} className="w-full sm:w-auto min-h-[44px] px-3 rounded-lg border border-bone bg-white text-[14px]">
+          <option value="none">None</option>
+          <option value="seller">Start selling on Edudeen (links to Become a seller)</option>
+        </select>
+      </div>
     </Card>
   );
 }

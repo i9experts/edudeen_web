@@ -7,6 +7,10 @@ export const RESOURCE_TYPES = [
   { value: 'unit_plan',     label: 'Unit of work' },
   { value: 'presentation',  label: 'Presentation' },
   { value: 'book_ebook',    label: 'Book or e-book' },
+  { value: 'past_paper',    label: 'Past paper' },
+  { value: 'notes',         label: 'Notes' },
+  { value: 'flashcards',    label: 'Flashcards' },
+  { value: 'printable',     label: 'Printable' },
   { value: 'other',         label: 'Other' },
 ] as const;
 

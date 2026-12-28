@@ -68,11 +68,19 @@ export interface SellerPageContent {
 /** Payment methods the platform can really take right now (derived server-side, never a guess). */
 export interface PublicPaymentMethods { card?: boolean; cardKeys?: { secretKey: boolean; publishableKey: boolean }; bankTransfer?: boolean; jazzcash?: boolean; easypaisa?: boolean }
 
+/** One fee rule (admin -> Platform Config -> Platform fees). Fixed fees are in US dollars per item. */
+export interface PublicFeeRule { mode: 'percentage' | 'fixed'; value: number }
+export interface PublicPlatformFees { digital?: PublicFeeRule | null; physical?: PublicFeeRule | null }
+
 export interface PublicPlatformConfig {
   socialLinks: Partial<Record<SocialNetwork, string>>;
   homeContent?: HomeContent;
   /** Derived facts the homepage trust points may claim. */
-  commerce?: { codAvailable?: boolean; paymentMethods?: PublicPaymentMethods };
+  commerce?: {
+    codAvailable?: boolean; paymentMethods?: PublicPaymentMethods;
+    /** Admin's Platform fees. `null` = none set yet ("Set by Edudeen"); missing = an older API (show nothing). */
+    platformFees?: PublicPlatformFees | null;
+  };
   sellerPage?: SellerPageContent;
   /** Edudeen Help chat widget content (effective: admin overrides merged over built-in defaults). */
   chatbot?: import('@/components/chat/chatbotDefaults').ChatbotConfig;

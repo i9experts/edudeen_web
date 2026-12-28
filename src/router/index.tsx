@@ -66,6 +66,7 @@ const ReturnsPolicyPage = lazy(() => import('@/features/buyer/pages/ReturnsPolic
 const CookiePolicyPage = lazy(() => import('@/features/buyer/pages/CookiePolicyPage').then(m => ({ default: m.CookiePolicyPage })));
 const ContactUsPage = lazy(() => import('@/features/buyer/pages/ContactUsPage').then(m => ({ default: m.ContactUsPage })));
 const AboutPage = lazy(() => import('@/features/buyer/pages/AboutPage').then(m => ({ default: m.AboutPage })));
+const CoursesPage = lazy(() => import('@/features/buyer/pages/CoursesPage').then(m => ({ default: m.CoursesPage })));
 const GuidePage = lazy(() => import('@/features/buyer/pages/guides/GuidePages').then(m => ({ default: m.GuidePage })));
 const GuidesIndexPage = lazy(() => import('@/features/buyer/pages/guides/GuidePages').then(m => ({ default: m.GuidesIndexPage })));
 const BlogIndexPage = lazy(() => import('@/features/buyer/pages/guides/GuidePages').then(m => ({ default: m.BlogIndexPage })));
@@ -404,6 +405,8 @@ const mainRouter = createBrowserRouter([
           { path: 'c/:slug',         element: <CategoryRedirect /> },
           // Shareable class x subject listings (/browse/class-5/math): the same shop view as /?class=&category=.
           { path: 'browse/:class/:subject?', element: <BrowsePathPage /> },
+          // Online courses only (same browse view, format pinned). /?format=course keeps working.
+          { path: 'courses',         element: <CoursesPage /> },
           // SEO guide pages (Admin -> Guides).
           { path: 'guides',          element: <GuidesIndexPage /> },
           { path: 'guides/:slug',    element: <GuidePage /> },

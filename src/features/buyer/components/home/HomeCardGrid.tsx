@@ -10,6 +10,7 @@ import { safeHttpUrl } from '@/utils/safeRedirect';
 import { SkeletonBox } from '@/components/comman/ui';
 import type { CategoryNode } from '@/api/services/categories';
 import { homeCardTintClass, type HomeCard, type HomeCardTile } from '@/api/services/homeCards';
+import { ResourceTypeCard } from './ResourceTypeCard';
 import { CARD_GRID_CLASS, CARD_ITEM_CLASS, placeOthersLast, tileSpanClass, uniqueByIdThenName } from './categoryCardRules';
 
 /** In-site path -> router Link; http(s) URL -> new-tab anchor; anything else -> plain box (not clickable). */
@@ -123,6 +124,7 @@ export function HomeCardGrid({ cards, overlap = false, className, loading = fals
   return (
     <section aria-label="Featured collections" className={wrap}>
       {ordered.map(c => <CardView key={c._id} card={c} bySlug={bySlug} />)}
+      <ResourceTypeCard />
     </section>
   );
 }

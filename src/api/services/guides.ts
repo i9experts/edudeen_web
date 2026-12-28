@@ -31,6 +31,8 @@ export interface PublicGuide {
   authorName?: string | null;
   excerpt?: string;
   category?: string | null;
+  /** Blog posts only: 'seller' shows the "Start selling on Edudeen" card under the post. Missing = none. */
+  ctaType?: 'none' | 'seller';
 }
 export interface GuideListItem { slug: string; title: string; summary: string; updatedAt: string | null; classRange: string | null; coverImage?: string | null; authorName?: string | null; category?: string | null; publishedAt?: string | null }
 
@@ -69,8 +71,9 @@ export interface AdminGuide {
   authorName?: string | null;
   excerpt?: string;
   category?: string | null;
+  ctaType?: 'none' | 'seller';
 }
-export type GuideEdit = Partial<Pick<AdminGuide, 'slug' | 'title' | 'topic' | 'metaTitle' | 'metaDescription' | 'targetKeyword' | 'keywords' | 'intro' | 'sections' | 'faqs' | 'picks' | 'coverImage' | 'authorName' | 'excerpt' | 'category'>> & { kind?: 'guide' | 'post' };
+export type GuideEdit = Partial<Pick<AdminGuide, 'slug' | 'title' | 'topic' | 'metaTitle' | 'metaDescription' | 'targetKeyword' | 'keywords' | 'intro' | 'sections' | 'faqs' | 'picks' | 'coverImage' | 'authorName' | 'excerpt' | 'category' | 'ctaType'>> & { kind?: 'guide' | 'post' };
 
 const A = '/api/admin/seo/guides';
 export const apiAdminGuides = () => client.get<never, { success: boolean; data: { guides: AdminGuide[]; aiAvailable: boolean } }>(A);

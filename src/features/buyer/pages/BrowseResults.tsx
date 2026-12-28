@@ -52,7 +52,7 @@ const GRADE_LABEL = new Map<string, string>(EDUCATION_LEVELS.map(l => [l.value, 
 const num = (v: string | null) => (v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : undefined);
 
 /** URL ⇄ filter state. */
-function useBrowseState() {
+function useBrowseState(lockedFormat?: 'course') {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const pretty = useBrowsePath(); // /browse/:class/:subject? : the class (and category) live in the path
@@ -64,8 +64,9 @@ function useBrowseState() {
     classes: pretty ? [pretty.cls] : Array.from(new Set((params.get('class') ?? '').split(',').map(s => s.trim()).filter(isClassValue))).slice(0, 18),
     /** The first selected class (single-class dropdowns, child pre-selection). */
     cls: pretty ? pretty.cls : (((params.get('class') ?? '').split(',').map(s => s.trim()).find(isClassValue)) ?? ''),
-    type: params.get('type') ?? '',
-    format: (params.get('format') === 'course' ? 'course' : '') as 'course' | '',
+    // /courses pins the format to "course": a stray ?type= / ?format= in the URL cannot change what is listed.
+    type: lockedFormat ? '' : params.get('type') ?? '',
+    format: (lockedFormat ?? (params.get('format') === 'course' ? 'course' : '')) as 'course' | '',
     resourceTypes: parseTypeList(params.get('resourceType'), RESOURCE_TYPES),
     fileTypes: parseTypeList(params.get('fileType'), FILE_TYPES),
     languages: parseTypeList(params.get('language'), LANGUAGES),
@@ -83,7 +84,9 @@ function useBrowseState() {
     /** Several subjects at once (a child's interests): results from all of them, interleaved. */
     subjects: (params.get('subjects') ?? '').split(',').map(s => s.trim()).filter(Boolean).slice(0, 6),
   };
-  const update = useCallback((patch: Record<string, string | number | boolean | undefined | null>, keepPage = false, replace = false) => {
+  const update = useCallback((rawPatch: Record<string, string | number | boolean | undefined | null>, keepPage = false, replace = false) => {
+    // On the pinned /courses view nothing may change the format / type (the drawer, chips and "Clear all" all go through here).
+    const patch = lockedFormat ? Object.fromEntries(Object.entries(rawPatch).filter(([k]) => k !== 'format' && k !== 'type')) : rawPatch;
     if (pretty && 'class' in patch) {
       // Changing / clearing the class leaves the pretty path: another class -> its own pretty URL, none -> the plain category view.
       const next = new URLSearchParams(params);
@@ -112,11 +115,13 @@ function useBrowseState() {
       if (!keepPage) next.delete('page');
       return next;
     }, replace ? { replace: true } : undefined);
-  }, [setParams, pretty, params, navigate]);
+  }, [setParams, pretty, params, navigate, lockedFormat]);
   return { state, update, params };
 }
 
-export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, subcategories, showCategoryFilter, emptyHint, fixedGrade, subcategoryHref = categoryPath, subcategoriesLabel, bannerPlacement, showMainCategories = false, aside }: {
+export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, subcategories, showCategoryFilter, emptyHint, fixedGrade, subcategoryHref = categoryPath, subcategoriesLabel, bannerPlacement, showMainCategories = false, aside, lockedFormat }: {
+  /** /courses: list only this delivery format. Hides the Type controls and adds Language + Rating quick filters. */
+  lockedFormat?: 'course';
   /** Extra block under the heading (e.g. "Read our guide" on class pages). */
   aside?: React.ReactNode;
   showMainCategories?: boolean;
@@ -137,7 +142,7 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
 }) {
   const navigate = useNavigate();
   const t = useT();
-  const { state, update } = useBrowseState();
+  const { state, update } = useBrowseState(lockedFormat);
   const prettyPath = useBrowsePath();
   const { currency: prefCurrency, convertBetween, ratesLoaded } = useCurrencyPreference();
   // The price filter lives in PKR (catalogue currency); the chip shows it in the currency the buyer picked.
@@ -252,7 +257,7 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
   const drawerFilters: MarketplaceFilters = {
     priceRange: [state.min ?? 0, state.max ?? PRICE_NO_MAX],
     // ONE Type group: the old `format=course` and `type=physical|digital` URL params both still work and show here.
-    type: state.format === 'course' ? ['Online course'] : state.type && PARAM_TO_TYPE[state.type] ? [PARAM_TO_TYPE[state.type]] : [],
+    type: lockedFormat ? [] : state.format === 'course' ? ['Online course'] : state.type && PARAM_TO_TYPE[state.type] ? [PARAM_TO_TYPE[state.type]] : [],
     minRating: state.rating ?? null,
     onSale: false,
     resourceType: state.resourceTypes,
@@ -305,7 +310,7 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
     })),
     ...(state.grade && !fixedGrade ? [{ key: 'grade', label: activeChild && state.grade === activeChild.educationLevel ? `${t('For')} ${activeChild.name} (${childLevelLabel(activeChild)})` : GRADE_LABEL.get(state.grade) ?? state.grade, clear: () => update({ grade: undefined }) }] : []),
     ...(state.subjects.length ? [{ key: 'subjects', label: state.subjects.join(', '), clear: () => update({ subjects: undefined }) }] : []),
-    ...(state.format ? [{ key: 'format', label: 'Online courses', clear: () => update({ format: undefined }) }] : []),
+    ...(state.format && !lockedFormat ? [{ key: 'format', label: 'Online courses', clear: () => update({ format: undefined }) }] : []),
     ...(state.type ? [{ key: 'type', label: PARAM_TO_TYPE[state.type] ?? state.type, clear: () => update({ type: undefined }) }] : []),
     ...state.resourceTypes.map(v => ({
       key: `rt-${v}`, label: resourceTypeLabel(v) ?? v,
@@ -408,7 +413,14 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
             <FiltersButton label="All filters" count={chips.length} onClick={() => setDrawerOpen(true)} />
             <ChipSelect label="Class" value={state.classes.length > 1 ? '' : state.cls} onChange={v => update({ class: v || undefined })} options={CLASS_LEVELS.map(c => ({ value: c.value, label: c.label }))} />
             <ChipSelect label="Board" value={state.board} onChange={v => update({ board: v || undefined })} options={CURRICULA.map(c => ({ value: c.value, label: c.label }))} />
-            <ChipSelect label="Type" value={typeValue} onChange={setTypeValue} options={ITEM_TYPES.map(o => ({ value: o.value, label: o.label }))} />
+            {lockedFormat ? (
+              <>
+                <ChipSelect label="Language" value={state.languages.length === 1 ? state.languages[0] : ''} onChange={v => update({ language: v || undefined })} options={LANGUAGES.map(l => ({ value: l.value, label: l.label }))} />
+                <ChipSelect label="Rating" value={state.rating ? String(state.rating) : ''} onChange={v => update({ rating: v || undefined })} options={[4, 3].map(n => ({ value: String(n), label: `${n}★ & up` }))} />
+              </>
+            ) : (
+              <ChipSelect label="Type" value={typeValue} onChange={setTypeValue} options={ITEM_TYPES.map(o => ({ value: o.value, label: o.label }))} />
+            )}
             <ChipSelect
               label="Price"
               value={priceValue}
@@ -428,7 +440,7 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
             <input type="checkbox" id="browse-free" checked={state.free} onChange={e => update({ free: e.target.checked || undefined })} className="w-4 h-4 accent-brand-orange" />
             Free only
           </label>
-          {([['course', 'Online courses']] as const).map(([val, label]) => (
+          {(lockedFormat ? [] : ([['course', 'Online courses']] as const)).map(([val, label]) => (
             <button
               key={val}
               type="button"
@@ -565,8 +577,9 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
         onChange={applyDrawer}
         onClear={clearAll}
         total={total}
-        counts={filterCounts}
+        counts={lockedFormat ? null : filterCounts /* counts are not course-specific, so none are shown on /courses */}
         showOnSale={false}
+        hideType={!!lockedFormat}
         categories={showCategoryFilter ? tree : []}
         selectedCategory={showCategoryFilter ? state.cat : ''}
         onCategoryChange={id => update({ cat: id || undefined })}
