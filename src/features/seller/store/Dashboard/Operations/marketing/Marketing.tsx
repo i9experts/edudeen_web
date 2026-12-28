@@ -15,6 +15,8 @@ import { FeaturedTab } from './FeaturedTab';
 import { AnnouncementTab } from './AnnouncementTab';
 import { PromotionsTab } from './PromotionsTab';
 import { GiftCardsTab } from './GiftCardsTab';
+import { ShareTab } from './ShareTab';
+import { KitTab } from './KitTab';
 
 const StoreLoyalty = lazy(() => import('../loyalty/Loyalty').then(m => ({ default: m.StoreLoyalty })));
 const SocialPostBuilder = lazy(() => import('@/features/marketing/social/SocialPostBuilder').then(m => ({ default: m.SocialPostBuilder })));
@@ -48,6 +50,10 @@ export function StoreMarketing({ defaultView }: { defaultView?: MarketingView })
             <SocialPostBuilder scope={socialScope} brandName={store?.name ?? 'My store'} brandLogoUrl={store?.logo ?? null} />
           </Suspense>
         </div>
+      ) : tab === 'share' ? (
+        <div className="px-4 lg:px-7 pt-5 pb-8"><ShareTab /></div>
+      ) : tab === 'kit' ? (
+        <div className="px-4 lg:px-7 pt-5 pb-8"><KitTab key={storeId} /></div>
       ) : tab === 'loyalty' ? (
         <Suspense fallback={<div className="px-4 lg:px-7 pt-5"><SkeletonBox height={160} rounded="10px" /></div>}>
           <StoreLoyalty embedded />
