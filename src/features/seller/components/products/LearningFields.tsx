@@ -5,7 +5,8 @@ import { BINDINGS, CURRICULA, LICENSE_LABEL, PRODUCT_LANGUAGES, type Binding, ty
 import { CLASS_LEVELS, classIndex } from '@/constants/classLevels';
 import { COVER_STYLES, suggestCoverStyle, type CoverStyle } from '@/constants/coverStyle';
 import { IMAGE_FITS, type ImageFit } from '@/constants/imageFit';
-import { RESOURCE_TYPES } from '@/constants/resourceTypes';
+import { RESOURCE_TYPES, resourceTypeLabel } from '@/constants/resourceTypes';
+import { suggestResourceType } from '@/utils/resourceTypeSuggest';
 
 // Seller product-form fields that make a listing findable by teachers and
 // parents: exam board, age range, a free sample, extra files and
@@ -191,7 +192,8 @@ export function SeriesSelect({ id, value, options, settingsHref, onChange }: { i
   );
 }
 
-export function LearningFields({ value, onChange, classRequired = false, classWarning = null, bookCategory = false, seriesOptions, seriesSettingsHref, showSeries = false, showResourceType = false }: { /** Digital products only: optional "Resource type" select (browse filter). */ showResourceType?: boolean; value: LearningValue; onChange: (v: LearningValue) => void; /** Store's series names for the dropdown. */ seriesOptions?: string[]; /** Link to the Store settings card where series are added. */ seriesSettingsHref?: string; /** Always show the Series block (physical products). It also shows for books and when the product already has a series. */ showSeries?: boolean; /** Digital products need a class range to be published. */ classRequired?: boolean; /** Non-blocking message when the title and the class range disagree. */ classWarning?: string | null; /** Book categories only: the book-details block is shown for these (or when a value already exists). */ bookCategory?: boolean }) {
+export function LearningFields({ value, onChange, classRequired = false, classWarning = null, bookCategory = false, seriesOptions, seriesSettingsHref, showSeries = false, showResourceType = false, titleHint }: { /** Product title (and tags) the resource-type suggestion is read from. */ titleHint?: { title?: string; tags?: readonly string[] }; /** Digital products only: optional "Resource type" select (browse filter). */ showResourceType?: boolean; value: LearningValue; onChange: (v: LearningValue) => void; /** Store's series names for the dropdown. */ seriesOptions?: string[]; /** Link to the Store settings card where series are added. */ seriesSettingsHref?: string; /** Always show the Series block (physical products). It also shows for books and when the product already has a series. */ showSeries?: boolean; /** Digital products need a class range to be published. */ classRequired?: boolean; /** Non-blocking message when the title and the class range disagree. */ classWarning?: string | null; /** Book categories only: the book-details block is shown for these (or when a value already exists). */ bookCategory?: boolean }) {
+  const suggestedType = showResourceType ? suggestResourceType(titleHint?.title, titleHint?.tags) : null;
   const showBook = bookCategory || value.coverStyle === 'book' || hasBookDetails(value);
   const showSeriesBlock = showSeries || showBook || !!(value.series ?? '').trim();
   const isbnMsg = isbnError(value.isbn);
@@ -258,6 +260,12 @@ export function LearningFields({ value, onChange, classRequired = false, classWa
           <option value="">Not stated</option>
           {RESOURCE_TYPES.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
         </select>
+        {!value.resourceType && suggestedType && (
+          <p className="text-[13px] text-carbon mt-2 mb-0 flex flex-wrap items-center gap-2" data-testid="resource-type-suggestion">
+            <span>Looks like: <strong>{resourceTypeLabel(suggestedType)}</strong>.</span>
+            <button type="button" onClick={() => onChange({ ...value, resourceType: suggestedType })} style={{ minHeight: 44 }} className="rounded-full border border-brand-royal/40 bg-white px-3 py-1 text-[13px] font-semibold text-brand-royal cursor-pointer hover:bg-[#eaf2f8]">Use “{resourceTypeLabel(suggestedType)}”</button>
+          </p>
+        )}
         <p className="text-[12px] text-slate mt-1.5">Optional. Buyers can filter by it (worksheet, lesson, assessment...).</p>
       </div>}
       <div>

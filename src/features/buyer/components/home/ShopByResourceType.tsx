@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Brain, ClipboardCheck, FileText, Files, Gamepad2, Layers, NotebookPen, Presentation, Printer, ScrollText, BookOpen, FileQuestion, type LucideIcon } from 'lucide-react';
+import { Award, Brain, CalendarDays, Image as ImageIcon, ClipboardCheck, FileText, Files, Gamepad2, Layers, NotebookPen, Presentation, Printer, ScrollText, BookOpen, FileQuestion, type LucideIcon } from 'lucide-react';
 import { SectionHead } from '@/components/comman/marketplace/SectionHead';
 import { ScrollRow } from '@/components/comman/ui/ScrollRow';
 import { SkeletonBox } from '@/components/comman/ui';
@@ -20,6 +20,9 @@ const ICONS: Record<string, LucideIcon> = {
   notes: NotebookPen,
   flashcards: Brain,
   printable: Printer,
+  chart_poster: ImageIcon,
+  certificate: Award,
+  planner: CalendarDays,
 };
 
 /**

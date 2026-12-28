@@ -11,6 +11,9 @@ export const RESOURCE_TYPES = [
   { value: 'notes',         label: 'Notes' },
   { value: 'flashcards',    label: 'Flashcards' },
   { value: 'printable',     label: 'Printable' },
+  { value: 'chart_poster',  label: 'Chart or poster' },
+  { value: 'certificate',   label: 'Certificate or award' },
+  { value: 'planner',       label: 'Planner or template' },
   { value: 'other',         label: 'Other' },
 ] as const;
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { clsx } from 'clsx';
-import { Brain, ClipboardCheck, FileText, Files, Gamepad2, Layers, NotebookPen, Presentation, Printer, ScrollText, BookOpen, FileQuestion, type LucideIcon } from 'lucide-react';
+import { Award, Brain, CalendarDays, Image as ImageIcon, ClipboardCheck, FileText, Files, Gamepad2, Layers, NotebookPen, Presentation, Printer, ScrollText, BookOpen, FileQuestion, type LucideIcon } from 'lucide-react';
 import { SkeletonBox } from '@/components/comman/ui';
 import { useT } from '@/contexts/languageCtx';
 import { RESOURCE_TYPES } from '@/constants/resourceTypes';
@@ -21,6 +21,9 @@ const ICONS: Record<string, LucideIcon> = {
   notes: NotebookPen,
   flashcards: Brain,
   printable: Printer,
+  chart_poster: ImageIcon,
+  certificate: Award,
+  planner: CalendarDays,
 };
 
 /**
