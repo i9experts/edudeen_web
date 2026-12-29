@@ -144,6 +144,8 @@ export interface OrderDetail {
   codAdvance?:     CodAdvanceSummary | null;
   isPaid:          boolean;
   isFreeClaim?:    boolean;
+  /** Optional school / institute shown as "Billed to" on the invoice. */
+  billTo?:         { name: string; ntn: string; city: string } | null;
   subtotal:        number;
   shippingFee:     number;
   taxAmount:       number;
@@ -335,6 +337,13 @@ export function apiCancelOrder(orderId: string, payload: CancelOrderPayload) {
 /** POST /api/orders/confirm-received/:orderId — buyer confirms a delivered package arrived (record only). */
 export function apiConfirmReceived(orderId: string, storeId?: string) {
   return client.post<never, { success: boolean; message?: string; data?: { completed?: boolean } }>(ENDPOINTS.ORDERS.CONFIRM_RECEIVED(orderId), { ...(storeId ? { storeId } : {}) });
+}
+
+export interface BillTo { name: string; ntn: string; city: string }
+
+/** PUT /api/orders/bill-to/:orderId — school / institute shown as "Billed to" on the invoice (null removes it). */
+export function apiSetBillTo(orderId: string, billTo: BillTo | null) {
+  return client.put<never, { success: boolean; message?: string; data?: { billTo: BillTo | null } }>(ENDPOINTS.ORDERS.BILL_TO(orderId), { billTo });
 }
 
 /** POST /api/orders/not-received/:orderId — buyer reports a package marked delivered as not received. */

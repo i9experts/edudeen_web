@@ -12,6 +12,7 @@ import { titleCaseName } from '@/utils/formatName';
 import { useHasSellerAccount } from '@/hooks/auth/useSellerAccount';
 import { useToast } from '@/contexts/ToastContext';
 import { PhoneVerifyCard } from './PhoneVerifyCard';
+import { InstituteCard } from './InstituteCard';
 
 const INPUT_CLS = 'w-full py-[11px] px-[14px] text-[13px] border border-bone rounded-[10px] outline-none text-charcoal bg-white box-border focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/10 transition-colors';
 const LABEL_CLS = 'text-[12px] font-medium text-graphite mb-[6px] block';
@@ -247,6 +248,10 @@ export function PersonalInfo() {
           </Card>
 
           {!loading && <PhoneVerifyCard profilePhone={profile?.phone} />}
+
+          {!loading && profile?.role === 'user' && (
+            <InstituteCard key={JSON.stringify(profile.institute ?? null)} profile={profile} onSaved={refetch} />
+          )}
 
       </div>
 

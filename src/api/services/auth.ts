@@ -270,6 +270,8 @@ export function apiLogout() {
   );
 }
 
+export interface InstituteInfo { name: string; city: string; contactPerson: string; ntn: string }
+
 /** GET /auth/getprofile — returns logged-in user's profile */
 export interface ProfileData {
   _id:          string;
@@ -292,6 +294,8 @@ export interface ProfileData {
   /** False for a social-only account that never set a password. Optional —
    *  older API builds don't send it. */
   hasPassword?: boolean;
+  /** Optional school / institute details (buyers); used to pre-fill the invoice "Billed to". */
+  institute?: InstituteInfo | null;
   createdAt:    string;
   updatedAt:    string;
 }
@@ -311,6 +315,8 @@ export interface EditProfilePayload {
   displayCurrency?: string;
   /** Country detected on first sign-in (server keeps the first one). */
   detectedCountry?: string;
+  /** School / institute details; null removes them. */
+  institute?: InstituteInfo | null;
 }
 
 export function apiEditProfile(payload: EditProfilePayload) {

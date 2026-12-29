@@ -524,6 +524,7 @@ export const ENDPOINTS = {
     GET_BY_ID:       (orderId: string) => `/api/orders/${orderId}`,
     CANCEL:          (orderId: string) => `/api/orders/cancel/${orderId}`,
     CONFIRM_RECEIVED: (orderId: string) => `/api/orders/confirm-received/${orderId}`,
+    BILL_TO: (orderId: string) => `/api/orders/bill-to/${orderId}`,
     NOT_RECEIVED:    (orderId: string) => `/api/orders/not-received/${orderId}`,
     RETURN_REQUEST:  (orderId: string) => `/api/orders/return-request/${orderId}`,
     RETURN_ACTION:   (orderId: string) => `/api/orders/return-action/${orderId}`,

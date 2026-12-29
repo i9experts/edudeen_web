@@ -1066,6 +1066,12 @@ export function ProductDetail() {
   const licenseValue = product?.digital?.licenseType
     ? (activeVariant?.options?.find(o => o.name === 'License')?.value ?? LICENSE_LABEL[product.digital.licenseType] ?? product.digital.licenseType)
     : null;
+  // A whole-school licence exists for this file (as its only licence or as one of several options) and is not the one picked.
+  const isSchoolValue = (v?: string) => !!v && /school/i.test(v);
+  const schoolLicenceOffered = !!product && isDigital && (
+    product.digital?.licenseType === 'school' || variants.some(v => v.options?.some(o => o.name === 'License' && isSchoolValue(o.value)))
+  );
+  const schoolLicencePicked = product?.digital?.licenseType === 'school' || isSchoolValue(licenseValue ?? undefined);
   const fileDetails: { label: string; value: string }[] = product && isDigital ? [
     ...(product.digital?.fileCount ? [{ label: 'Files', value: `${product.digital.fileCount} file${product.digital.fileCount > 1 ? 's' : ''}` }] : []),
     ...(licenseValue ? [{ label: 'License', value: licenseValue }] : []),
@@ -1255,6 +1261,12 @@ export function ProductDetail() {
                                 <span className="font-semibold">{licenseValue}</span>
                                 {LICENSE_MEANING[product.digital!.licenseType] && <span className="text-slate"> — {t(LICENSE_MEANING[product.digital!.licenseType])}</span>}
                               </span>
+                            </li>
+                          )}
+                          {schoolLicenceOffered && !schoolLicencePicked && (
+                            <li className="flex items-start gap-2">
+                              <ShieldCheck size={13} className="text-success mt-[2px] shrink-0" />
+                              <span>{t('Whole-school licence available for schools and institutes')}</span>
                             </li>
                           )}
                           <li className="flex items-start gap-2">

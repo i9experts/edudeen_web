@@ -16,11 +16,15 @@ export interface AdminUsersQuery {
   role?: AccountRole;
   status?: string;
   search?: string;
+  /** '1' = only buyers that saved school / institute details. */
+  institute?: '1';
   page?: number;
   limit?: number;
 }
 
 export interface AccountRow {
+  /** Institute name when the buyer saved one. */
+  institute?: string | null;
   id: string;
   name: string;
   email: string;

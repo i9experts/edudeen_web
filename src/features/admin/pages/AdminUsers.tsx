@@ -165,20 +165,22 @@ export function AdminUsers() {
   const [urlParams] = useSearchParams();
   const [roleFilter, setRoleFilter] = useState(urlParams.get('role') ?? '');
   const [statusFilter, setStatusFilter] = useState(urlParams.get('status') ?? '');
+  const [instituteOnly, setInstituteOnly] = useState(urlParams.get('institute') === '1');
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = usePageSize('admin.users');
   // Stat cards (here and on the overview) link with ?role=&status= — follow the URL when it changes.
-  useEffect(() => { setRoleFilter(urlParams.get('role') ?? ''); setStatusFilter(urlParams.get('status') ?? ''); setPage(1); }, [urlParams]);
+  useEffect(() => { setRoleFilter(urlParams.get('role') ?? ''); setStatusFilter(urlParams.get('status') ?? ''); setInstituteOnly(urlParams.get('institute') === '1'); setPage(1); }, [urlParams]);
 
   const query = useMemo(
     () => ({
       search: search || undefined,
       role: (roleFilter || undefined) as AccountRole | undefined,
       status: statusFilter || undefined,
+      institute: instituteOnly ? ('1' as const) : undefined,
       page,
       limit: perPage,
     }),
-    [search, roleFilter, statusFilter, page, perPage],
+    [search, roleFilter, statusFilter, instituteOnly, page, perPage],
   );
 
   const { data, loading, error, refetch } = useAdminUsersList(query);
@@ -225,6 +227,7 @@ export function AdminUsers() {
             <div className="min-w-0">
               <CellText max={200} className="text-[13px] font-semibold text-charcoal">{u.name}</CellText>
               <CellText max={200} className="text-[12px] text-slate">{u.email}</CellText>
+              {u.institute && <CellText max={200} className="text-[12px] text-brand-deep-orange">School / institute: {u.institute}</CellText>}
             </div>
           </div>
         );
@@ -269,7 +272,7 @@ export function AdminUsers() {
   return (
     <>
       <AdminStudioHeader eyebrow="Edudeen team workspace · People" title="Users & Sellers" subtitle="Manage all platform users, sellers and accounts."
-        actions={<ExportCsvButton kind="users" params={{ role: roleFilter, status: statusFilter, search }} />} />
+        actions={<ExportCsvButton kind="users" params={{ role: roleFilter, status: statusFilter, search, institute: instituteOnly ? '1' : '' }} />} />
       <div className="px-4 sm:px-7 pt-6 pb-8 flex flex-col gap-5">
       {actionError && <div className="bg-error-bg border border-error-border rounded-lg px-4 py-2.5 text-[12.5px] text-error">{actionError}</div>}
 
@@ -294,6 +297,10 @@ export function AdminUsers() {
           <SearchInput value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder="Search by name or email…" className="flex-1 max-w-[280px]" />
           <FilterDropdown placeholder="All Roles" options={ROLE_OPTIONS} value={roleFilter} onChange={(v) => { setRoleFilter(v); setPage(1); }} />
           <FilterDropdown placeholder="All Statuses" options={STATUS_OPTIONS} value={statusFilter} onChange={(v) => { setStatusFilter(v); setPage(1); }} />
+          <label className="inline-flex items-center gap-2 text-[13px] text-graphite cursor-pointer min-h-[36px]">
+            <input type="checkbox" checked={instituteOnly} onChange={(e) => { setInstituteOnly(e.target.checked); setPage(1); }} />
+            Schools / institutes only
+          </label>
         </div>
 
         {error ? (
