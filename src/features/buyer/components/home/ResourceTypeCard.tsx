@@ -78,7 +78,6 @@ export function ResourceTypeCard() {
               </div>
               <p className="text-[13px] sm:text-sm text-carbon mt-1.5 mb-0 line-clamp-2 break-words min-h-[2.75em] leading-snug group-hover:text-brand-royal group-hover:underline underline-offset-2">
                 {t(r.label)}
-                <span className="block text-[12px] text-slate no-underline">{r.count} {r.count === 1 ? t('resource') : t('resources')}</span>
               </p>
             </Link>
           );
