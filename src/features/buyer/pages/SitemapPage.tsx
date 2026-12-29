@@ -14,7 +14,7 @@ const EDUDEEN_LINKS: { label: string; to: string }[] = [
   { label: 'Home', to: '/' },
   { label: 'Browse everything', to: '/?browse=1' },
   { label: 'Online courses', to: '/courses' },
-  { label: 'Free resources', to: '/?free=1' },
+  { label: 'Free resources', to: '/free' },
   { label: 'Learn by grade', to: '/learn' },
   { label: 'Edudeen Premium', to: '/premium' },
   { label: 'Sell on Edudeen', to: '/become-a-seller' },

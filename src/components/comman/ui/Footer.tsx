@@ -332,7 +332,7 @@ export function Footer({ showNewsletter = true }:{ showNewsletter?: boolean }) {
     links: [
       { label: 'Quran & Islamic Studies', path: islamic ? categoryPath(islamic) : '/?q=quran' },
       ...topCategories.map(n => ({ label: n.name, path: categoryPath(n) })),
-      { label: 'Free resources', path: '/?free=1' },
+      { label: 'Free resources', path: '/free' },
       { label: 'Learning Paths', path: '/learning-paths' },
     ],
   };

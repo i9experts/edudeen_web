@@ -162,8 +162,10 @@ function Stars({ n }: { n: number }) {
 export function FiltersDrawer({
   open, onClose, filters, onChange, onClear, total,
   categories = [], selectedCategory = '', onCategoryChange = () => {},
-  children, extraActiveCount = 0, showOnSale = true, counts = null, hideType = false,
+  children, extraActiveCount = 0, showOnSale = true, counts = null, hideType = false, hidePrice = false,
 }: {
+  /** Hide the price group (the page only lists free items, /free). */
+  hidePrice?: boolean;
   /** Hide the Type group (the page already pins the type, e.g. /courses). */
   hideType?: boolean;
   open: boolean;
@@ -319,7 +321,7 @@ export function FiltersDrawer({
             </Section>
           )}
 
-          <Section title={`Price (${currencySymbolOf(dispCur)})`} hint="Before delivery and other fees">
+          {!hidePrice && <Section title={`Price (${currencySymbolOf(dispCur)})`} hint="Before delivery and other fees">
             <RadioRow
               name="f-price" label="Any price" checked={anyPrice && !customOpen}
               onChange={() => { setCustomOpen(false); onChange({ ...filters, priceRange: EMPTY_FILTERS.priceRange }); }}
@@ -355,7 +357,7 @@ export function FiltersDrawer({
                 </button>
               </form>
             )}
-          </Section>
+          </Section>}
 
           <Section title="Customer rating">
             <RadioRow name="f-rating" label="Any rating" checked={!filters.minRating} onChange={() => onChange({ ...filters, minRating: null })} />

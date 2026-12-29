@@ -52,7 +52,12 @@ const GRADE_LABEL = new Map<string, string>(EDUCATION_LEVELS.map(l => [l.value, 
 const num = (v: string | null) => (v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : undefined);
 
 /** URL ⇄ filter state. */
-function useBrowseState(lockedFormat?: 'course') {
+/** Filters a landing page pins (/free, /resources/:type): the URL cannot change them and their controls are hidden. */
+export type LockedFilters = { free?: boolean; resourceType?: string };
+
+function useBrowseState(lockedFormat?: 'course', locked?: LockedFilters) {
+  const lockedFree = !!locked?.free;
+  const lockedType = locked?.resourceType;
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const pretty = useBrowsePath(); // /browse/:class/:subject? : the class (and category) live in the path
@@ -67,7 +72,7 @@ function useBrowseState(lockedFormat?: 'course') {
     // /courses pins the format to "course": a stray ?type= / ?format= in the URL cannot change what is listed.
     type: lockedFormat ? '' : params.get('type') ?? '',
     format: (lockedFormat ?? (params.get('format') === 'course' ? 'course' : '')) as 'course' | '',
-    resourceTypes: parseTypeList(params.get('resourceType'), RESOURCE_TYPES),
+    resourceTypes: lockedType ? [lockedType] : parseTypeList(params.get('resourceType'), RESOURCE_TYPES),
     fileTypes: parseTypeList(params.get('fileType'), FILE_TYPES),
     languages: parseTypeList(params.get('language'), LANGUAGES),
     unit: (params.get('unit') ?? '').trim().slice(0, 60),
@@ -75,7 +80,7 @@ function useBrowseState(lockedFormat?: 'course') {
     min: num(params.get('min')),
     max: num(params.get('max')),
     rating: num(params.get('rating')),
-    free: params.get('free') === '1',
+    free: lockedFree || params.get('free') === '1',
     exact: params.get('exact') === '1',
     board: params.get('board') ?? '',
     age: num(params.get('age')),
@@ -86,7 +91,8 @@ function useBrowseState(lockedFormat?: 'course') {
   };
   const update = useCallback((rawPatch: Record<string, string | number | boolean | undefined | null>, keepPage = false, replace = false) => {
     // On the pinned /courses view nothing may change the format / type (the drawer, chips and "Clear all" all go through here).
-    const patch = lockedFormat ? Object.fromEntries(Object.entries(rawPatch).filter(([k]) => k !== 'format' && k !== 'type')) : rawPatch;
+    const pinned = [...(lockedFormat ? ['format', 'type'] : []), ...(lockedFree ? ['free', 'min', 'max'] : []), ...(lockedType ? ['resourceType'] : [])];
+    const patch = pinned.length ? Object.fromEntries(Object.entries(rawPatch).filter(([k]) => !pinned.includes(k))) : rawPatch;
     if (pretty && 'class' in patch) {
       // Changing / clearing the class leaves the pretty path: another class -> its own pretty URL, none -> the plain category view.
       const next = new URLSearchParams(params);
@@ -115,11 +121,14 @@ function useBrowseState(lockedFormat?: 'course') {
       if (!keepPage) next.delete('page');
       return next;
     }, replace ? { replace: true } : undefined);
-  }, [setParams, pretty, params, navigate, lockedFormat]);
+  }, [setParams, pretty, params, navigate, lockedFormat, lockedFree, lockedType]);
   return { state, update, params };
 }
 
-export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, subcategories, showCategoryFilter, emptyHint, fixedGrade, subcategoryHref = categoryPath, subcategoriesLabel, bannerPlacement, showMainCategories = false, aside, lockedFormat }: {
+export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, subcategories, showCategoryFilter, emptyHint, fixedGrade, subcategoryHref = categoryPath, subcategoriesLabel, bannerPlacement, showMainCategories = false, aside, lockedFormat, locked, onTotal }: {
+  locked?: LockedFilters;
+  /** Result count after each load (landing pages use it for noindex on an empty page). */
+  onTotal?: (total: number) => void;
   /** /courses: list only this delivery format. Hides the Type controls and adds Language + Rating quick filters. */
   lockedFormat?: 'course';
   /** Extra block under the heading (e.g. "Read our guide" on class pages). */
@@ -142,7 +151,7 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
 }) {
   const navigate = useNavigate();
   const t = useT();
-  const { state, update } = useBrowseState(lockedFormat);
+  const { state, update } = useBrowseState(lockedFormat, locked);
   const prettyPath = useBrowsePath();
   const { currency: prefCurrency, convertBetween, ratesLoaded } = useCurrencyPreference();
   // The price filter lives in PKR (catalogue currency); the chip shows it in the currency the buyer picked.
@@ -250,6 +259,8 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
     return () => { cancelled = true; };
   }, [state.q, effectiveCategory, state.type, state.grade, state.min, maxPrice, state.free, state.rating, state.sort, state.board, state.age, state.classes.join(','), state.format, state.resourceTypes.join(','), state.fileTypes.join(','), state.languages.join(','), state.unit, state.practice, state.exact, state.page, reload, fixedGrade, subjectsKey]);
 
+  useEffect(() => { if (!loading && !error) onTotal?.(total); }, [loading, error, total, onTotal]);
+
   // Back to the top of the results when the page number changes.
   useEffect(() => { window.document.getElementById('browse-top')?.scrollIntoView({ block: 'start' }); }, [state.page]);
 
@@ -260,7 +271,7 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
     type: lockedFormat ? [] : state.format === 'course' ? ['Online course'] : state.type && PARAM_TO_TYPE[state.type] ? [PARAM_TO_TYPE[state.type]] : [],
     minRating: state.rating ?? null,
     onSale: false,
-    resourceType: state.resourceTypes,
+    resourceType: locked?.resourceType ? undefined : state.resourceTypes,
     fileType: state.fileTypes,
     language: state.languages,
     unit: state.unit,
@@ -312,7 +323,7 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
     ...(state.subjects.length ? [{ key: 'subjects', label: state.subjects.join(', '), clear: () => update({ subjects: undefined }) }] : []),
     ...(state.format && !lockedFormat ? [{ key: 'format', label: 'Online courses', clear: () => update({ format: undefined }) }] : []),
     ...(state.type ? [{ key: 'type', label: PARAM_TO_TYPE[state.type] ?? state.type, clear: () => update({ type: undefined }) }] : []),
-    ...state.resourceTypes.map(v => ({
+    ...(locked?.resourceType ? [] : state.resourceTypes).map(v => ({
       key: `rt-${v}`, label: resourceTypeLabel(v) ?? v,
       clear: () => update({ resourceType: state.resourceTypes.filter(x => x !== v).join(',') || undefined }),
     })),
@@ -326,7 +337,7 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
     })),
     ...(state.unit ? [{ key: 'unit', label: state.unit, clear: () => update({ unit: undefined }) }] : []),
     ...(state.practice ? [{ key: 'practice', label: 'Has online practice', clear: () => update({ practice: undefined }) }] : []),
-    ...(state.free ? [{ key: 'free', label: 'Free only', clear: () => update({ free: undefined }) }] : []),
+    ...(state.free && !locked?.free ? [{ key: 'free',label: 'Free only', clear: () => update({ free: undefined }) }] : []),
     ...(!state.free && (state.min != null || state.max != null)
       ? [{ key: 'price', label: `${chipMoney(state.min ?? 0)} – ${state.max != null ? chipMoney(state.max) : 'any'}`, clear: () => update({ min: undefined, max: undefined }) }]
       : []),
@@ -421,25 +432,29 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
             ) : (
               <ChipSelect label="Type" value={typeValue} onChange={setTypeValue} options={ITEM_TYPES.map(o => ({ value: o.value, label: o.label }))} />
             )}
-            <ChipSelect
-              label="Price"
-              value={priceValue}
-              onChange={v => {
-                const b = v === '' ? null : priceBuckets[Number(v)];
-                update({ min: b && b.range[0] > 0 ? b.range[0] : undefined, max: b && b.range[1] < PRICE_NO_MAX ? b.range[1] : undefined, free: undefined });
-              }}
-              options={[...priceBuckets.map((b, i) => ({ value: String(i), label: b.label })), ...(priceValue === 'custom' ? [{ value: 'custom', label: chips.find(c => c.key === 'price')?.label ?? 'Custom' }] : [])]}
-            />
+            {!locked?.free && (
+              <ChipSelect
+                label="Price"
+                value={priceValue}
+                onChange={v => {
+                  const b = v === '' ? null : priceBuckets[Number(v)];
+                  update({ min: b && b.range[0] > 0 ? b.range[0] : undefined, max: b && b.range[1] < PRICE_NO_MAX ? b.range[1] : undefined, free: undefined });
+                }}
+                options={[...priceBuckets.map((b, i) => ({ value: String(i), label: b.label })), ...(priceValue === 'custom' ? [{ value: 'custom', label: chips.find(c => c.key === 'price')?.label ?? 'Custom' }] : [])]}
+              />
+            )}
           </ScrollRow>
         </nav>
 
         {/* Toolbar */}
         <div className="flex flex-wrap items-center gap-3 mb-3">
           <SortMenu value={state.sort} defaultLabel={state.q ? 'Relevance' : 'Newest'} onChange={v => update({ sort: v || undefined })} />
-          <label className="inline-flex items-center gap-2 min-h-11 text-[14px] -mx-3 px-3 font-medium text-carbon cursor-pointer select-none">
-            <input type="checkbox" id="browse-free" checked={state.free} onChange={e => update({ free: e.target.checked || undefined })} className="w-4 h-4 accent-brand-orange" />
-            Free only
-          </label>
+          {!locked?.free && (
+            <label className="inline-flex items-center gap-2 min-h-11 text-[14px] -mx-3 px-3 font-medium text-carbon cursor-pointer select-none">
+              <input type="checkbox" id="browse-free" checked={state.free} onChange={e => update({ free: e.target.checked || undefined })} className="w-4 h-4 accent-brand-orange" />
+              Free only
+            </label>
+          )}
           {(lockedFormat ? [] : ([['course', 'Online courses']] as const)).map(([val, label]) => (
             <button
               key={val}
@@ -577,7 +592,8 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
         onChange={applyDrawer}
         onClear={clearAll}
         total={total}
-        counts={lockedFormat ? null : filterCounts /* counts are not course-specific, so none are shown on /courses */}
+        counts={lockedFormat || locked ? null : filterCounts /* counts ignore pinned filters, so none are shown on landing pages */}
+        hidePrice={!!locked?.free}
         showOnSale={false}
         hideType={!!lockedFormat}
         categories={showCategoryFilter ? tree : []}
