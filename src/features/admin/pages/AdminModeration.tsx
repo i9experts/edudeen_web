@@ -43,6 +43,10 @@ const PRODUCT_REASON_LABEL: Record<string, string> = {
   offensive: 'Offensive or unsuitable',
   spam: 'Spam or misleading',
   other: 'Other',
+  file_wont_open: 'File problem: does not open',
+  file_wrong_content: 'File problem: wrong content',
+  file_missing_pages: 'File problem: pages missing',
+  file_other: 'File problem: other',
 };
 
 function RiskBadge({ risk }: { risk: RiskLevel }) {
@@ -114,7 +118,7 @@ function ReportDetailModal({ report, onClose, onDone, onRemove }: {
     <Modal mobileSheet
       title="Report Details"
       onClose={onClose}
-      footer={<>
+      footer={<div className="flex w-full flex-wrap items-center justify-end gap-2">
         <Button variant="ghost" onClick={onClose}>Close</Button>
         {report.status !== 'reviewed' && (
           <Button variant="outline" onClick={handleMarkReviewed} loading={busy === 'review'} disabled={working}>Mark reviewed</Button>
@@ -130,7 +134,7 @@ function ReportDetailModal({ report, onClose, onDone, onRemove }: {
         <Button variant="danger" onClick={() => onRemove(note.trim())} disabled={working}>
           {report.targetType === 'seller' ? 'Suspend' : report.targetType === 'review' ? 'Remove review' : 'Remove'}
         </Button>
-      </>}
+      </div>}
     >
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-2">

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ReportFileProblemButton } from '@/features/buyer/components/ReportFileProblemButton';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { Link, useNavigate } from 'react-router-dom';
 import { ClipboardList, Download, Clock, Star, Search, LibraryBig, PlayCircle, Mail, Loader2, Ban, CalendarX2 } from 'lucide-react';
@@ -326,6 +327,7 @@ export function Downloads() {
                               </Link>
                             )}
                             {item.deliveryFormat !== 'course' && item.fileCount > 0 && <ResendLink orderId={item.orderId} productId={item.productId} />}
+                            {item.deliveryFormat !== 'course' && item.fileCount > 0 && <ReportFileProblemButton productId={item.productId} />}
                           </div>
                         ) : (
                           <span className="inline-flex items-center gap-[5px] px-2.5 py-[5px] rounded-[7px] text-[12px] font-semibold bg-[#fff4dc] text-[#b36200]">
