@@ -56,7 +56,7 @@ import {
   ArrowRight, Package, Download, ClipboardList, CheckCircle, Minus, Plus,
   ShoppingCart, Star, Link2, Share2, Heart, ShieldCheck, Truck,
   UserPlus, UserCheck, Tag, ZoomIn, ZoomOut, BookOpen, ChevronLeft, ChevronRight, Users, Calendar, Award, Sparkles, Flame,
-  FileText, Play, Store as StoreIcon, Eye, Loader2, Zap, MessageCircle, MessageCircleQuestion, Clock, RotateCcw,
+  FileText, Play, Store as StoreIcon, Eye, Loader2, Zap, MessageCircle, MessageCircleQuestion, Clock, RotateCcw, Check, X,
 } from 'lucide-react';
 import { responseTimeLabel, returnSummary } from '@/utils/sellerTrust';
 const ProductReviewsSection = lazyWithRetry(() => import('./ProductReviews').then(m => ({ default: m.ProductReviewsSection })));
@@ -97,6 +97,24 @@ const LICENSE_MEANING: Record<string, string> = {
   school: 'Any teacher in one school may use it',
   commercial: 'You may use it in work you sell',
 };
+// What each licence allows / does not allow (owner-approved wording; keep in line with the Terms of Service).
+const NO_SHARE = 'Give it to other teachers or classes';
+const NO_RESELL = 'Resell it or put it online';
+const LICENSE_RULES: Record<string, { can: string[]; cannot: string[] }> = {
+  personal:         { can: ['Use it for yourself or your own children', 'Print copies for that use'], cannot: [NO_SHARE, NO_RESELL] },
+  single_classroom: { can: ['Use it with your own one class', 'Print copies for that class'],        cannot: ['Give it to other teachers', NO_RESELL] },
+  school:           { can: ['Let every teacher in one school use it', 'Print copies for that school'], cannot: ['Give it to another school', NO_RESELL] },
+  commercial:       { can: ['Use it in work that you sell', 'Print copies'],                           cannot: ['Resell or share the original file as it is'] },
+};
+/** The licence the buyer picked (option text) -> licence type; a seller's own option name falls back to the product's type. */
+function licenseKeyOf(value: string | undefined, fallback: string): string {
+  const v = (value ?? '').toLowerCase();
+  if (v.includes('school')) return 'school';
+  if (v.includes('commercial')) return 'commercial';
+  if (v.includes('classroom')) return 'single_classroom';
+  if (v.includes('personal')) return 'personal';
+  return fallback;
+}
 const PRINTABLE_FORMATS = ['PDF', 'DOCX', 'DOC'];
 
 function DetailSkeleton() {
@@ -1072,6 +1090,7 @@ export function ProductDetail() {
     product.digital?.licenseType === 'school' || variants.some(v => v.options?.some(o => o.name === 'License' && isSchoolValue(o.value)))
   );
   const schoolLicencePicked = product?.digital?.licenseType === 'school' || isSchoolValue(licenseValue ?? undefined);
+  const licenseKey = product?.digital?.licenseType ? licenseKeyOf(licenseValue ?? undefined, product.digital.licenseType) : '';
   const fileDetails: { label: string; value: string }[] = product && isDigital ? [
     ...(product.digital?.fileCount ? [{ label: 'Files', value: `${product.digital.fileCount} file${product.digital.fileCount > 1 ? 's' : ''}` }] : []),
     ...(licenseValue ? [{ label: 'License', value: licenseValue }] : []),
@@ -1259,7 +1278,23 @@ export function ProductDetail() {
                               <ShieldCheck size={13} className="text-brand-orange mt-[2px] shrink-0" />
                               <span>
                                 <span className="font-semibold">{licenseValue}</span>
-                                {LICENSE_MEANING[product.digital!.licenseType] && <span className="text-slate"> — {t(LICENSE_MEANING[product.digital!.licenseType])}</span>}
+                                {LICENSE_MEANING[licenseKey] && <span className="text-slate"> — {t(LICENSE_MEANING[licenseKey])}</span>}
+                                {!isCourse && LICENSE_RULES[licenseKey] && (
+                                  // key: opens by default on desktop, stays closed on phones.
+                                  <details key={isDesktop ? 'wide' : 'narrow'} open={isDesktop} className="mt-1">
+                                    <summary className="cursor-pointer text-brand-royal font-semibold min-h-11 lg:min-h-0 inline-flex items-center">{t('What this licence allows')}</summary>
+                                    <span className="block mt-1">
+                                      <span className="block font-semibold">{t('You can')}</span>
+                                      {LICENSE_RULES[licenseKey].can.map(line => (
+                                        <span key={line} className="flex items-start gap-1.5"><Check size={12} className="text-success mt-[3px] shrink-0" /><span>{t(line)}</span></span>
+                                      ))}
+                                      <span className="block font-semibold mt-1">{t('You cannot')}</span>
+                                      {LICENSE_RULES[licenseKey].cannot.map(line => (
+                                        <span key={line} className="flex items-start gap-1.5"><X size={12} className="text-error mt-[3px] shrink-0" /><span>{t(line)}</span></span>
+                                      ))}
+                                    </span>
+                                  </details>
+                                )}
                               </span>
                             </li>
                           )}
