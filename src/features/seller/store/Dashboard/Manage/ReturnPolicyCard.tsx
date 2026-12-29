@@ -104,7 +104,7 @@ export function ReturnPolicyCard({ storeId, policy, shippingNote, faqs, refetch 
     <div id="returns" className="rounded-xl border border-bone bg-white p-5 scroll-mt-24">
       <p className="text-[13.5px] font-semibold text-charcoal mb-1">Policies &amp; FAQ</p>
       <p className="text-[12.5px] text-slate leading-relaxed mb-4">
-        Shown to buyers on your store page. Digital downloads can be refunded only before they are downloaded, whatever you set here.
+        Shown to buyers on your store page. Digital downloads can be refunded only before download, or if a broken file is not fixed within 3 days of the buyer’s report, whatever you set here.
         Buyers still send a request that you review; this is your stated policy, and Edudeen's buyer protection always applies.
       </p>
 

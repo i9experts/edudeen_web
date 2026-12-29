@@ -45,7 +45,7 @@ const SECTIONS: LegalSection[] = [
     id: 'returns',
     title: 'Returns and Refunds',
     body: [
-      'Our Returns policy explains when you can ask for a refund. In summary: a digital product can be refunded only if you have not downloaded or opened it; a physical product can be returned after delivery if it is damaged, wrong, incomplete or not as described. Sellers decide requests within the time shown, and Edudeen may step in. Refunds go back to the original payment method or to your Edudeen Wallet.',
+      'Our Returns policy explains when you can ask for a refund. In summary: a digital product can be refunded if you have not downloaded or opened it, or if the file is broken, you report it within 14 days of purchase and it is still not fixed after 3 days (Edudeen decides); a physical product can be returned after delivery if it is damaged, wrong, incomplete or not as described. Sellers decide requests within the time shown, and Edudeen may step in. Refunds go back to the original payment method or to your Edudeen Wallet.',
     ],
   },
   {

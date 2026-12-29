@@ -4,6 +4,8 @@ import { Card, Badge, Button, Modal, Select, Textarea, SkeletonBox } from '@/com
 import type { OrderDetail } from '@/api/services/orders';
 import {
   apiCreateRefundRequest,
+  apiFileRefundOptions,
+  type FileRefundOption,
   apiListRefundRequestsForOrder,
   REFUND_REASON_OPTIONS,
   REFUND_MAX_PHOTOS,
@@ -28,7 +30,7 @@ import { localeDate } from '@/utils/localeTime';
  * Eligibility mirrors RefundRequestService.createRequest on the backend
  * (the server re-checks everything; this only hides actions that would fail):
  *   - item not already refunded / cancelled
- *   - digital item: order paid AND the file never downloaded
+ *   - digital item: order paid AND the file never downloaded, or a reported file problem 3+ days old
  *   - physical item: its seller order is delivered or completed
  *   - no pending request already covering the item
  */
@@ -82,6 +84,8 @@ export function RefundRequestPanel({ order, onRequested, className }: RefundRequ
   const [loading, setLoading]   = useState(true);
   const [loadError, setLoadError] = useState('');
 
+  const [fileOptions, setFileOptions] = useState<FileRefundOption[]>([]);
+
   const [open, setOpen]         = useState(false);
   const [selected, setSelected] = useState('');      // `${sellerOrderId}:${itemId}`
   const [reasonCode, setReasonCode] = useState<RefundReasonCode>('damaged');
@@ -95,6 +99,8 @@ export function RefundRequestPanel({ order, onRequested, className }: RefundRequ
   const load = useCallback(() => {
     setLoading(true);
     setLoadError('');
+    // Extra only: an older API or a failure just means no file-problem option.
+    apiFileRefundOptions(order._id).then(res => setFileOptions(res.data ?? [])).catch(() => setFileOptions([]));
     apiListRefundRequestsForOrder(order._id)
       .then(res => setRequests(res.data ?? []))
       .catch(err => setLoadError(err instanceof Error ? err.message : 'Failed to load refund requests.'))
@@ -131,7 +137,8 @@ export function RefundRequestPanel({ order, onRequested, className }: RefundRequ
         // A Rs 0 (free) item has nothing to refund (the API rejects it too).
         if (order.isFreeClaim || !(typeof raw.totalPrice === 'number' && raw.totalPrice > 0)) continue;
         if (raw.type === 'digital') {
-          if (!order.isPaid || (raw.downloadCount ?? 0) > 0) continue;
+          if (!order.isPaid) continue;
+          if ((raw.downloadCount ?? 0) > 0 && !fileOptions.some(o => o.itemId === itemId && o.eligible)) continue;
         } else if (!delivered) {
           continue;
         }
@@ -143,7 +150,10 @@ export function RefundRequestPanel({ order, onRequested, className }: RefundRequ
       }
     }
     return out;
-  }, [order.sellerOrders, order.isPaid, order.isFreeClaim, requests]);
+  }, [order.sellerOrders, order.isPaid, order.isFreeClaim, requests, fileOptions]);
+
+  // Reported files the seller still has time to fix.
+  const waiting = fileOptions.filter(o => !o.eligible && !requests.some(r => r.status === 'pending' && r.itemIds.map(String).includes(o.itemId)));
 
   const targetItem = eligible.find(e => `${e.sellerOrderId}:${e.itemId}` === selected);
   const isDigital = !!targetItem?.isDigital;
@@ -223,7 +233,7 @@ export function RefundRequestPanel({ order, onRequested, className }: RefundRequ
 
   // Nothing to show: no history and nothing refundable. While loading, an order with nothing refundable
   // (free / not delivered) renders nothing, so the page does not jump when the answer arrives.
-  if (!loadError && requests.length === 0 && eligible.length === 0) return null;
+  if (!loadError && requests.length === 0 && eligible.length === 0 && waiting.length === 0) return null;
 
   return (
     <Card padding="none" className={`${loading ? 'min-h-[170px] ' : ''}${className ?? ''}`}>
@@ -250,7 +260,7 @@ export function RefundRequestPanel({ order, onRequested, className }: RefundRequ
           </div>
         ) : requests.length === 0 ? (
           <p className="text-[12px] text-slate leading-relaxed">
-            Something wrong with an item? You can request a refund for delivered items, or for digital resources you haven't downloaded yet.
+            Something wrong with an item? You can request a refund for delivered items, or for digital resources you haven't downloaded yet. For a broken downloaded file, first report it from My Library.
           </p>
         ) : (
           <ul className="flex flex-col gap-3 list-none p-0 m-0">
@@ -267,6 +277,7 @@ export function RefundRequestPanel({ order, onRequested, className }: RefundRequ
                   </div>
                   <p className="text-[12px] text-slate mt-1 break-words">{r.reason}</p>
                   <RefundEvidence request={r} />
+                  {r.fileProblem && r.status === 'pending' && <p className="text-[12px] text-slate mt-1">Edudeen will review this request.</p>}
                   <p className="text-[12px] text-slate mt-1">
                     Requested {fmtDate(r.createdAt)}
                     {r.reviewedAt ? ` · Reviewed ${fmtDate(r.reviewedAt)}` : ''}
@@ -284,6 +295,14 @@ export function RefundRequestPanel({ order, onRequested, className }: RefundRequ
             })}
           </ul>
         )}
+
+        {!loading && waiting.map(w => (
+          <p key={w.itemId} className="text-[12px] text-graphite mt-3 rounded-[10px] bg-cream border border-bone px-3 py-2">
+            <span className="font-semibold">{itemNames.get(w.itemId)}</span>{': '}
+            <span>The seller has time to fix the file. If it is still broken, you can request a refund from</span>{' '}
+            <span className="font-semibold">{fmtDate(w.availableAt)}</span>
+          </p>
+        ))}
       </div>
 
       {open && (

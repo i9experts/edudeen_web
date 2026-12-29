@@ -128,6 +128,12 @@ function ReviewModal({ request, onClose, onDone }: { request: RefundRequestRow; 
           </div>
         )}
 
+        {request.fileProblem && (
+          <p className="text-[12.5px] text-charcoal bg-cream border border-bone rounded-md px-2.5 py-2">
+            <span className="font-semibold">Broken file:</span> the buyer downloaded it, reported a problem and the seller had 3 days to fix it. Only Edudeen can decide; open the product page and check the file before approving.
+          </p>
+        )}
+
         <div>
           <p className="text-[12px] font-semibold text-slate uppercase tracking-[0.08em] mb-1">Reason</p>
           <p className="text-[13px] text-charcoal leading-[1.6] whitespace-pre-wrap">{request.reason}</p>
@@ -213,7 +219,7 @@ export function AdminRefunds() {
     { key: 'items', header: 'Items', render: r => <span>{r.itemIds.length}</span> },
     {
       key: 'reason', header: 'Reason',
-      render: r => <span className="block max-w-[220px] truncate" title={r.reason}>{r.reason}</span>,
+      render: r => <span className="block max-w-[220px] truncate" title={r.reason}>{r.fileProblem && <span className="font-semibold text-brand-orange">File problem · </span>}{r.reason}</span>,
     },
     { key: 'status', header: 'Status', render: r => <StatusBadge status={r.status} size="sm" /> },
     { key: 'createdAt', header: 'Submitted', render: r => <span className="whitespace-nowrap">{formatDate(r.createdAt)}</span> },

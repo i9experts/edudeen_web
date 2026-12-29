@@ -44,9 +44,9 @@ export const DEFAULT_CHATBOT: ChatbotConfig = {
     {
       "id": "buyer-refund",
       "q": "Can I get a refund or return?",
-      "a": "**Digital items** can be refunded only if you have not downloaded them yet.\n**Physical items** can be returned or refunded after delivery.\nOpen the order in [Account > Orders](/account/orders) and choose **Request refund** for the item. Each seller's return policy is shown on the product page, and our team reviews every request.",
+      "a": "**Digital items** can be refunded if you have not downloaded them yet, or if a broken file is not fixed 3 days after you report it from My Library (report within 14 days).\n**Physical items** can be returned or refunded after delivery.\nOpen the order in [Account > Orders](/account/orders) and choose **Request refund** for the item. Each seller's return policy is shown on the product page, and our team reviews every request.",
       "qUr": "کیا مجھے ریفنڈ یا واپسی مل سکتی ہے؟",
-      "aUr": "**ڈیجیٹل آئٹمز** کا ریفنڈ صرف تب ممکن ہے جب آپ نے انہیں ڈاؤن لوڈ نہ کیا ہو۔\n**فزیکل آئٹمز** ڈیلیوری کے بعد واپس یا ریفنڈ کیے جا سکتے ہیں۔\n[اکاؤنٹ > آرڈرز](/account/orders) میں آرڈر کھول کر آئٹم کے لیے **Request refund** چنیں۔ ہر سیلر کی ریٹرن پالیسی پروڈکٹ پیج پر نظر آتی ہے اور ہماری ٹیم ہر درخواست کا جائزہ لیتی ہے۔",
+      "aUr": "**ڈیجیٹل آئٹمز** کا ریفنڈ تب ممکن ہے جب آپ نے انہیں ڈاؤن لوڈ نہ کیا ہو، یا اگر فائل خراب ہو اور رپورٹ کے 3 دن بعد بھی ٹھیک نہ ہو (رپورٹ خریداری کے 14 دن کے اندر کریں)۔\n**فزیکل آئٹمز** ڈیلیوری کے بعد واپس یا ریفنڈ کیے جا سکتے ہیں۔\n[اکاؤنٹ > آرڈرز](/account/orders) میں آرڈر کھول کر آئٹم کے لیے **Request refund** چنیں۔ ہر سیلر کی ریٹرن پالیسی پروڈکٹ پیج پر نظر آتی ہے اور ہماری ٹیم ہر درخواست کا جائزہ لیتی ہے۔",
       "qRu": "Kya mujhe refund ya return mil sakta hai?",
       "aRu": "**Digital items** ka refund sirf tab mumkin hai jab aapne unhein download na kiya ho.\n**Physical items** delivery ke baad return ya refund ho sakte hain.\n[Account > Orders](/account/orders) mein order khol kar item ke liye **Request refund** chunein. Har seller ki return policy product page par nazar aati hai aur hamari team har darkhwast ka jaiza leti hai."
     },

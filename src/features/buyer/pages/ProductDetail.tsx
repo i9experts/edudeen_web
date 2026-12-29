@@ -1236,7 +1236,7 @@ export function ProductDetail() {
                   )}
                   {displayPrice !== 0 && (
                     <p className="text-[12px] text-slate mb-0 mt-2 pt-2 border-t border-bone">
-                      {isPhysical ? (returnWindowText ?? 'Refund can be requested after delivery.') : isCourse ? 'You can request a refund for this course; the seller reviews every request.' : 'Refund available only if you have not downloaded the file.'}{' '}
+                      {isPhysical ? (returnWindowText ?? 'Refund can be requested after delivery.') : isCourse ? 'You can request a refund for this course; the seller reviews every request.' : 'Refund if you have not downloaded the file, or if a broken file is not fixed.'}{' '}
                       <Link to="/returns" className="font-semibold text-brand-royal underline">Returns policy</Link>
                     </p>
                   )}

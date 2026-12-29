@@ -56,7 +56,7 @@ const SECTIONS: LegalSection[] = [
     id: 'returns',
     title: 'Returns and Refunds',
     body: [
-      'Honour Edudeen\'s Returns policy and any stricter policy you publish on your store. Digital items are refundable only if they were never downloaded or opened. Where a buyer is entitled to a refund, it is paid from your earnings.',
+      'Honour Edudeen\'s Returns policy and any stricter policy you publish on your store. Digital items are refundable only if they were never downloaded or opened, or if a buyer reports a broken file and it is not fixed within 3 days (Edudeen decides). Where a buyer is entitled to a refund, it is paid from your earnings.',
     ],
   },
   {

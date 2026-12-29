@@ -46,7 +46,7 @@ export function StoreAboutView({ data }: { data: StoreAboutData }) {
             {digitalNote && <dd className="text-[13px] text-graphite mt-1 break-words">{digitalNote}</dd>}
           </div>
         </dl>
-        <p className="text-[12px] text-slate mt-3">Seller-stated policy. Every request is reviewed; digital items can be refunded only before they are downloaded.</p>
+        <p className="text-[12px] text-slate mt-3">Seller-stated policy. Every request is reviewed; digital items can be refunded only before download, or if a broken file is not fixed.</p>
       </section>
     </div>
   );

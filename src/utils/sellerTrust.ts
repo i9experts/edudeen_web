@@ -67,9 +67,9 @@ export function returnSummary(policy: StoreReturnPolicy | null | undefined, isDi
   const note = policy?.note?.trim();
   if (isDigital) {
     return {
-      line: 'No returns on digital downloads',
+      line: 'Digital refunds only if not downloaded or broken',
       detail: [
-        'Digital items can be refunded only if you have not downloaded the file yet.',
+        'Digital items can be refunded if you have not downloaded the file yet, or if a broken file is not fixed 3 days after your report.',
         'If a file is broken or not as described, contact the seller or Edudeen support.',
         ...(note ? [`Seller note: ${note}`] : []),
       ],

@@ -412,6 +412,8 @@ export interface SellerReturnDetail {
   respondBy: string | null;
   isOverdue: boolean;
   timeline: { status: string; label: string; at: string | null; byRole: string | null; note: string | null }[];
+  /** Broken downloaded file: Edudeen approves or rejects, not the seller. */
+  edudeenDecides?: boolean;
   actions: { canReview: boolean; canMarkReceived: boolean; canMarkReplacementSent: boolean };
 }
 

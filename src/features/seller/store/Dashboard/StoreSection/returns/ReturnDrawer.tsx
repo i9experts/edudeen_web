@@ -293,6 +293,9 @@ export function ReturnDrawer({ row, storeId, currency, onClose, onChanged }: {
                 placeholder={stepToDo === 'item_received' ? 'e.g. Parcel came back on 12 Nov, condition checked' : 'e.g. New copy sent with TCS, tracking 123'}
               />
             )}
+            {detail.edudeenDecides && detail.status === 'open' && (
+              <p className="text-[12px] text-charcoal bg-cream border border-bone rounded-md px-2.5 py-2 m-0">The buyer reported that this file is broken. Upload a working file in the product; Edudeen will approve or reject this request.</p>
+            )}
             {mode === 'view' && detail.status === 'approved' && (a?.canMarkReceived || a?.canMarkReplacementSent) && (
               <p className="text-[12px] text-slate m-0">These steps are for your own tracking. The refund was already issued when you approved.</p>
             )}

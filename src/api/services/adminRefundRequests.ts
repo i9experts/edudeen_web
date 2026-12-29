@@ -15,6 +15,8 @@ export interface RefundRequestRow {
   requestedBy: string;
   requestedByRole: 'user' | 'seller' | 'admin';
   reason: string;
+  /** Broken downloaded file: only the admin can decide it. */
+  fileProblem?: boolean;
   reasonCode?: string | null;
   note?: string | null;
   evidenceImages?: string[];

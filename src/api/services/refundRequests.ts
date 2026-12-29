@@ -23,6 +23,8 @@ export interface RefundRequest {
   note?:               string | null;
   evidenceImages?:     string[];
   status:              RefundRequestStatus;
+  /** Broken downloaded file: only Edudeen approves or rejects. */
+  fileProblem?:        boolean;
   /** Tracking-only step after approval. */
   followUp?:           FollowUpStep | null;
   /** The parcel the buyer sent back (record only). */
@@ -109,6 +111,12 @@ export function apiSendRefundReturnBack(id: string, payload: { carrier: string; 
 /** GET /api/refund-request/order/:orderId — newest first. */
 export function apiListRefundRequestsForOrder(orderId: string) {
   return client.get<never, ApiResponse<RefundRequest[]>>(ENDPOINTS.REFUND_REQUEST.FOR_ORDER(orderId));
+}
+
+/** Downloaded files on this order that can be refunded because a file problem was reported (now or from `availableAt`). */
+export interface FileRefundOption { itemId: string; sellerOrderId: string; eligible: boolean; availableAt: string }
+export function apiFileRefundOptions(orderId: string) {
+  return client.get<never, ApiResponse<FileRefundOption[]>>(`/api/refund-request/order/${orderId}/file-problem`);
 }
 
 // ── Seller side ───────────────────────────────────────────────────────────────

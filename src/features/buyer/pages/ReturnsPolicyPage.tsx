@@ -17,9 +17,9 @@ const SECTIONS: LegalSection[] = [
     id: 'digital',
     title: 'Digital downloads and courses',
     body: [
-      'You can request a refund for a digital item only if you have not downloaded the file yet. Once a file has been downloaded, it can no longer be refunded.',
+      'You can request a refund for a digital item if you have not downloaded the file yet. Once a file has been downloaded, it can be refunded only if it is broken: report it from My Library within 14 days of purchase, and if it is still not fixed after 3 days you can request a refund. Edudeen decides these requests.',
     ],
-    callout: { type: 'info', text: 'You can request a refund for a digital item only if you have not downloaded the file yet.' },
+    callout: { type: 'info', text: 'Digital items: refund if you have not downloaded the file, or if it is broken and not fixed 3 days after your report.' },
   },
   {
     id: 'physical',
