@@ -676,7 +676,7 @@ export function MegaMenuBar({
           // onto its own full-width line 2 when the two groups together
           // don't fit — instead of the old behavior of both cramming/
           // overlapping on one line.
-          'flex flex-wrap items-center gap-x-4 gap-y-2 px-4 sm:px-6 lg:px-10',
+          'flex flex-wrap md:flex-nowrap items-center gap-x-4 gap-y-2 px-4 sm:px-6 lg:px-10',
           compact ? 'py-[7px]' : 'py-[11px]',
         )}>
           <ScrollRow wrapperClassName="min-w-0 shrink" className="flex flex-nowrap items-center gap-x-4 min-w-0">
@@ -781,7 +781,7 @@ export function MegaMenuBar({
               (room permitting) or drops to its own line 2 below the nav
               group (outer row is `flex-wrap` — see above). */}
           <span className={clsx(
-            'hidden md:flex items-center gap-x-4 gap-y-2 flex-wrap text-slate whitespace-nowrap ms-auto',
+            'hidden md:flex shrink-0 items-center gap-x-4 gap-y-2 flex-wrap text-slate whitespace-nowrap ms-auto',
             compact ? 'text-[12px]' : 'text-[12.5px]',
           )}>
             {/* Secondary links live in one compact menu so the bar stays a single line. */}

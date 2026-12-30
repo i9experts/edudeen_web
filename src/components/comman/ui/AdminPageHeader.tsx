@@ -31,7 +31,7 @@ export function AdminPageHeader({ title, subtitle, actions, icon }: AdminPageHea
           {subtitle && <p className="text-[12px] text-slate mt-[2px]">{subtitle}</p>}
         </div>
       </div>
-      {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2 shrink-0 max-w-full">{actions}</div>}
     </div>
   );
 }

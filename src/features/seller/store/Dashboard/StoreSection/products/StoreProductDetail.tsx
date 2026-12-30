@@ -171,30 +171,30 @@ export default function StoreProductDetail() {
     <div className="bg-cream min-h-screen">
 
       {/* ── Header ── */}
-      <div className="sticky top-0 z-10 bg-white border-b border-bone px-7 py-[14px] flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="text-[17px] font-bold text-charcoal leading-tight">{p.name}</h1>
-            <div className="flex items-center gap-2 mt-[3px]">
+      <div className="sticky top-0 z-10 bg-white border-b border-bone px-4 sm:px-7 py-[14px] flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="min-w-0">
+            <h1 className="text-[17px] font-bold text-charcoal leading-tight break-words">{p.name}</h1>
+            <div className="flex flex-wrap items-center gap-2 mt-[3px]">
               <StatusBadge status={p.status} />
-              {p.slug && <span className="text-[12px] text-slate">/{p.slug}</span>}
+              {p.slug && <span className="text-[12px] text-slate break-all">/{p.slug}</span>}
             </div>
           </div>
         </div>
         <button
           onClick={() => navigate(`/store/${storeId}/products/edit/${p._id}`, { state: { entry } })}
-          className="flex items-center gap-1.5 bg-brand-orange text-white border-none rounded-[9px] px-5 py-[10px] text-[13px] font-semibold cursor-pointer hover:opacity-90 transition-opacity"
+          className="shrink-0 whitespace-nowrap flex items-center gap-1.5 bg-brand-orange text-white border-none rounded-[9px] px-4 sm:px-5 py-[10px] text-[13px] font-semibold cursor-pointer hover:opacity-90 transition-opacity"
         >
           <Edit2 size={14} /> Edit Product
         </button>
       </div>
 
-      <div className="px-7 py-5 flex flex-col gap-4">
+      <div className="px-4 sm:px-7 py-5 flex flex-col gap-4">
 
         {/* ── Hero ── */}
-        <div className="bg-white border border-bone rounded-[10px] overflow-hidden flex">
+        <div className="bg-white border border-bone rounded-[10px] overflow-hidden flex flex-col sm:flex-row">
           {/* Image */}
-          <div className="w-[200px] shrink-0 bg-[#f5f4ef] flex items-center justify-center border-r border-bone">
+          <div className="w-full h-[220px] sm:w-[200px] sm:h-auto shrink-0 bg-[#f5f4ef] flex items-center justify-center border-b sm:border-b-0 sm:border-e border-bone">
             {p.images?.[0]
               ? <img loading="lazy" decoding="async" src={p.images[0]} alt={p.name} className="w-full h-full object-cover" />
               : (
@@ -206,10 +206,10 @@ export default function StoreProductDetail() {
           </div>
 
           {/* Key info */}
-          <div className="flex-1 px-6 py-5 flex flex-col justify-between">
+          <div className="flex-1 min-w-0 px-4 sm:px-6 py-5 flex flex-col justify-between">
             <div>
-              <div className="flex items-start justify-between gap-4 mb-3">
-                <div>
+              <div className="flex flex-wrap items-start justify-between gap-4 mb-3">
+                <div className="min-w-0">
                   <p className="text-[18px] font-bold text-charcoal leading-tight">{p.name}</p>
                   <div className="flex items-center gap-2 mt-1.5">
                     <StatusBadge status={p.status} />
@@ -236,7 +236,7 @@ export default function StoreProductDetail() {
             </div>
 
             {/* Quick stats row */}
-            <div className="flex items-center gap-6 pt-4 mt-4 border-t border-bone">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-4 mt-4 border-t border-bone">
               {!isDigital && (
                 <div>
                   <p className="text-[12px] text-slate uppercase tracking-[0.06em] font-semibold">Stock</p>

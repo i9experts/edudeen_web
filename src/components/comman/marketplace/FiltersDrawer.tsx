@@ -84,7 +84,7 @@ export function FiltersButton({ count, onClick, label = 'Filters' }: { count: nu
       type="button"
       onClick={onClick}
       aria-haspopup="dialog"
-      className="inline-flex items-center gap-2 rounded-full bg-[#FBF4CC] hover:bg-[#F5E9A6] px-5 py-[10px] text-[15px] font-semibold text-carbon border-none cursor-pointer transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-orange"
+      className="shrink-0 whitespace-nowrap inline-flex items-center gap-2 rounded-full bg-[#FBF4CC] hover:bg-[#F5E9A6] px-5 py-[10px] text-[15px] font-semibold text-carbon border-none cursor-pointer transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-orange"
     >
       <SlidersHorizontal size={17} strokeWidth={2.2} />
       {label}

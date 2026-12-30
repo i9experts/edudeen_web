@@ -1297,9 +1297,9 @@ export function CheckoutPage() {
             <div className="bg-white rounded-xl border border-bone overflow-hidden">
 
               {/* Header */}
-              <div className="px-6 pt-5 pb-4 border-b border-bone flex items-center justify-between">
+              <div className="px-4 sm:px-6 pt-5 pb-4 border-b border-bone flex items-center justify-between gap-2">
                 <div>
-                  <div className="flex items-center gap-2 mb-[2px]">
+                  <div className="flex flex-wrap items-center gap-2 mb-[2px]">
                     <h1 className="text-[20px] font-bold text-carbon leading-tight">Checkout</h1>
                     <span className="flex items-center gap-1 px-2 py-[3px] rounded-full text-[10px] font-semibold bg-[#eef0ff] text-[#3851d1]">
                       <Download size={9} /> Digital Delivery
@@ -1309,7 +1309,7 @@ export function CheckoutPage() {
                     {cartLoading ? 'Loading…' : orderCountLabel}
                   </p>
                 </div>
-                <span className="text-[11px] font-semibold px-3 py-1 rounded-full bg-[#eef0ff] text-[#3851d1]">
+                <span className="hidden sm:inline text-[11px] font-semibold px-3 py-1 rounded-full bg-[#eef0ff] text-[#3851d1]">
                   Instant Delivery
                 </span>
               </div>

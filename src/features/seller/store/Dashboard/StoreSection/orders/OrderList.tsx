@@ -240,12 +240,12 @@ export function StoreOrderList() {
     return (
       <div className={big ? 'flex items-stretch gap-2' : 'flex items-center justify-center gap-1'} onClick={e => e.stopPropagation()}>
         {primary && (
-          <Button variant={big ? 'primary' : 'ghost'} size={big ? 'sm' : 'xs'} className={cls} disabled={busy} loading={busy} onClick={primary.onClick} icon={!busy && primary.icon}>
-            {primary.label}
+          <Button variant={big ? 'primary' : 'ghost'} size={big ? 'sm' : 'xs'} className={cls} disabled={busy} loading={busy} onClick={primary.onClick} icon={!busy && primary.icon} title={primary.label}>
+            <span className={big ? undefined : 'sr-only xl:not-sr-only'}>{primary.label}</span>
           </Button>
         )}
-        <Button variant={big ? 'outline' : 'ghost'} size={big ? 'sm' : 'xs'} className={cls} onClick={() => setSelected(o)} icon={<Eye size={sz} />} aria-label={`View order ${o.orderNumber}`}>
-          View
+        <Button variant={big ? 'outline' : 'ghost'} size={big ? 'sm' : 'xs'} className={cls} onClick={() => setSelected(o)} icon={<Eye size={sz} />} aria-label={`View order ${o.orderNumber}`} title="View order">
+          <span className={big ? undefined : 'sr-only xl:not-sr-only'}>View</span>
         </Button>
       </div>
     );
@@ -309,6 +309,8 @@ export function StoreOrderList() {
       render: o => (
         <div className="flex flex-col items-start gap-1">
           <OrderIdCopy orderNumber={o.orderNumber} />
+          {/* 768-1279: the Customer column is hidden, so the name sits under the order id */}
+          <span className="xl:hidden block max-w-[120px] truncate text-[12px] text-charcoal" title={o.customer.name}>{o.customer.name}</span>
           <DuplicateChip other={o.possibleDuplicate} />
           {o.notReceivedOpen && <span className="inline-flex items-center rounded-full border border-[#FDDFA0] bg-[#FFF4DC] px-2 py-0.5 text-[12px] font-bold text-[#B36200]">Buyer: not received</span>}
           <PickupOrderChip deliveryType={o.deliveryType} point={o.pickupPoint} />
@@ -318,7 +320,7 @@ export function StoreOrderList() {
       ),
     },
     {
-      key: 'customer', header: 'Customer',
+      key: 'customer', header: 'Customer', hideBelowXl: true,
       render: o => <CustomerCell name={o.customer.name} email={o.customer.email} />,
     },
     {
@@ -376,7 +378,7 @@ export function StoreOrderList() {
       render: o => <StatusBadge status={o.status} />,
     },
     {
-      key: 'actions', header: '', align: 'center', width: '150px', sticky: true,
+      key: 'actions', header: '', align: 'center', sticky: true,
       render: o => rowActions(o, false),
     },
   ];

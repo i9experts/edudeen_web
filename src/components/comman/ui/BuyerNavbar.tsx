@@ -1219,7 +1219,7 @@ export function BuyerNavbar({ variant = 'full', contextLabel, search, accentColo
       <div ref={topBarRef}><FreeDeliveryStrip />{variant === 'full' && <PlatformTopBar />}</div>
       {/* Fixed height — shrinking it on scroll shifted the page under the
          sticky header and made it jitter near the top. */}
-      <div className="flex items-center gap-3 md:gap-6 px-[5%] md:px-[4%] h-[56px] md:h-[64px]">
+      <div className="flex items-center gap-3 max-[389px]:gap-1.5 md:gap-6 px-[5%] max-[389px]:px-3 md:px-[4%] h-[56px] md:h-[64px]">
 
         {/* Logo — hidden while the mobile search row is expanded so the input gets full width */}
         <Link
@@ -1231,7 +1231,8 @@ export function BuyerNavbar({ variant = 'full', contextLabel, search, accentColo
           )}
         >
           {/* Slightly smaller on phones so logo + search + saved + cart + Sign In all fit (also in Urdu). */}
-          <span className="sm:hidden flex"><EdudeenLogo size={32} /></span>
+          <span className="min-[390px]:hidden flex"><EdudeenLogo size={28} /></span>
+          <span className="hidden min-[390px]:flex sm:hidden"><EdudeenLogo size={32} /></span>
           <span className="hidden sm:flex"><EdudeenLogo size={40} /></span>
           {contextLabel && (
             <>

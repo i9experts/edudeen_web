@@ -484,7 +484,7 @@ export function AdminPlatformPlans() {
           </div>
         )}
 
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {(loading && !revenue)
             ? Array.from({ length: 3 }).map((_, i) => <MetricCard key={i} label="" value="" loading />)
             : metrics.map(m => (

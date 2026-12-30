@@ -125,11 +125,11 @@ export function IncomingOrderAlert() {
   // Product forms have Next / Save buttons low on the page: never cover them with this prompt.
   const onProductForm = /\/products\/(add|edit|bulk|import)/.test(useLocation().pathname);
   const bar = !hideBar && !onProductForm && (!enabled || !soundOn) && (
-    <div style={avoid ? { bottom: avoid } : undefined} className="fixed z-[60] bottom-20 lg:bottom-5 right-4 left-4 sm:left-auto sm:w-[380px] rounded-xl border border-bone bg-white shadow-[0_12px_40px_-12px_rgba(21,45,67,0.35)] p-3.5 flex items-start gap-3" role="region" aria-label="Order alerts">
-      <span className="size-9 shrink-0 rounded-full bg-brand-pale-orange text-brand-orange flex items-center justify-center"><BellRing size={17} /></span>
+    <div style={avoid ? { bottom: avoid } : undefined} className="fixed z-[60] bottom-20 lg:bottom-5 right-4 left-4 sm:left-auto sm:w-[380px] rounded-xl border border-bone bg-white shadow-[0_12px_40px_-12px_rgba(21,45,67,0.35)] p-2.5 sm:p-3.5 flex items-start gap-2.5 sm:gap-3" role="region" aria-label="Order alerts">
+      <span className="hidden sm:flex size-9 shrink-0 rounded-full bg-brand-pale-orange text-brand-orange items-center justify-center"><BellRing size={17} /></span>
       <div className="flex-1 min-w-0">
         <p className="m-0 text-[13.5px] font-semibold text-carbon">{enabled ? 'Tap to turn the order alarm back on' : 'Turn on order alerts'}</p>
-        <p className="m-0 mt-0.5 text-[12px] text-slate leading-snug">{enabled ? 'Your browser needs one tap after the page loads before it can ring.' : 'A loud alarm rings for each new order until you accept it.'}</p>
+        <p className="hidden sm:block m-0 mt-0.5 text-[12px] text-slate leading-snug">{enabled ? 'Your browser needs one tap after the page loads before it can ring.' : 'A loud alarm rings for each new order until you accept it.'}</p>
         <Button size="sm" className="mt-2" icon={<Volume2 size={14} />} onClick={() => void turnOn()}>{enabled ? 'Turn alarm on' : 'Turn on alerts'}</Button>
       </div>
       <button type="button" onClick={() => setHideBar(true)} aria-label="Hide" className="text-slate hover:text-carbon p-0.5 bg-transparent border-none cursor-pointer"><X size={15} /></button>
