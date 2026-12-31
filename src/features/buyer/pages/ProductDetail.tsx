@@ -59,6 +59,9 @@ import {
   FileText, Play, Store as StoreIcon, Eye, Loader2, Zap, MessageCircle, MessageCircleQuestion, Clock, RotateCcw, Check, X,
 } from 'lucide-react';
 import { responseTimeLabel, returnSummary } from '@/utils/sellerTrust';
+import { useWhatsappOrderUrl } from '@/api/services/guestCheckout';
+import { useDeliveryInfo } from '@/hooks/shipping/useDeliveryInfo';
+import { GUEST_COD_PATH, type GuestCodState } from './guestCod';
 const ProductReviewsSection = lazyWithRetry(() => import('./ProductReviews').then(m => ({ default: m.ProductReviewsSection })));
 import { ProductQuestions } from '@/features/buyer/components/ProductQuestions';
 import { BundleOffer } from '@/features/buyer/components/BundleOffer';
@@ -1025,6 +1028,22 @@ export function ProductDetail() {
   // Store on holiday: the server refuses these lines too; here the buttons just say so instead of failing.
   const away = holidayBlocksType(product?.storeHoliday, isPhysical ? 'physical' : 'digital');
   const awayLabel = holidayLabel(product?.storeHoliday);
+  // Signed-out shoppers can order a physical item with Cash on Delivery without an account (/checkout/guest).
+  const unitNative = activeVariant ? (typeof activeVariant.campaignPrice === 'number' ? activeVariant.campaignPrice : activeVariant.price) : null;
+  const guestCodCandidate = !isLoggedIn && isPhysical && !!product && !!activeVariant && stock > 0 && !away && unitNative != null && unitNative > 0;
+  // Only when Cash on Delivery is actually offered for this item (store setting + platform limits); same lookup as the delivery box.
+  const guestDelivery = useDeliveryInfo(guestCodCandidate && product && activeVariant ? { productId: product._id, variantId: activeVariant._id, quantity: qty } : null, guestCodCandidate);
+  const canGuestCod = guestCodCandidate && !guestDelivery.loading && !(guestDelivery.info?.kind === 'physical' && guestDelivery.info.cod === false);
+  function goGuestCod() {
+    if (!product || !activeVariant || unitNative == null) return;
+    const state: GuestCodState = {
+      source: 'buyNow',
+      lines: [{ productId: product._id, variantId: activeVariant._id, quantity: qty, name: product.name, image: allImages[0] ?? null, unitPrice: unitNative, currency: activeVariant.currency ?? null, storeId: product.storeId }],
+    };
+    navigate(GUEST_COD_PATH, { state });
+  }
+  // "Order on WhatsApp": shown only when the platform has a WhatsApp number set (the API says so).
+  const whatsappUrl = useWhatsappOrderUrl(product && isPhysical && !away ? product._id : undefined, activeVariant?._id, qty);
   function handleAvail() {
     if (!product || !activeVariant || pendingAction) return;
     requireAuth(async () => {
@@ -1393,6 +1412,19 @@ export function ProductDetail() {
                     >
                       {away ? <AwayText holiday={product?.storeHoliday} /> : stock <= 0 ? t('Out of Stock') : isFreeAvail && isCourse ? <>Enroll for free</> : isFreeAvail ? <><Download size={14} className="inline align-middle me-[6px]" />{t('Avail for free')}</> : <>{isCourse ? 'Enroll now' : t('Buy Now')} <ArrowRight size={14} className="inline align-middle ms-[6px]" />{(memberShown ?? displayPrice) != null ? ` ${formatPrice(((memberShown ?? displayPrice)! * qty), displayCurrency)}` : ''}</>}
                     </Button>
+                    {canGuestCod && (
+                      <Button variant="outline" size="md" fullWidth className="justify-center" disabled={!!pendingAction} onClick={goGuestCod} title="No account needed: pay in cash when it arrives">
+                        <Truck size={14} /> Buy now – Cash on Delivery
+                      </Button>
+                    )}
+                    {whatsappUrl && stock > 0 && (
+                      <a
+                        href={whatsappUrl} target="_blank" rel="noopener noreferrer"
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#1fa855] bg-[#25d366] px-[18px] py-[10px] text-[13px] font-semibold text-white transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-orange"
+                      >
+                        <MessageCircle size={14} aria-hidden /> Order on WhatsApp
+                      </a>
+                    )}
                     <div className="flex gap-2">
                       <Button
                         variant="secondary" size="md" fullWidth className="justify-center flex-1"
@@ -1822,7 +1854,7 @@ export function ProductDetail() {
             <Button
               variant="primary" size="md" className="justify-center flex-1 max-w-[140px]"
               disabled={!!pendingAction} loading={pendingAction === 'buy'}
-              onClick={() => (isFreeAvail ? handleAvail() : handleAddToCart(true))}
+              onClick={() => (isFreeAvail ? handleAvail() : canGuestCod ? goGuestCod() : handleAddToCart(true))}
             >
               {isFreeAvail ? t('Avail') : isCourse ? 'Enroll now' : t('Buy Now')}
             </Button>

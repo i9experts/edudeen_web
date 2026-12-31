@@ -39,6 +39,7 @@ import { FreeClaimsCard } from './FreeClaimsCard';
 import { orderAgeText, shipByBadge } from './shipByBadge';
 import { OrderIdCopy } from './OrderIdCopy';
 import { DuplicateChip } from '@/components/comman/ui/DuplicateChip';
+import { GuestOrderChip } from '@/components/comman/ui/GuestOrderChip';
 import { PickupOrderChip } from './PickupOrderBits';
 import { formatMoney } from '@/utils/currency';
 import {
@@ -312,6 +313,7 @@ export function StoreOrderList() {
           {/* 768-1279: the Customer column is hidden, so the name sits under the order id */}
           <span className="xl:hidden block max-w-[120px] truncate text-[12px] text-charcoal" title={o.customer.name}>{o.customer.name}</span>
           <DuplicateChip other={o.possibleDuplicate} />
+          <GuestOrderChip guest={o.isGuestOrder} />
           {o.notReceivedOpen && <span className="inline-flex items-center rounded-full border border-[#FDDFA0] bg-[#FFF4DC] px-2 py-0.5 text-[12px] font-bold text-[#B36200]">Buyer: not received</span>}
           <PickupOrderChip deliveryType={o.deliveryType} point={o.pickupPoint} />
           {o.status !== 'cancelled' && o.status !== 'completed' && <OrderHoldBanner hold={o.hold} compact />}
@@ -393,6 +395,7 @@ export function StoreOrderList() {
           <span className="text-[12px] text-slate whitespace-nowrap">{dateText(o)}</span>
         </div>
         {o.possibleDuplicate && <DuplicateChip other={o.possibleDuplicate} />}
+        <GuestOrderChip guest={o.isGuestOrder} />
         {o.notReceivedOpen && <span className="inline-flex w-fit items-center rounded-full border border-[#FDDFA0] bg-[#FFF4DC] px-2 py-0.5 text-[12px] font-bold text-[#B36200]">Buyer: not received</span>}
         <PickupOrderChip deliveryType={o.deliveryType} point={o.pickupPoint} />
         {o.hold && o.status !== 'cancelled' && o.status !== 'completed' && <OrderHoldBanner hold={o.hold} compact />}
