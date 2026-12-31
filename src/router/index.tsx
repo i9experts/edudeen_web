@@ -344,7 +344,6 @@ const mainRouter = createBrowserRouter([
               { path: 'report-violation', element: <ReportViolationPage /> },
               { path: 'cookie-policy',   element: <CookiePolicyPage /> },
               { path: 'returns',         element: <ReturnsPolicyPage /> },
-              { path: 'sitemap',         element: <SitemapPage /> },
               { path: 'contact-us',      element: <ContactUsPage /> },
               { path: 'contact',         element: <Navigate to="/contact-us" replace /> },
               { path: 'about',           element: <AboutPage /> },
@@ -396,6 +395,8 @@ const mainRouter = createBrowserRouter([
           { path: 'cart',            element: <FeatureMaintenance feature="cart" variant="page"><CartPage /></FeatureMaintenance> },
           // Premium uses the standard buyer header (search, cart, wishlist), rendered by the page itself like the cart.
           { path: 'premium',         element: <PremiumLanding /> },
+          // Sitemap & guides: for shoppers, so it renders the buyer header itself too.
+          { path: 'sitemap',         element: <SitemapPage /> },
           { path: 'checkout',        element: <CheckoutPage /> },
           { path: 'order-success',   element: <OrderSuccessPage /> },
           { path: 'payment/pk-return', element: <PkPaymentReturnPage /> },

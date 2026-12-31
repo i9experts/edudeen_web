@@ -42,7 +42,7 @@ export const BUYER_SECTIONS: GuideSection[] = [
         points: [
           '"What you get" shows file type, pages and language. Courses show lessons and duration.',
           'Check the seller card: store name, rating and reply time.',
-          'Delivery row: digital items are instant; physical items show the delivery charge and whether Cash on Delivery is possible.',
+          'Delivery row: digital items are instant; physical items show the delivery charge, the delivery days and whether Cash on Delivery is possible.',
           'Reviews from real buyers are under the product. Only people who bought it can review.',
         ],
       },
@@ -51,7 +51,7 @@ export const BUYER_SECTIONS: GuideSection[] = [
   {
     id: 'buyer-buy',
     title: 'Buy safely',
-    intro: 'Cart, checkout and the three ways to pay.',
+    intro: 'Cart, checkout and the ways to pay.',
     steps: [
       {
         id: 'b-cart', title: 'Add to cart', time: '30 sec', img: 'b-cart.jpg',
@@ -68,9 +68,11 @@ export const BUYER_SECTIONS: GuideSection[] = [
         summary: 'Address (physical only), delivery, payment, review, place order.',
         points: [
           'Digital-only carts skip the address step.',
-          'Card: works on USD prices. Bank transfer / wallet: send money to the Edudeen account shown, then upload the receipt. COD: pay the courier when your parcel arrives.',
+          'You only see the payment methods that are available for your order: card (USD prices), bank transfer, Cash on Delivery or your Edudeen Wallet.',
+          'Bank transfer: send the money to the Edudeen account shown, then upload the receipt.',
+          'Where offered, you can collect a parcel from a pickup point. Cash on Delivery is not available for pickup.',
           'Bank transfer orders become "paid" after the Edudeen team checks your receipt (usually within a day).',
-          'Coupons, gift cards and gift wrap can be added before you pay.',
+          'Coupons and gift wrap can be added before you pay, when the seller offers them.',
         ],
         avoid: [
           'Upload a clear photo or PDF of the receipt (jpg, png, webp, heic or pdf).',
@@ -102,14 +104,20 @@ export const BUYER_SECTIONS: GuideSection[] = [
       {
         id: 'b-orders', title: 'Track orders', img: 'b-orders.jpg',
         summary: 'Status line shows placed, packed, shipped, delivered.',
-        points: ['Each seller\'s parcel has its own status and tracking link.', 'With COD you pay per parcel when it arrives.'],
+        points: [
+          'Each seller\'s parcel has its own status. Press "Track package" to see the courier and tracking number.',
+          'When it arrives, press "Received". If it did not arrive, press "Not received" within 14 days.',
+          'With COD you pay per parcel when it arrives.',
+          'Collecting from a pickup point: you get a 6-digit code. Show it when you collect.',
+        ],
         link: { label: 'My Orders', to: '/account/orders' },
       },
       {
         id: 'b-refund', title: 'Refunds and returns', img: 'b-order-detail.jpg',
         summary: 'Open the order and press the refund request on the item.',
         points: [
-          'Digital files: refundable if not downloaded, or if a broken file is not fixed 3 days after you report it.',
+          'Digital files: refundable if not downloaded.',
+          'Broken file: report it from My Library within 14 days of buying. If it is not fixed 3 days later, you can ask for a refund.',
           'Physical items: after delivery. Choose a reason, write a short note (20+ characters) and add up to 3 photos if damaged.',
           'The seller and Edudeen review your request. You are notified of the decision.',
         ],
@@ -117,9 +125,12 @@ export const BUYER_SECTIONS: GuideSection[] = [
       },
       {
         id: 'b-account', title: 'Your account', img: 'b-account.jpg',
-        summary: 'Profile, addresses, notifications, children, Premium.',
+        summary: 'Profile, addresses, notifications, wallet, children, Premium.',
         points: [
           'My children: add up to 8 children and shop by their class.',
+          'Wallet: see your balance and history. It pays for an order when it covers the whole total.',
+          'Following: get a notification when a store you follow adds a new product.',
+          'Buying for a school? Add the institute name in your profile so it prints on invoices.',
           'Edudeen Premium: member prices on many products and early access to sales.',
           'Notifications: choose which updates you want. Reminders by WhatsApp/SMS are coming soon.',
         ],
@@ -162,26 +173,31 @@ export const SELLER_SECTIONS: GuideSection[] = [
           { name: 'Seller type', need: 'required', tip: 'Creator, Educator, Bookseller, Publisher/Institute, Tutor or Mix.' },
           { name: 'What you sell', need: 'required', tip: 'Books & school supplies (physical) and/or digital learning resources.' },
         ],
-        points: ['Your store goes live immediately after you finish. Products still need a quick check before they show.'],
+        points: ['Your store goes live immediately after you finish. On a free or trial plan, new products are checked before they show.'],
       },
       {
         id: 's-dash', title: 'Finish the setup checklist', time: '2 min', img: 's-dashboard.jpg',
         summary: 'The dashboard shows what is left: profile, first product, payout method.',
         points: ['"Action required" lists orders to ship, returns, messages and questions waiting for you.', 'Add a payout method now so you are ready when your first sale clears.'],
       },
+      {
+        id: 's-kyc', title: 'Verify your identity', time: '5 min', img: 's-kyc.jpg',
+        summary: 'Needed once, before your first payout. You can sell while you wait.',
+        points: ['Open the setup checklist and press the identity step.', 'Upload clear pictures of your documents. You are told when they are approved or need changes.'],
+      },
     ],
   },
   {
     id: 'seller-product',
     title: 'Upload a product',
-    intro: 'Add Product is a 6-step guide. Steps show Required or Optional. You can save a draft at any time, so nothing is lost.',
+    intro: 'Add Product is a step-by-step form: 6 steps, or 7 for an online course. Steps show Required or Optional, and you can save a draft at any time.',
     steps: [
       {
         id: 's-p1', title: 'Step 1 · Type & basics', time: '2 min', img: 's-add-basics.jpg',
         summary: 'Physical (you ship) or Digital (buyers download). You cannot change this after publishing.',
         fields: [
           { name: 'Product type', need: 'required', tip: 'Physical = books, stationery, kits. Digital = PDFs, worksheets, audio, video, online courses.' },
-          { name: 'Product title', need: 'required', tip: 'At least 10 characters, start with a capital letter. Say what it is and who it is for, e.g. "Class 5 Mathematics Worksheets Bundle".' },
+          { name: 'Product title', need: 'required', tip: 'Start with a capital letter and aim for 15 characters or more. Say what it is and who it is for, e.g. "Class 5 Mathematics Worksheets Bundle".' },
           { name: 'Description', need: 'required', tip: 'At least 20 characters: what is included, the learning goal, how to use it at home or in class.' },
         ],
         avoid: ['Phone numbers, WhatsApp, e-mail or links in the text. The listing is then held for manual review.', 'Vague titles like "Notes" or "Book".'],
@@ -190,16 +206,16 @@ export const SELLER_SECTIONS: GuideSection[] = [
         id: 's-p2', title: 'Step 2 · Photos & files', time: '3 min', img: 's-add-files.jpg',
         summary: 'Pictures buyers see, and the files they receive.',
         fields: [
-          { name: 'Photos', need: 'optional', tip: 'Up to 20. Select many at once, drag to reorder. The first photo is the cover.' },
-          { name: 'Your files (digital)', need: 'required', tip: 'PDF, audio, video or a ZIP. Large files are fine. Online courses use the Course builder (video lessons).' },
-          { name: 'Free sample (digital)', need: 'required', tip: 'Needed to publish (not for drafts). Edudeen builds a stamped preview from it for buyers.' },
+          { name: 'Photos', need: 'required', tip: 'At least 1 to publish (drafts can wait), up to 20. Drag to reorder. The first photo is the cover.' },
+          { name: 'Your files (digital)', need: 'required', tip: 'PDF, audio, video or a ZIP. Large files are fine. Online courses use the Course builder instead.' },
+          { name: 'Free sample (digital)', need: 'required', tip: 'Needed to publish (not for drafts, and not for courses). Edudeen builds a stamped preview from it for buyers.' },
         ],
       },
       {
         id: 's-p3', title: 'Step 3 · Price & stock', time: '1 min', img: 's-add-price.jpg',
         summary: 'Price in your store currency. Enter 0 for a free resource.',
         fields: [
-          { name: 'Price', need: 'required', tip: 'PKR in whole rupees. A strike-through "compare at" price must be higher than the price.' },
+          { name: 'Price', need: 'required', tip: 'PKR in whole rupees. Physical products need a price above 0. A strike-through "compare at" price must be higher than the price.' },
           { name: 'Stock quantity (physical)', need: 'required', tip: 'Whole number, 0 to 100,000, or Unlimited.' },
           { name: 'Shipping weight (physical)', need: 'required', tip: 'Used for the delivery charge. 1 g to 50 kg.' },
           { name: 'Parcel type and packed size', need: 'optional', tip: 'Document, standard, fragile or bulky. Length × width × height in cm.' },
@@ -212,6 +228,7 @@ export const SELLER_SECTIONS: GuideSection[] = [
         fields: [
           { name: 'Category and sub-category', need: 'required', tip: 'Any main category, then a narrower one so buyers find it.' },
           { name: 'Product card style', need: 'required', tip: 'Book look for books and printables, plain photo for toys and other items.' },
+          { name: 'Resource type', need: 'recommended', tip: 'Digital only: worksheet, lesson, notes, past paper and more. Buyers filter by it.' },
           { name: 'Class range', need: 'required', tip: 'Required to publish digital products (optional for physical). Example: Class 3 to Class 5.' },
           { name: 'Board, age, language, tags', need: 'optional', tip: 'Press Enter after each tag so it is saved.' },
         ],
@@ -232,8 +249,23 @@ export const SELLER_SECTIONS: GuideSection[] = [
       },
       {
         id: 's-bulk', title: 'Many products at once: Bulk upload', time: '', img: 's-bulk.jpg',
-        summary: 'Drop up to 50 files, fill one row per product, create them all.',
-        points: ['Choose Digital or Physical. Cover photos are matched by file name.', 'Rows with problems stay red and are not created. Your work is auto-saved on this device.'],
+        summary: 'Drop your files or fill the Excel template, then create them all together.',
+        points: [
+          'Choose Digital or Physical. Cover photos are matched by file name.',
+          'Excel: download the template, fill one row per product and upload it (up to 500).',
+          'To change many products later, download your products as Excel, edit and upload the file.',
+          'Rows with problems are listed and not created. Your work is auto-saved on this device.',
+        ],
+      },
+      {
+        id: 's-course', title: 'Online courses', time: '', img: 's-course.jpg',
+        summary: 'Video or voice lessons with subtitles, downloads and a certificate.',
+        points: [
+          'Choose Digital, then Online course. The Course builder is step 6.',
+          'A course needs at least 5 lessons before it can be published.',
+          'Record your voice in the browser or upload it, and add Urdu or English subtitles.',
+          'Design your certificate and post announcements to your learners.',
+        ],
       },
     ],
   },
@@ -245,12 +277,12 @@ export const SELLER_SECTIONS: GuideSection[] = [
       {
         id: 's-orders', title: 'New orders', img: 's-orders.jpg',
         summary: 'Orders to ship are counted on your dashboard and in the Orders menu.',
-        points: ['Open an order, pack it, add tracking and press Mark shipped. Ship within 48 hours of payment to keep your Store Health high.', 'Digital orders are delivered automatically.'],
+        points: ['Open an order, pack it, add tracking and press Mark shipped. Each order shows its "Ship by" date.', 'Print a packing slip or invoice, or mark several orders shipped together.', 'Digital orders are delivered automatically.'],
       },
       {
         id: 's-ship', title: 'Delivery settings', img: 's-shipping.jpg',
-        summary: 'Set where you ship from and how you charge delivery.',
-        points: ['Store Settings > Ships from (city and province) gives correct delivery charges.', 'You can charge your own flat fee or free over an amount, offer gift wrap, and allow Cash on Delivery.'],
+        summary: 'Open Shipping in your store menu and set how you deliver.',
+        points: ['Set your city and province, your dispatch time and your delivery days.', 'You can charge your own flat fee or free over an amount, and offer gift wrap.', 'Cash on Delivery is offered to buyers only after your shipping is set up.'],
       },
       {
         id: 's-cod', title: 'Cash on Delivery', img: 's-order-detail.jpg',
@@ -263,6 +295,8 @@ export const SELLER_SECTIONS: GuideSection[] = [
         points: [
           'Each paid sale is credited minus the platform fee, and clears after a few days.',
           'Add a payout method (bank or wallet). Type the full account number once; only the last 4 digits are shown afterwards.',
+          'Your identity must be verified, and you confirm with your password.',
+          'You can also choose automatic payouts once or twice a month.',
           'Request a payout. The Edudeen team approves and sends it.',
         ],
       },
@@ -273,17 +307,18 @@ export const SELLER_SECTIONS: GuideSection[] = [
     title: 'Grow your store',
     intro: 'Optional tools once your first products are live.',
     steps: [
-      { id: 's-custom', title: 'Customize your store', img: 's-customize.jpg', summary: 'Pick featured products, show New arrivals and Best sellers.', points: ['Save a draft, preview on phone and desktop, then Publish.'] },
+      { id: 's-custom', title: 'Customize your store', img: 's-customize.jpg', summary: 'Banner, layout, colours, sections and featured products.', points: ['Save a draft, preview on phone and desktop, then Publish.'] },
       { id: 's-mkt', title: 'Marketing and platform sales', img: 's-marketing.jpg', summary: 'Join Edudeen sales, make coupons and discounts.', points: ['Apply now on a running sale and tick the products to include.'] },
       { id: 's-health', title: 'Store Health', img: 's-health.jpg', summary: 'Late dispatch, returns, reply speed and rating against targets.', points: ['Numbers appear after 10 samples so they are fair.'] },
       { id: 's-students', title: 'Students and downloads', img: 's-students.jpg', summary: 'See who bought your courses and files, and export a list.', points: [] },
+      { id: 's-team', title: 'Team and holiday mode', img: 's-team.jpg', summary: 'Let others help you, or pause sales while you are away.', points: ['Store Settings > Team: invite up to 5 people and choose what each one can do. Earnings stay yours only.', 'Store Settings > General: turn on Holiday mode and buyers see when you are back.'] },
     ],
   },
 ];
 
 export const QUICK_FAQ: { q: string; a: string; audience: 'buyer' | 'seller' }[] = [
-  { audience: 'seller', q: 'Why is my product not visible?', a: 'New listings wait for a quick Edudeen check (usually within a day), or your plan has ended. Check Products > status.' },
-  { audience: 'seller', q: 'When do I get my money?', a: 'After the sale clears in your wallet, request a payout. Edudeen approves and sends it.' },
+  { audience: 'seller', q: 'Why is my product not visible?', a: 'It may be waiting for an Edudeen check (free and trial plans), out of stock, or your plan has ended. Check Products > status.' },
+  { audience: 'seller', q: 'When do I get my money?', a: 'After the sale clears in your wallet, request a payout. Your identity must be verified. Edudeen approves and sends it.' },
   { audience: 'buyer', q: 'My bank transfer is not approved yet.', a: 'The team checks receipts manually, usually within a day. Re-upload a clearer receipt if it was rejected.' },
   { audience: 'buyer', q: 'My download link stopped working.', a: 'Open My Library and press Re-send download link.' },
 ];

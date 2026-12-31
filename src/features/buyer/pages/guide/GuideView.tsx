@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useT } from '@/contexts/languageCtx';
 import type { GuideSection, GuideStep, Need } from './guideData';
@@ -10,12 +10,6 @@ const NEED_STYLE: Record<Need, string> = {
   optional: 'bg-bone text-slate',
 };
 const NEED_LABEL: Record<Need, string> = { required: 'Required', recommended: 'Recommended', optional: 'Optional' };
-
-function matches(step: GuideStep, q: string) {
-  if (!q) return true;
-  const hay = [step.title, step.summary, ...(step.points ?? []), ...(step.avoid ?? []), ...(step.fields ?? []).flatMap(f => [f.name, f.tip])].join(' ').toLowerCase();
-  return q.split(/\s+/).every(w => hay.includes(w));
-}
 
 function StepImage({ step }: { step: GuideStep }) {
   const [ok, setOk] = useState(true);
@@ -52,7 +46,7 @@ function StepCard({ step, n }: { step: GuideStep; n: number }) {
         </div>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2 mt-4">
+      <div className="grid gap-5 xl:grid-cols-2 mt-4">
         <div className="min-w-0 flex flex-col gap-4">
           {step.fields?.length ? (
             <ul className="m-0 p-0 list-none flex flex-col divide-y divide-bone rounded-xl border border-bone">
@@ -97,75 +91,78 @@ function StepCard({ step, n }: { step: GuideStep; n: number }) {
 
 export function GuideView({ sections, audience, cta }: { sections: GuideSection[]; audience: 'buyer' | 'seller'; cta?: { label: string; to: string } }) {
   const t = useT();
-  const [query, setQuery] = useState('');
-  const q = query.trim().toLowerCase();
-
-  const filtered = useMemo(
-    () => sections.map(s => ({ ...s, steps: s.steps.filter(st => matches(st, q)) })).filter(s => s.steps.length > 0),
-    [sections, q],
-  );
-  const flow = useMemo(() => sections.flatMap(s => s.steps.map(st => ({ id: st.id, title: st.title }))), [sections]);
+  const steps = sections.flatMap(s => s.steps);
+  const numberOf = (id: string) => steps.findIndex(s => s.id === id) + 1;
   const faqs = QUICK_FAQ.filter(f => f.audience === audience);
-  let counter = 0;
+  const ctaLink = cta ? (
+    <Link to={cta.to} className="h-11 inline-flex items-center justify-center rounded-xl bg-brand-royal text-white text-[14px] font-semibold px-5 no-underline hover:opacity-90">{t(cta.label)}</Link>
+  ) : null;
 
   return (
-    <div className="flex flex-col gap-10">
-      <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
-        <input
-          type="search"
-          value={query}
-          onChange={e => setQuery(e.target.value)}
-          placeholder={t(audience === 'seller' ? 'Search the seller guide, e.g. price, payout, shipping' : 'Search the buyer guide, e.g. refund, download, COD')}
-          aria-label={t('Search the guide')}
-          className="w-full sm:max-w-[460px] h-11 rounded-xl border border-bone bg-white px-4 text-[14px] text-carbon placeholder:text-slate focus:outline-none focus:border-brand-royal"
-        />
-        {cta ? (
-          <Link to={cta.to} className="h-11 inline-flex items-center justify-center rounded-xl bg-brand-royal text-white text-[14px] font-semibold px-5 no-underline hover:opacity-90">{t(cta.label)}</Link>
+    <div className="lg:grid lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-8 lg:items-start">
+      <aside className="hidden lg:flex flex-col gap-4 sticky top-28 max-h-[calc(100dvh-8rem)] overflow-y-auto pe-1">
+        {ctaLink}
+        <nav aria-label={t('Steps at a glance')} className="flex flex-col gap-4">
+          {sections.map(sec => (
+            <div key={sec.id}>
+              <p className="m-0 mb-1 text-[12px] font-bold text-carbon uppercase tracking-[0.1em]">{t(sec.title)}</p>
+              <ol className="m-0 p-0 list-none flex flex-col border-s border-bone">
+                {sec.steps.map(st => (
+                  <li key={st.id}>
+                    <a href={`#${st.id}`} className="flex items-center gap-2 min-h-8 ps-3 py-1 text-[13px] text-slate no-underline hover:text-brand-royal">
+                      <span aria-hidden className="shrink-0 w-5 text-[11.5px] font-bold text-brand-royal">{numberOf(st.id)}</span>
+                      <span>{t(st.title)}</span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
+        </nav>
+      </aside>
+
+      <div className="min-w-0 flex flex-col gap-10">
+        <div className="lg:hidden flex flex-col gap-3">
+          {ctaLink}
+          <nav aria-label={t('Steps at a glance')} className="overflow-x-auto -mx-1 px-1 pb-1">
+            <ol className="m-0 p-0 list-none flex gap-2 min-w-max">
+              {steps.map((f, i) => (
+                <li key={f.id}>
+                  <a href={`#${f.id}`} className="inline-flex items-center gap-2 rounded-full border border-bone bg-white px-3 min-h-11 text-[12.5px] text-carbon no-underline">
+                    <span aria-hidden className="w-5 h-5 rounded-full bg-brand-royal/10 text-brand-royal text-[11px] font-bold flex items-center justify-center">{i + 1}</span>
+                    {t(f.title)}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        </div>
+
+        {sections.map(sec => (
+          <section key={sec.id} aria-labelledby={`h-${sec.id}`} className="flex flex-col gap-4">
+            <div>
+              <h2 id={`h-${sec.id}`} className="m-0 font-serif text-[22px] sm:text-[26px] text-carbon">{t(sec.title)}</h2>
+              <p className="m-0 mt-1 text-[14px] text-slate max-w-[720px]">{t(sec.intro)}</p>
+            </div>
+            {sec.steps.map(st => <StepCard key={st.id} step={st} n={numberOf(st.id)} />)}
+          </section>
+        ))}
+
+        {faqs.length ? (
+          <section className="flex flex-col gap-3">
+            <h2 className="m-0 font-serif text-[22px] text-carbon">{t('Quick answers')}</h2>
+            {faqs.map(f => (
+              <details key={f.q} className="rounded-xl border border-bone bg-white px-4 py-3">
+                <summary className="cursor-pointer text-[14px] font-semibold text-carbon min-h-8 flex items-center">{t(f.q)}</summary>
+                <p className="m-0 mt-2 text-[13.5px] text-slate">{t(f.a)}</p>
+              </details>
+            ))}
+            <p className="m-0 text-[13.5px] text-slate">
+              {t('Still stuck?')} <Link to="/contact-us" className="text-brand-royal font-semibold no-underline hover:text-brand-orange">{t('Contact Us')}</Link>
+            </p>
+          </section>
         ) : null}
       </div>
-
-      {!q ? (
-        <nav aria-label={t('Steps at a glance')} className="overflow-x-auto -mx-1 px-1 pb-1">
-          <ol className="m-0 p-0 list-none flex gap-2 min-w-max">
-            {flow.map((f, i) => (
-              <li key={f.id} className="flex items-center gap-2">
-                <a href={`#${f.id}`} className="inline-flex items-center gap-2 rounded-full border border-bone bg-white px-3 min-h-9 text-[12.5px] text-carbon no-underline hover:border-brand-royal">
-                  <span aria-hidden className="w-5 h-5 rounded-full bg-brand-royal/10 text-brand-royal text-[11px] font-bold flex items-center justify-center">{i + 1}</span>
-                  {t(f.title)}
-                </a>
-                {i < flow.length - 1 ? <span aria-hidden className="text-slate rtl:rotate-180">›</span> : null}
-              </li>
-            ))}
-          </ol>
-        </nav>
-      ) : null}
-
-      {filtered.length === 0 ? (
-        <p className="text-[14px] text-slate m-0">{t('Nothing matches your search. Try another word.')}</p>
-      ) : filtered.map(sec => (
-        <section key={sec.id} aria-labelledby={`h-${sec.id}`} className="flex flex-col gap-4">
-          <div>
-            <h2 id={`h-${sec.id}`} className="m-0 font-serif text-[22px] sm:text-[26px] text-carbon">{t(sec.title)}</h2>
-            <p className="m-0 mt-1 text-[14px] text-slate max-w-[720px]">{t(sec.intro)}</p>
-          </div>
-          {sec.steps.map(st => { counter += 1; return <StepCard key={st.id} step={st} n={counter} />; })}
-        </section>
-      ))}
-
-      {!q && faqs.length ? (
-        <section className="flex flex-col gap-3">
-          <h2 className="m-0 font-serif text-[22px] text-carbon">{t('Quick answers')}</h2>
-          {faqs.map(f => (
-            <details key={f.q} className="rounded-xl border border-bone bg-white px-4 py-3">
-              <summary className="cursor-pointer text-[14px] font-semibold text-carbon min-h-8 flex items-center">{t(f.q)}</summary>
-              <p className="m-0 mt-2 text-[13.5px] text-slate">{t(f.a)}</p>
-            </details>
-          ))}
-          <p className="m-0 text-[13.5px] text-slate">
-            {t('Still stuck?')} <Link to="/contact-us" className="text-brand-royal font-semibold no-underline hover:text-brand-orange">{t('Contact Us')}</Link>
-          </p>
-        </section>
-      ) : null}
     </div>
   );
 }
