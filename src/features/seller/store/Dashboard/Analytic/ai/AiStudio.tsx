@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   PenLine, TrendingUp, BookOpen, Search, Mail, ImagePlus, Languages, LineChart, LifeBuoy, ImageIcon, ScanEye, ListChecks, type LucideIcon,
 } from 'lucide-react';
@@ -51,6 +51,13 @@ export function StoreAIStudio() {
   const activeTool: ToolId | undefined = notConfigured ? undefined : tools.some(t => t.id === picked) ? picked : tools[0]?.id;
   const common = { storeId, onCreditsChanged: refetchCredits };
 
+  // The tool opens below the grid: bring it into view when the seller picks one (not on page load).
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const [pickCount, setPickCount] = useState(0);
+  useEffect(() => {
+    if (pickCount) workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [pickCount]);
+
   return (
     <>
       <StorePageHeader
@@ -75,7 +82,7 @@ export function StoreAIStudio() {
             return (
               <button
                 key={tool.id}
-                onClick={() => setPicked(tool.id)}
+                onClick={() => { setPicked(tool.id); setPickCount(n => n + 1); }}
                 disabled={notConfigured}
                 title={notConfigured ? 'AI is not configured yet' : undefined}
                 aria-pressed={active}
@@ -101,7 +108,8 @@ export function StoreAIStudio() {
 
         {/* ── Active tool workspace ── */}
         {/* Button costs come from the live credits.toolCosts, not hardcoded numbers. */}
-        {activeTool === 'listing_writer'    && <ListingWriterTool {...common} creditCost={costs?.listing_writer} />}
+        <div ref={workspaceRef} className="flex flex-col gap-5 scroll-mt-32">
+        {activeTool === 'listing_writer'    &&<ListingWriterTool {...common} creditCost={costs?.listing_writer} />}
         {activeTool === 'seo_booster'       && <SeoBoosterTool {...common} creditCost={costs?.seo_booster} />}
         {activeTool === 'email_campaigns'   && <EmailCampaignsTool {...common} creditCost={costs?.email_campaigns} />}
         {activeTool === 'worksheet_builder' && <WorksheetBuilderTool {...common} creditCost={costs?.worksheet_builder} />}
@@ -114,6 +122,7 @@ export function StoreAIStudio() {
         {activeTool === 'weekly_insights'   && <WeeklyDigestCard storeId={storeId} />}
         {activeTool === 'weekly_insights'   && <InsightsTool {...common} creditCost={costs?.weekly_insights} />}
         {activeTool === 'help_bot'          && <HelpBotTool {...common} />}
+        </div>
       </div>
     </>
   );

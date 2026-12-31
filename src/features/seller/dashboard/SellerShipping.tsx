@@ -41,7 +41,10 @@ export function SellerShipping() {
         {!store ? (
           <SkeletonBox height={84} rounded="10px" />
         ) : sum.empty && !setupOpen ? (
-          <EmptyState
+          // Edudeen ships for this store: nothing is "missing", the settings are only optional.
+          platform ? (
+            <Button variant="outline" size="sm" onClick={goToForm} className="self-start">Delivery options (optional)</Button>
+          ) : <EmptyState
             icon={<Truck size={28} className="text-slate/50" />}
             title="Shipping is not set up yet"
             description="Choose how you deliver and where you ship from."

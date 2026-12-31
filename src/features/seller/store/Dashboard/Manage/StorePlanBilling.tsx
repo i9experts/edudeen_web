@@ -432,7 +432,7 @@ export default function StorePlanBilling() {
                 <p className="text-[13px] font-bold text-carbon">Your current plan — {planName(current)}</p>
                 <p className="text-[12px] text-slate mt-[3px]">
                   {current.amountUSD > 0 ? `${formatPrice(current.amountUSD, 'USD')}/${current.billingInterval === 'yearly' ? 'yr' : 'mo'} · ` : ''}
-                  {ps.kind === 'trial' ? `Free trial · ${daysLeftText || 'ends soon'} · ends ${fmtDate(ps.endsAt ?? '')}`
+                  {ps.kind === 'trial' ? (ps.endsAt ? `Free trial · ${daysLeftText || 'ends soon'} · ends ${fmtDate(ps.endsAt)}` : 'Free trial')
                     : ps.kind === 'trial_ended' ? `Trial ended${ps.endsAt ? ` on ${fmtDate(ps.endsAt)}` : ''}`
                     : ps.ended ? `Ended${ps.endsAt ? ` on ${fmtDate(ps.endsAt)}` : ''} — choose a plan to continue`
                     : planEndsAt ? `${isCancelPending ? 'Ends' : current.paymentProvider === 'bank' ? 'Paid by bank transfer until' : 'Renews'} ${fmtDate(planEndsAt)} · ${daysLeftText}`

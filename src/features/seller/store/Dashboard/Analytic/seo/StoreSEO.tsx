@@ -60,10 +60,15 @@ export function StoreSEO() {
         <StoreSearchCard storeId={storeId} checks={storeChecks} />
 
         {data && (
-          <div className="grid grid-cols-3 gap-3">
-            <Stat label="Products" value={String(data.summary.totalProducts)} />
-            <Stat label="Need attention" value={String(data.summary.needFix + storeIssues)} tone={data.summary.needFix + storeIssues ? 'warn' : 'ok'} />
-            <Stat label="Average score" value={data.summary.avgScore === null ? '—' : `${data.summary.avgScore}`} />
+          <div className="flex flex-col gap-1.5">
+            <div className="grid grid-cols-3 gap-3">
+              <Stat label="Products" value={String(data.summary.totalProducts)} />
+              <Stat label="Need attention" value={String(data.summary.needFix + storeIssues)} tone={data.summary.needFix + storeIssues ? 'warn' : 'ok'} />
+              <Stat label="Average score" value={data.summary.avgScore === null ? '—' : `${data.summary.avgScore}`} />
+            </div>
+            {storeIssues > 0 && (
+              <p className="text-[12px] text-slate m-0">Need attention = {data.summary.needFix} product{data.summary.needFix === 1 ? '' : 's'} + {storeIssues} store detail{storeIssues === 1 ? '' : 's'}.</p>
+            )}
           </div>
         )}
 

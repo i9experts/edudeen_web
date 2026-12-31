@@ -428,12 +428,14 @@ export function StoreOrderList() {
 
   const hasFilters = !!(search || typeF || actionF);
   const tabLabel = TABS.find(t => t.id === tab)?.label ?? 'Orders';
+  // An empty tab is not an empty store: say which list is empty when other orders exist.
+  const emptyTabOnly = !hasFilters && tab !== 'all' && (counts?.all ?? 0) > 0;
 
   return (
     <>
       <StorePageHeader
         title="Orders"
-        subtitle={loading ? 'Loading…' : `${totalOrders} order${totalOrders !== 1 ? 's' : ''}`}
+        subtitle={loading ? 'Loading…' : `${totalOrders} order${totalOrders !== 1 ? 's' : ''}${tab !== 'all' && !actionF ? ` in ${tabLabel}` : ''}`}
         tabs={
           <TabBar
             dense
@@ -564,10 +566,13 @@ export function StoreOrderList() {
               loading={loading}
               emptyState={{
                 icon: <ShoppingCart size={30} className="text-brand-orange opacity-55" />,
-                title: hasFilters ? 'No orders match your filters' : 'No orders yet',
+                title: hasFilters ? 'No orders match your filters'
+                  : emptyTabOnly ? (tab === 'needs_action' ? 'No orders need action' : `No ${tabLabel.toLowerCase()} orders`)
+                  : 'No orders yet',
                 description:
                   hasFilters
                     ? 'Try adjusting your search or filters.'
+                    : emptyTabOnly ? 'Your other orders are in the All tab.'
                     : 'Orders from your store will appear here once customers start purchasing.',
               }}
               pagination={{
