@@ -660,6 +660,7 @@ export function CheckoutPage() {
   // explain why and offer to check out the physical items on their own.
   const usableMethods = effectiveMethods.filter(m => !((m === 'stripe' || m === 'split') && !isStripeConfigured()));
   const digitalPaymentBlocked = hasDigital && !!checkout && usableMethods.length === 0;
+  const codOffered = usableMethods.includes('cash_on_delivery');
 
   // Free delivery offer for this checkout: re-read when it is re-priced (a coupon can take it under the minimum).
   const offerCheckoutId = checkout && !isDigital ? checkout._id : null;
@@ -1879,7 +1880,7 @@ export function CheckoutPage() {
                   )}
                   {!digitalPaymentBlocked && deliveryOffer && (
                     <FreeDeliveryBanner
-                      offer={deliveryOffer}
+                      offer={{ ...deliveryOffer, advanceAvailable: deliveryOffer.advanceAvailable && codOffered }}
                       selectedMethod={selectedMethod}
                       busy={!!offerBusy}
                       onOpen={() => { setOfferError(''); setOfferModal(true); }}
@@ -2258,6 +2259,7 @@ export function CheckoutPage() {
                     <input
                       value={couponInput}
                       onChange={e => setCouponInput(e.target.value.toUpperCase())}
+                      onKeyDown={e => { if (e.key === 'Enter' && !e.repeat && !couponBusy) { e.preventDefault(); void handleApplyCoupon(); } }}
                       placeholder="Coupon or reward code"
                       className="flex-1 min-w-0 px-3 min-h-11 text-[12.5px] border border-bone rounded-lg outline-none text-charcoal bg-white focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/10"
                     />
@@ -2344,7 +2346,8 @@ export function CheckoutPage() {
       </div>
       {offerModal && deliveryOffer?.eligible && (
         <FreeDeliveryModal
-          offer={deliveryOffer}
+          offer={{ ...deliveryOffer, advanceAvailable: deliveryOffer.advanceAvailable && codOffered }}
+          codAvailable={codOffered}
           busy={offerBusy}
           error={offerError}
           onChoose={(c) => void chooseDeliveryOffer(c)}

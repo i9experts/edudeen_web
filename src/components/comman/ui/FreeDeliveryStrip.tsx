@@ -32,9 +32,9 @@ export function FreeDeliveryStrip() {
       <p className="m-0 flex items-center justify-center gap-1.5 px-9 py-[6px] text-center">
         <Truck size={14} aria-hidden className="flex-shrink-0" />
         <span>
-          <strong className="font-semibold">Free delivery in {where}</strong>
-          <span> on orders of {min}+</span>
-          <span className="hidden sm:inline"> · pay {offer.advancePercent}% online, the rest on delivery</span>
+          <strong className="font-semibold">{`Free delivery in ${where}`}</strong>
+          <span>{` on orders of ${min}+`}</span>
+          <span className="hidden sm:inline">{` · pay ${offer.advancePercent}% online, the rest on delivery (where COD is available)`}</span>
         </span>
       </p>
       <button
@@ -45,7 +45,7 @@ export function FreeDeliveryStrip() {
           try { localStorage.setItem(HIDE_KEY, String(Date.now() + DAY)); } catch { /* still hidden for this visit */ }
           setHidden(true);
         }}
-        className="absolute end-2 top-1/2 -translate-y-1/2 w-6 h-6 inline-flex items-center justify-center rounded-full bg-transparent border-none text-white/85 hover:text-white hover:bg-white/15 cursor-pointer"
+        className="absolute end-2.5 top-1/2 -translate-y-1/2 w-6 h-6 inline-flex items-center justify-center rounded-full bg-transparent border-none text-white/85 hover:text-white hover:bg-white/15 cursor-pointer"
       >
         <X size={13} />
       </button>

@@ -33,8 +33,10 @@ function OfferOption({ choice, icon, title, lines, tag, busy, onChoose }: { choi
  * Checkout popup: free delivery for an eligible order when the buyer pays part online first (rest cash on delivery)
  * or pays everything online. "No thanks" keeps the normal delivery charge.
  */
-export function FreeDeliveryModal({ offer, busy, error, onChoose, onClose }: {
+export function FreeDeliveryModal({ offer, codAvailable, busy, error, onChoose, onClose }: {
   offer: CheckoutDeliveryOffer;
+  /** False when a seller in this order doesn't take Cash on Delivery: nothing here may promise it. */
+  codAvailable: boolean;
   busy: OfferChoice | 'none' | null;
   error: string;
   onChoose: (choice: OfferChoice | null) => void;
@@ -69,8 +71,10 @@ export function FreeDeliveryModal({ offer, busy, error, onChoose, onClose }: {
         />
         <OfferOption busy={busy} onChoose={onChoose}
           choice={null} icon={<X size={18} />}
-          title="No thanks, cash on delivery"
-          lines={[`Pay everything in cash on delivery, with the delivery charge of ${formatPrice(offer.saving, cur)}.`]}
+          title={codAvailable ? 'No thanks, cash on delivery' : 'No thanks'}
+          lines={[codAvailable
+            ? `Pay everything in cash on delivery, with the delivery charge of ${formatPrice(offer.saving, cur)}.`
+            : `Keep the delivery charge of ${formatPrice(offer.saving, cur)}.`]}
         />
         {error && <p role="alert" className="text-[12px] text-error m-0">{error}</p>}
       </div>

@@ -621,9 +621,21 @@ export function MegaMenuBar({
     setActive(null);
     switchTimer.current = setTimeout(() => setActive(key), 200);
   };
+  // A click on a menu that hover just opened keeps it open (before, it toggled straight back shut). The next click closes.
+  const openedByHover = useRef(false);
+  const hoverMenu = (key: MegaMenuKey) => {
+    if (active !== key) openedByHover.current = true;
+    openMenu(key);
+  };
   const selectMenu = (key: MegaMenuKey) => {
     clearCloseTimer();
-    if (active === key) { clearSwitchTimer(); setActive(null); return; }
+    const keepOpen = openedByHover.current;
+    openedByHover.current = false;
+    if (active === key) {
+      clearSwitchTimer();
+      if (!keepOpen) setActive(null);
+      return;
+    }
     openMenu(key);
   };
 
@@ -683,7 +695,7 @@ export function MegaMenuBar({
           <button
             aria-haspopup="true"
             aria-expanded={active === 'categories'}
-            onMouseEnter={() => openMenu('categories')}
+            onMouseEnter={() => hoverMenu('categories')}
             onClick={() => selectMenu('categories')}
             className={triggerCls('categories', clsx(
               // Mobile: a real chip (rounded, filled), same native-app feel
@@ -719,7 +731,7 @@ export function MegaMenuBar({
               key={item.key}
               aria-haspopup="true"
               aria-expanded={active === item.key}
-              onMouseEnter={() => openMenu(item.key)}
+              onMouseEnter={() => hoverMenu(item.key)}
               onClick={() => selectMenu(item.key)}
               className={clsx(
                 'group flex items-center whitespace-nowrap shrink-0 border-none cursor-pointer transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-orange',

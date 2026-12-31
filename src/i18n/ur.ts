@@ -2293,6 +2293,16 @@ export const UR: Record<string, string> = {
   'resource': 'وسیلہ',
   'Ways to pay': 'ادائیگی کے طریقے',
   'Cash on Delivery': 'کیش آن ڈیلیوری',
+  // Free delivery strip + checkout popup.
+  'Hide for today': 'آج کے لیے چھپائیں',
+  'Free delivery': 'مفت ڈیلیوری',
+  'free': 'مفت',
+  'Your order is': 'آپ کا آرڈر',
+  'or more, so delivery is': 'یا اس سے زیادہ کا ہے، اس لیے ڈیلیوری',
+  '. Choose how you\'d like to pay:': '۔ ادائیگی کا طریقہ چنیں:',
+  'Pay the full amount online': 'پوری رقم آن لائن ادا کریں',
+  'No thanks, cash on delivery': 'نہیں شکریہ، کیش آن ڈیلیوری',
+  'No thanks': 'نہیں شکریہ',
   'Debit / credit card': 'ڈیبٹ / کریڈٹ کارڈ',
   'Refunds & returns': 'رقم کی واپسی اور ریٹرن',
   'Chat on WhatsApp': 'واٹس ایپ پر بات کریں',
@@ -3302,9 +3312,22 @@ const ampm = (t?: string, clock?: string) => {
   return urDayPeriod((h % 12) + (t.toLowerCase() === 'pm' ? 12 : 0));
 };
 const urOr = (s: string) => UR[s] ?? s;
+// City names used by the free delivery offer; "Karachi & Hyderabad" style lists included.
+const UR_CITY: Record<string, string> = { Karachi: 'کراچی', Lahore: 'لاہور', Islamabad: 'اسلام آباد', Rawalpindi: 'راولپنڈی', Hyderabad: 'حیدرآباد', 'your city': 'آپ کے شہر' };
+const urCities = (s: string) => s.split(/, | & /).map(c => UR_CITY[c] ?? c).join('، ');
 
 /** Strings with numbers or names in them — `m` is the RegExp match. */
 export const UR_PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
+  // Free delivery strip + checkout popup.
+  [/^Free delivery in (.+)$/, m => `${urCities(m[1])} میں مفت ڈیلیوری`],
+  [/^on orders of (Rs [\d,]+)\+$/, m => `${m[1]}+ کے آرڈر پر`],
+  [/^· pay (\d+)% online, the rest on delivery \(where COD is available\)$/, m => `· ${m[1]}% آن لائن ادا کریں، باقی ڈیلیوری پر (جہاں COD دستیاب ہو)`],
+  [/^Pay (\d+)% now, rest on delivery$/, m => `${m[1]}% ابھی ادا کریں، باقی ڈیلیوری پر`],
+  [/^(.+) online now \(card, JazzCash, Easypaisa or bank transfer\), (.+) cash on delivery\.$/, m => `${m[1]} ابھی آن لائن (کارڈ، JazzCash، Easypaisa یا بینک ٹرانسفر)، ${m[2]} کیش آن ڈیلیوری۔`],
+  [/^Pay within (\d+) hours after placing the order\.$/, m => `آرڈر دینے کے بعد ${m[1]} گھنٹوں کے اندر ادا کریں۔`],
+  [/^(.+) by card, JazzCash, Easypaisa or bank transfer\.$/, m => `${m[1]} کارڈ، JazzCash، Easypaisa یا بینک ٹرانسفر سے۔`],
+  [/^Pay everything in cash on delivery, with the delivery charge of (.+)\.$/, m => `پوری رقم ڈیلیوری پر نقد ادا کریں، ${m[1]} ڈیلیوری چارج کے ساتھ۔`],
+  [/^Keep the delivery charge of (.+)\.$/, m => `${m[1]} کا ڈیلیوری چارج برقرار رہے گا۔`],
   [/^Showing (\d+)–(\d+) of ([\d,]+) (items|orders|returns|resources|reviews|submissions)$/, m => `${m[3]} ${urOr(m[4])} میں سے ${m[1]}–${m[2]} دکھائے جا رہے ہیں`],
   [/^Your order #(\S+) has been placed\.$/, m => `آپ کا آرڈر #${m[1]} دے دیا گیا ہے۔`],
   [/^Order #(\S+) is on its way via (.+)\.$/, m => `آرڈر #${m[1]} ${m[2]} کے ذریعے روانہ ہو چکا ہے۔`],
