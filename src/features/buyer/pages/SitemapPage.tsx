@@ -12,7 +12,9 @@ import { useT } from '@/contexts/languageCtx';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { useCategoryTree, categoryPath } from '@/hooks/marketplace/useCategoryTree';
 import type { CategoryNode } from '@/api/services/categories';
-import { apiGetFilterCounts } from '@/api/services/marketplace';
+import { apiGetAllProducts, apiGetFilterCounts } from '@/api/services/marketplace';
+import { apiBlogPosts } from '@/api/services/guides';
+import { TokenStorage } from '@/api/services/auth';
 import { CLASS_LEVELS } from '@/constants/classLevels';
 import { RESOURCE_TYPES } from '@/constants/resourceTypes';
 import { browsePath } from '@/utils/browsePath';
@@ -94,6 +96,47 @@ const POLICY_LINKS: LinkItem[] = [
   { label: 'Seller Terms', to: '/seller-terms' },
   { label: 'Delete Account', to: '/delete-account' },
 ];
+
+/** Other ways people type a class or a subject. */
+const ALIASES: [RegExp, string][] = [
+  [/\b(1[0-2]|[1-9])(?:st|nd|rd|th)(?:\s+(?:class|grade))?\b/g, 'class $1'],
+  [/\bgrade\b|کلاس|جماعت/g, 'class'],
+  [/\bmaths?\b|ریاضی/g, 'mathematics'],
+  [/\b(?:qran|quraan|qoran|koran)\b|قرآن/g, 'quran'],
+];
+
+/** The words as typed, plus the same search with the aliases applied. Any one of them may match. */
+function searchAlternatives(query: string): string[] {
+  const raw = query.toLowerCase().trim().replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+  const alias = ALIASES.reduce((s, [from, to]) => s.replace(from, to), raw);
+  const matric = /\bmatric\b|میٹرک/;
+  const extra = matric.test(alias) ? ['class 9', 'class 10'].map(c => alias.replace(matric, c)) : [alias];
+  return Array.from(new Set([raw, ...extra]));
+}
+
+/** Numbers match whole, so "class 1" does not also find Class 10, 11 and 12. */
+const hasWord = (hay: string, w: string) => (/^\d+$/.test(w) ? new RegExp(`(^|\\D)${w}(\\D|$)`).test(hay) : hay.includes(w));
+
+/** Popular cards whose page is empty right now are left out. A failed check keeps the card. */
+function usePopularLinks() {
+  const [filled, setFilled] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    let cancelled = false;
+    const check = (to: string, count: Promise<number>) => {
+      count
+        .then(n => n > 0, () => true)
+        .then(show => { if (!cancelled) setFilled(prev => ({ ...prev, [to]: show })); });
+    };
+    check('/courses', apiGetAllProducts(1, 1, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, 'course').then(r => r.data.total));
+    check('/free', apiGetAllProducts(1, 1, undefined, undefined, undefined, undefined, undefined, 0).then(r => r.data.total));
+    check('/blog', apiBlogPosts().then(r => r.data.length));
+    return () => { cancelled = true; };
+  }, []);
+  const checked = ['/courses', '/free', '/blog'];
+  return POPULAR.filter(p => !checked.includes(p.to) || filled[p.to]);
+}
+
+const accountLinks = () => (TokenStorage.isLoggedIn() ? ACCOUNT_LINKS.filter(l => l.to !== '/login') : ACCOUNT_LINKS);
 
 const JUMPS = [
   { id: 'sm-popular', label: 'Popular' },
@@ -197,7 +240,7 @@ export function SitemapPage() {
           <SearchResults query={q} tree={tree} tiles={tiles} />
         ) : (
           <>
-            <div role="tablist" aria-label={t('Guide sections')} className="flex gap-1 border-b border-bone mb-6 overflow-x-auto">
+            <div role="tablist" aria-label={t('Guide sections')} className="flex gap-1 shadow-[inset_0_-1px_0_var(--color-bone)] mb-6 overflow-x-auto">
               {TABS.map(x => (
                 <button
                   key={x.id}
@@ -205,7 +248,7 @@ export function SitemapPage() {
                   type="button"
                   aria-selected={tab === x.id}
                   onClick={() => setTab(x.id)}
-                  className={`shrink-0 px-3 sm:px-4 min-h-11 text-[14px] font-semibold border-b-2 -mb-px bg-transparent cursor-pointer ${tab === x.id ? 'border-brand-royal text-brand-royal' : 'border-transparent text-slate hover:text-carbon'}`}
+                  className={`shrink-0 px-3 sm:px-4 min-h-11 text-[14px] font-semibold border-b-2 bg-transparent cursor-pointer ${tab === x.id ? 'border-brand-royal text-brand-royal' : 'border-transparent text-slate hover:text-carbon'}`}
                 >
                   {t(x.label)}
                 </button>
@@ -310,6 +353,7 @@ function SubjectCard({ root }: { root: CategoryNode }) {
 function Directory({ tree, loading, tiles }: { tree: CategoryNode[]; loading: boolean; tiles: ResourceTile[] }) {
   const t = useT();
   const roots = visibleNodes(tree);
+  const popular = usePopularLinks();
   const jumps = JUMPS.filter(j => j.id !== 'sm-types' || tiles.length > 0);
   return (
     <div className="flex flex-col gap-10">
@@ -321,7 +365,7 @@ function Directory({ tree, loading, tiles }: { tree: CategoryNode[]; loading: bo
 
       <Block id="sm-popular" title="Popular">
         <ul className="m-0 p-0 list-none grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-3 gap-3">
-          {POPULAR.map(p => (
+          {popular.map(p => (
             <li key={p.to}>
               <Link to={p.to} className="flex items-center gap-3 h-full rounded-2xl border border-bone p-4 no-underline hover:border-brand-royal hover:shadow-sm transition">
                 <span aria-hidden className="shrink-0 w-10 h-10 rounded-xl bg-brand-royal/10 text-brand-royal flex items-center justify-center"><p.Icon size={19} /></span>
@@ -381,7 +425,7 @@ function Directory({ tree, loading, tiles }: { tree: CategoryNode[]; loading: bo
 
       <Block id="sm-more" title="Account and policies">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <LinkList title="Account" links={ACCOUNT_LINKS} />
+          <LinkList title="Account" links={accountLinks()} />
           <LinkList title="Edudeen" links={COMPANY_LINKS} />
           <LinkList title="Legal" links={POLICY_LINKS} />
         </div>
@@ -395,12 +439,15 @@ type Hit = { key: string; to: string; label: string; note?: string; translate?: 
 function SearchResults({ query, tree, tiles }: { query: string; tree: CategoryNode[]; tiles: ResourceTile[] }) {
   const t = useT();
   const groups = useMemo(() => {
-    const words = query.toLowerCase().split(/\s+/);
+    const alternatives = searchAlternatives(query);
     // Matches the English text and, in Urdu mode, the translated label too.
-    const match = (...texts: string[]) => { const hay = texts.join(' ').toLowerCase(); return words.every(w => hay.includes(w)); };
+    const match = (...texts: string[]) => {
+      const hay = texts.join(' ').toLowerCase();
+      return alternatives.some(a => a.split(/\s+/).every(w => hasWord(hay, w)));
+    };
 
     const seen = new Set<string>();
-    const pages: Hit[] = [...POPULAR, ...HELP_GROUPS.flatMap(g => g.links), ...ACCOUNT_LINKS, ...COMPANY_LINKS, ...POLICY_LINKS]
+    const pages: Hit[] = [...POPULAR, ...HELP_GROUPS.flatMap(g => g.links), ...accountLinks(), ...COMPANY_LINKS, ...POLICY_LINKS]
       .filter(l => !seen.has(l.to) && seen.add(l.to) && match(l.label, t(l.label), KEYWORDS[l.to] ?? ''))
       .map(l => ({ key: l.to, to: l.to, label: l.label, translate: true }));
     const classes: Hit[] = CLASS_LEVELS.filter(c => match(c.label, t(c.label)))
@@ -409,7 +456,9 @@ function SearchResults({ query, tree, tiles }: { query: string; tree: CategoryNo
       .slice(0, 12).map(({ node, parent }) => ({ key: node._id, to: categoryPath(node), label: node.name, note: parent }));
     const types: Hit[] = tiles.filter(r => match(r.label, t(r.label)))
       .map(r => ({ key: r.to, to: r.to, label: r.label, translate: true }));
-    const guides: Hit[] = searchGuides(query, [{ audience: 'buyer', sections: BUYER_SECTIONS }, { audience: 'seller', sections: SELLER_SECTIONS }], 8)
+    const guideSources = [{ audience: 'buyer' as const, sections: BUYER_SECTIONS }, { audience: 'seller' as const, sections: SELLER_SECTIONS }];
+    // As typed first; the aliases only when that finds nothing.
+    const guides: Hit[] = (alternatives.map(a => searchGuides(a, guideSources, 8)).find(h => h.length > 0) ?? [])
       .map(h => ({ key: h.id, to: h.to, label: h.title, note: h.audience === 'seller' ? 'Seller guide' : 'Buyer guide', translate: true }));
 
     return [

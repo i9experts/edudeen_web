@@ -467,7 +467,7 @@ export function BrowseResults({ title, eyebrow, intro, breadcrumb, categoryId, s
             </button>
           ))}
           <p className="ms-auto text-[13.5px] text-slate tabular-nums" aria-live="polite">
-            {loading ? 'Searching…' : total === 0 ? 'No results' : `${from.toLocaleString()}–${to.toLocaleString()} of ${total.toLocaleString()} results`}
+            {loading ? 'Searching…' : total === 0 ? 'No results' : `${from.toLocaleString()}–${to.toLocaleString()} of ${total.toLocaleString()} ${total === 1 ? 'result' : 'results'}`}
           </p>
           <ViewToggle value={view} onChange={setView} />
         </div>
