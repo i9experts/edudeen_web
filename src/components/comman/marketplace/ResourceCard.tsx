@@ -137,13 +137,13 @@ function Cover({ product }: { product: MarketplaceProduct }) {
     </div>
   );
 }
-/** Amazon-style rating: "4.5 ★★★★½ (1,234)". `showEmpty` keeps the row (muted) for an unreviewed item so every card lines up. */
+/** Amazon-style rating: "4.5 ★★★★½ (1,234)". `showEmpty` keeps grey stars (no text) for an unreviewed item so every card lines up. */
 export function RatingLine({ rating, count, className, showEmpty = false }: { rating?: number; count?: number; className?: string; showEmpty?: boolean }) {
   const has = !!count && !!rating;
   if (!has && !showEmpty) return null;
   const r = has ? Math.max(0, Math.min(5, rating as number)) : 0;
   return (
-    <span className={clsx('inline-flex items-center gap-1 text-[12px] text-charcoal', className)} aria-label={has ? `Rated ${r.toFixed(1)} out of 5 from ${count} reviews` : 'No reviews yet'}>
+    <span className={clsx('inline-flex items-center gap-1 text-[12px] text-charcoal', className)} role="img" aria-label={has ? `Rated ${r.toFixed(1)} out of 5 from ${count} reviews` : 'No reviews yet'}>
       {has && <b className="font-medium">{r.toFixed(1)}</b>}
       <span className="inline-flex" aria-hidden>
         {[0, 1, 2, 3, 4].map(i => {
@@ -160,7 +160,7 @@ export function RatingLine({ rating, count, className, showEmpty = false }: { ra
           );
         })}
       </span>
-      {has ? <span className="text-[#007185]">({(count as number).toLocaleString()})</span> : <span className="text-slate">No reviews yet</span>}
+      {has && <span className="text-[#007185]">({(count as number).toLocaleString()})</span>}
     </span>
   );
 }
@@ -254,8 +254,9 @@ export const ResourceCard = memo(function ResourceCard({
   const delivery = kind === 'physical' ? 'Ships to you'
     : product.deliveryFormat === 'course' ? ['Online course', courseSummaryText(product.courseSummary)].filter(Boolean).join(' · ')
     : 'Instant download';
-  const metaParts = [classRangeLabel(product.classFrom, product.classTo) ?? ageLabel(product.ageMin, product.ageMax) ?? level ?? 'All ages', delivery];
-  // Separate text nodes so the Urdu DOM translator can match each part ("All ages", "Ships to you").
+  // Class / age only when the product has one (no "All ages" filler).
+  const metaParts = [classRangeLabel(product.classFrom, product.classTo) ?? ageLabel(product.ageMin, product.ageMax) ?? level, delivery].filter((part): part is string => !!part);
+  // Separate text nodes so the Urdu DOM translator can match each part ("Ships to you", "Instant download").
   const meta = metaParts.map((part, i) => <span key={i}>{i > 0 ? ' · ' : ''}<span>{part}</span></span>);
   const metaText = metaParts.join(' · ');
 
@@ -401,7 +402,16 @@ export const ResourceCard = memo(function ResourceCard({
       >
         {product.name}
       </Link>
-      <RatingLine rating={product.averageRating} count={product.totalRatings} showEmpty className="flex mb-1" />
+      {shopName && (
+        product.storeSlug ? (
+          <Link to={getStorePagePath(product.storeSlug)} translate="no" className="block w-fit max-w-full truncate mt-1 text-[12px] text-slate no-underline hover:text-brand-orange hover:underline">
+            {shopName}
+          </Link>
+        ) : (
+          <span translate="no" className="block truncate mt-1 text-[12px] text-slate">{shopName}</span>
+        )
+      )}
+      <RatingLine rating={product.averageRating} count={product.totalRatings} showEmpty className="flex my-1" />
       <BoardChipSlot product={product} reserve={false} />
       <TrustBadges trust={product.trust} className="mt-1" />
       {/* Price on its own line, then type chip + cart button. Always stacked: grid cards stay narrow at every screen width. */}
