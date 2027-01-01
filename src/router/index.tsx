@@ -51,6 +51,7 @@ const AdminAcceptInvitePage = lazy(() => import('@/features/auth/pages/admin/Adm
 const CollaborationPage = lazy(() => import('@/features/admin/pages/collaboration/CollaborationPage').then(m => ({ default: m.CollaborationPage })));
 const AdminLoginPage = lazy(() => import('@/features/auth/pages/admin/AdminLoginPage').then(m => ({ default: m.AdminLoginPage })));
 const CheckoutPage = lazy(() => import('@/features/buyer/pages/CheckoutPage').then(m => ({ default: m.CheckoutPage })));
+const GuestCheckoutPage = lazy(() => import('@/features/buyer/pages/GuestCheckoutPage').then(m => ({ default: m.GuestCheckoutPage })));
 const PricingPage = lazy(() => import('@/features/buyer/pages/PricingPage').then(m => ({ default: m.PricingPage })));
 const BecomeSellerPage = lazy(() => import('@/features/buyer/pages/BecomeSellerPage').then(m => ({ default: m.BecomeSellerPage })));
 const FaqPage = lazy(() => import('@/features/buyer/pages/FaqPage').then(m => ({ default: m.FaqPage })));
@@ -398,6 +399,8 @@ const mainRouter = createBrowserRouter([
           // Sitemap & guides: for shoppers, so it renders the buyer header itself too.
           { path: 'sitemap',         element: <SitemapPage /> },
           { path: 'checkout',        element: <CheckoutPage /> },
+          // Cash on Delivery without an account (physical items only).
+          { path: 'checkout/guest',  element: <GuestCheckoutPage /> },
           { path: 'order-success',   element: <OrderSuccessPage /> },
           { path: 'payment/pk-return', element: <PkPaymentReturnPage /> },
           { path: 'pay-advance/:orderId', element: <PayAdvancePage /> },

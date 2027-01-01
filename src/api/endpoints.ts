@@ -464,6 +464,11 @@ export const ENDPOINTS = {
     GET_SHIPPING_ZONES: '/api/checkout/getShippingZones',
   },
 
+  // Guest Cash-on-Delivery (no account) and the product page's "Order on WhatsApp" link. Both public.
+  GUEST_CHECKOUT: {
+    COD: '/api/checkout/guest/cod',
+    WHATSAPP_ORDER: (productId: string) => `/api/products/${productId}/whatsapp-order`,
+  },
   CHECKOUT: {
     CREATE: '/api/checkout/create-checkout',
     ADD_SHIPPING_ZONE_IN_CHECKOUT: '/api/checkout/addShippingInCheckout',

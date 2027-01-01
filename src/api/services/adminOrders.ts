@@ -32,7 +32,10 @@ export interface AdminOrderRow {
   id: string;
   orderNumber: string;
   createdAt: string;
-  buyer: { id: string; name: string; email: string } | null;
+  /** phone is sent only for guest buyers (no account). */
+  buyer: { id: string; name: string; email: string; phone?: string | null } | null;
+  /** Placed with guest Cash on Delivery: call the buyer to confirm. */
+  isGuestOrder?: boolean;
   stores: { id: string; name: string; status: string; possibleDuplicate: { orderId: string; orderNumber: string } | null; blockReason?: string }[];
   itemCount: number;
   totalAmount: number;
@@ -105,7 +108,9 @@ export interface AdminOrderDetail {
   orderNumber: string;
   createdAt: string;
   currency: string;
-  buyer: { id: string; name: string; email: string; phone: string | null } | null;
+  buyer: { id: string; name: string; email: string; phone: string | null; isGuest?: boolean } | null;
+  /** Placed with guest Cash on Delivery: call the buyer to confirm. */
+  isGuestOrder?: boolean;
   shippingAddress: {
     recipientName?: string; phoneNumber?: string; addressLine1?: string; addressLine2?: string | null;
     city?: string; state?: string; zipCode?: string; country?: string | null;

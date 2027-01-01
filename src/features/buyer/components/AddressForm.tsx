@@ -1,11 +1,11 @@
-import { lazy, Suspense, useId, useRef, useState } from 'react';
+import { lazy, Suspense, useId, useRef, useState, type HTMLAttributes } from 'react';
 import { clsx } from 'clsx';
 import { Loader2 } from 'lucide-react';
 const LocationPickerMap = lazy(() => import('@/components/comman/ui/LocationPickerMap').then(m => ({ default: m.LocationPickerMap })));
 import { apiAddAddress, type Address, type AddressPayload } from '@/api/services/address';
 
-const INPUT_CLS = 'w-full py-[10px] px-[13px] text-[13px] border border-bone rounded-[9px] outline-none text-charcoal bg-white box-border focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/10 transition-colors';
-const LABEL_CLS = 'text-[12px] font-medium text-graphite mb-[6px] block';
+export const INPUT_CLS = 'w-full py-[10px] px-[13px] text-[13px] border border-bone rounded-[9px] outline-none text-charcoal bg-white box-border focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/10 transition-colors';
+export const LABEL_CLS = 'text-[12px] font-medium text-graphite mb-[6px] block';
 
 export const EMPTY_ADDRESS_FORM: AddressPayload = {
   label: 'Home', recipientName: '', phoneNumber: '',
@@ -90,9 +90,14 @@ export function validateAddress(form: AddressPayload): Partial<Record<keyof Addr
   return e;
 }
 
-function AddrField({ label, value, onChange, placeholder, half, required, error, options }: {
+export function AddrField({ label, value, onChange, placeholder, half, required, error, options, selectPlaceholder = 'Select province', optionLabels, inputMode, autoComplete, type, hint }: {
   label: string; value: string; onChange: (v: string) => void; placeholder?: string; half?: boolean; required?: boolean;
   error?: string; options?: readonly string[];
+  /** Select only: the empty first option and the label shown for each value (defaults to the value itself). */
+  selectPlaceholder?: string; optionLabels?: Record<string, string>;
+  inputMode?: HTMLAttributes<HTMLInputElement>['inputMode']; autoComplete?: string; type?: 'text' | 'tel' | 'email';
+  /** Short help under the field, shown while there is no error. */
+  hint?: string;
 }) {
   const cls = clsx(INPUT_CLS, error && 'border-error focus:border-error focus:ring-error/10');
   const id = useId();
@@ -101,13 +106,13 @@ function AddrField({ label, value, onChange, placeholder, half, required, error,
       <label htmlFor={id} className={LABEL_CLS}>{label}{required && <span className="text-brand-orange"> *</span>}</label>
       {options ? (
         <select id={id} value={value} onChange={e => onChange(e.target.value)} className={cls} aria-invalid={!!error}>
-          <option value="">Select province</option>
-          {options.map(o => <option key={o} value={o}>{o}</option>)}
+          <option value="">{selectPlaceholder}</option>
+          {options.map(o => <option key={o} value={o}>{optionLabels?.[o] ?? o}</option>)}
         </select>
       ) : (
-        <input id={id} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} className={cls} aria-invalid={!!error} />
+        <input id={id} type={type ?? 'text'} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} className={cls} aria-invalid={!!error} inputMode={inputMode} autoComplete={autoComplete} />
       )}
-      {error && <p role="alert" className="text-[12px] text-error mt-1">{error}</p>}
+      {error ? <p role="alert" className="text-[12px] text-error mt-1">{error}</p> : hint ? <p className="text-[12px] text-slate mt-1">{hint}</p> : null}
     </div>
   );
 }

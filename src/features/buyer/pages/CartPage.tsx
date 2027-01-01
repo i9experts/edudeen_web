@@ -8,6 +8,7 @@ import { useWishlistContext } from '@/contexts/WishlistContext';
 import { useAuthGate } from '@/contexts/AuthGateContext';
 import { useToast } from '@/contexts/ToastContext';
 import { TokenStorage } from '@/api/services/auth';
+import { GUEST_COD_PATH, type GuestCodState } from './guestCod';
 import type { CartItem } from '@/api/services/cart';
 import { useProductsByCategory } from '@/hooks/marketplace/useProductsByCategory';
 import { apiGetAlsoBought, type MarketplaceProduct } from '@/api/services/marketplace';
@@ -18,7 +19,7 @@ import { BuyerNavbar, Footer, SkeletonBox, getRecentlyViewed } from '@/component
 import { ProductCard } from '@/components/comman/marketplace/ProductCard';
 import {
   Minus, Plus, Trash2, ShoppingBag, Bookmark,
-  Loader2, Package, Download, ChevronRight, ShieldCheck, RotateCcw, Lock, CalendarOff,
+  Loader2, Package, Download, ChevronRight, ShieldCheck, RotateCcw, Lock, CalendarOff, Truck,
 } from 'lucide-react';
 import { AwayTextFromServer } from '@/utils/storeHoliday';
 import { ProductCoverFallback } from '@/components/comman/marketplace/ProductCoverFallback';
@@ -282,6 +283,15 @@ export function CartPage() {
     if (!isMultiStore && items[0]?.storeId) sp.set('store', items[0].storeId);
     navigate(`/checkout?${sp.toString()}`);
   };
+  // Signed out: the physical items can be ordered with Cash on Delivery without an account (/checkout/guest).
+  const guestCodLines = !TokenStorage.isLoggedIn() ? items.filter(i => i.type === 'physical' && !i.holidayBlocked && (i.unitPrice ?? i.price ?? 0) > 0) : [];
+  const goGuestCod = () => {
+    const state: GuestCodState = {
+      source: 'cart',
+      lines: guestCodLines.map(i => ({ productId: i.productId, variantId: i.productVariantId, quantity: i.quantity, name: i.name, image: i.image?.[0] ?? i.images?.[0] ?? null, unitPrice: i.unitPrice ?? i.price ?? 0, currency: i.currency ?? null, storeId: i.storeId })),
+    };
+    navigate(GUEST_COD_PATH, { state });
+  };
   const saveDigitalForLater = () => {
     requireAuth(() => { void (async () => { for (const it of items.filter(i => i.type === 'digital')) await doSaveForLater(it); })(); }, 'Sign in to save items for later.');
   };
@@ -299,6 +309,8 @@ export function CartPage() {
     !!soloLine && !loading,
   );
   const soloFee = soloDelivery.info?.kind === 'physical' && soloDelivery.info.fee != null ? soloDelivery.info : null;
+  // Guest Cash on Delivery is offered unless the one physical line is known not to allow it (several lines: the server checks).
+  const guestCodOk = guestCodLines.length > 0 && !(soloDelivery.info?.kind === 'physical' && soloDelivery.info.cod === false);
 
   // Main site: the cart can hold several stores' items. Each store ships and
   // bills on its own, so each gets its own checkout.
@@ -750,6 +762,12 @@ export function CartPage() {
                         <ChevronRight size={13} />
                       </span>
                     </Button>
+                    {guestCodOk && (
+                      <Button variant="outline" fullWidth className="justify-center" disabled={hasAwayItem} onClick={goGuestCod}>
+                        <Truck size={14} />
+                        {hasDigital ? 'Physical items: Cash on Delivery, no account' : 'Cash on Delivery · no account needed'}
+                      </Button>
+                    )}
                   </>
                 )}
               </div>
@@ -808,7 +826,7 @@ export function CartPage() {
           <Button
             variant="primary" size="md" className="justify-center flex-1 max-w-[220px]"
             disabled={hasAwayItem}
-            onClick={() => navigate('/checkout')}
+            onClick={() => (guestCodOk && !hasDigital ? goGuestCod() : navigate('/checkout'))}
           >
             Checkout <ChevronRight size={14} />
           </Button>

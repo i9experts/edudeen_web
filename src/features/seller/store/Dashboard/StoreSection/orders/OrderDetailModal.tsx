@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { addressLines } from '@/utils/address';
 import { Truck, CheckCheck, RefreshCw, Printer, Send } from 'lucide-react';
 import { apiRequestReview } from '@/api/services/rating';
-import { Modal, Button, Badge, StatusBadge, Input, SkeletonBox } from '@/components/comman/ui';
+import { Modal, Button, Badge, StatusBadge, Input, SkeletonBox, GuestOrderChip } from '@/components/comman/ui';
 import { apiMarkOrderPaid, apiReportDeliveryFailed, apiSellerCancelOrder, apiUpdateOrderStatus } from '@/api/services/orders';
 import { apiGetSellerOrderDetail, type SellerOrder, type SellerOrderDetail } from '@/api/services/product';
 import { formatPrice } from '@/utils/formatPrice';
@@ -212,6 +212,7 @@ export function OrderDetailModal({ order, storeId, onClose, onUpdated, onOpenOrd
 
         <section>
           <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-slate mb-1">Buyer</p>
+          <GuestOrderChip guest={detail?.isGuestOrder ?? order.isGuestOrder} phone={detail?.customer.phone} />
           <Row label="Name">{order.customer.name}</Row>
           <Row label="Email">{order.customer.email || '—'}</Row>
           {detail?.customer.phone && <Row label="Phone">{detail.customer.phone}</Row>}

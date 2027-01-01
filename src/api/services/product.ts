@@ -673,6 +673,8 @@ export interface SellerOrder {
   orderId:     string;
   orderNumber: string;
   customer:    SellerOrderCustomer;
+  /** Placed with guest Cash on Delivery (no account): call the buyer to confirm before dispatch. */
+  isGuestOrder?: boolean;
   product:     string;
   /** Number of lines in this package; the "×N" suffix shows only when the API sends it (> 1). */
   itemCount?:  number;
@@ -834,6 +836,8 @@ export interface SellerOrderDetail {
   advancePaid?:    number;
   codCollector?:   'seller' | 'platform' | null;
   customer:        SellerOrderCustomer & { phone: string | null };
+  /** Placed with guest Cash on Delivery (no account): call the buyer to confirm before dispatch. */
+  isGuestOrder?:   boolean;
   shippingAddress: SellerOrderShippingAddress | null;
   /** 'pickup' = the buyer collects from a pickup point; `shippingAddress` is then the POINT's address (with the buyer's name + phone). */
   deliveryType?:   'pickup' | null;

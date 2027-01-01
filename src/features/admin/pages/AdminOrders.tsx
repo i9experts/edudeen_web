@@ -7,7 +7,7 @@ import { ExportCsvButton } from '@/features/admin/components/ExportCsvButton';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ShoppingBag, RefreshCw, ExternalLink, Truck, CheckCircle2, XCircle, Plus, PauseCircle, PlayCircle, RotateCcw, MoreHorizontal, Flag, X, ShieldAlert } from 'lucide-react';
 import { usePageTitle } from '@/hooks/usePageTitle';
-import { Table, StatusBadge, Button, Modal, Input, SkeletonBox, SearchInput, FilterDropdown, CopyIconButton, DuplicateChip, ActionMenu, TabBar, type TableColumn, type ActionMenuItem } from '@/components/comman/ui';
+import { Table, StatusBadge, Button, Modal, Input, SkeletonBox, SearchInput, FilterDropdown, CopyIconButton, DuplicateChip, GuestOrderChip, ActionMenu, TabBar, type TableColumn, type ActionMenuItem } from '@/components/comman/ui';
 import {
   RefundModal, GoodwillModal, HoldModal, ReleaseModal, FlagModal, CodCallModal, AddressModal, FailedDeliveryModal, RescheduleModal,
   ReturnToSenderModal, TrackingModal, StartReturnModal, ReopenModal, OrderTimeline,
@@ -254,6 +254,7 @@ function OrderDetailModal({ id, onClose, onChanged }: { id: string; onClose: () 
               {order.buyer ? <>
                 <p className="font-semibold text-carbon">{order.buyer.name}</p>
                 <p className="text-slate break-all">{order.buyer.email}{order.buyer.phone ? ` · ${order.buyer.phone}` : ''}</p>
+                <GuestOrderChip guest={order.isGuestOrder} phone={order.buyer.phone ?? order.shippingAddress?.phoneNumber} />
               </> : <p className="text-slate">Account deleted</p>}
             </div>
             <div className="rounded-lg border border-bone px-3 py-2">
@@ -528,7 +529,7 @@ export function AdminOrders() {
   const columns: TableColumn<AdminOrderRow>[] = [
     { key: 'orderNumber', header: 'Order', render: r => <span className="text-[13px] font-semibold text-carbon whitespace-nowrap">{r.orderNumber}</span> },
     { key: 'createdAt', header: 'Placed', render: r => <span className="text-[12.5px] text-slate whitespace-nowrap">{when(r.createdAt)}</span> },
-    { key: 'buyer', header: 'Buyer', render: r => r.buyer ? <div className="min-w-0"><p className="text-[13px] text-carbon truncate max-w-[180px]">{r.buyer.name}</p><p className="text-[12px] text-slate truncate max-w-[180px]">{r.buyer.email}</p></div> : <span className="text-slate">—</span> },
+    { key: 'buyer', header: 'Buyer', render: r => r.buyer ? <div className="min-w-0"><p className="text-[13px] text-carbon truncate max-w-[180px]">{r.buyer.name}</p><p className="text-[12px] text-slate truncate max-w-[180px]">{r.buyer.email}</p><GuestOrderChip guest={r.isGuestOrder} phone={r.buyer.phone} /></div> : <span className="text-slate">—</span> },
     { key: 'stores', header: 'Store', render: r => (
       <div className="flex flex-col gap-1">
         <span className="text-[13px] text-graphite truncate max-w-[160px] inline-block">{r.stores.map(s => s.name).join(', ')}</span>
